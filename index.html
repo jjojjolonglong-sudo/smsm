@@ -62,6 +62,7 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/core.v1.js" data-app="smsm"></script>
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/media.js"></script>
 <script>
+const SA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;   // 설치된 앱으로 열었는지
 const CFG=window.APP_CONFIG||{};
 const SB=CFG.SB||'https://rtvvajhsnwkkrmncyfbs.supabase.co',ANON=CFG.ANON||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0dnZhamhzbndra3JtbmN5ZmJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0NjkwMTEsImV4cCI6MjEwNzA0NTAxMX0.O2aLLeazv_FhUhbVAkp4vz3pw8GPb_683dUu7Et1Cwk';
 /* config.js 를 못 불러와도 한국시간 날짜는 계산되게 */
@@ -193,7 +194,7 @@ if(!x.sim1||!x.sim2||x.sim1==x.sim2)throw new Error('서로 다른 두 심을 �
 await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim1,x.sim2),friendly:x.social!='enemy',social:x.social,comment:x.comment});await sync()},r?()=>rm('rel',id):null)}
 /* ---- 화면 ---- */
 function render(){const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
-$('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button><button data-a=reload title="새로고침">↻</button></div>
+$('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}<button data-a=reload title="새로고침">↻</button></div>
 ${P?`<nav>${[['sim','심'],['tree','가계도'],['alb','앨범'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
@@ -283,7 +284,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
 case'tab':S.tab=id;S.sim=null;S.ed=null;break;
 case'sim':{if(!S.sim&&S.tab=='sim')S.ly=scrollY;S.tab='sim';S.sim=id;S.ed=null;render();scrollTo(0,0);return}
 case'back':S.sim=null;S.ed=null;render();scrollTo(0,S.ly||0);return;
-case'reload':location.reload();return;case'edx':S.ed=null;break;
+case'install':doInstall();return;case'reload':location.reload();return;case'edx':S.ed=null;break;
 case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
@@ -302,5 +303,10 @@ function loginView(){$('#app').innerHTML=`<form id=lf class=lg><h2 style="margin
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='로그인 중…';try{await gotrue('password',{email:$('#em').value.trim(),password:$('#pw').value});boot()}catch(x){$('#lm').textContent=x.message}}}
 async function boot(){if(!SES())return loginView();try{FN=await Media.folder.name().catch(()=>'');await load();S.play=LSget('smsm_play');render()}catch(x){$('#app').innerHTML=`<main><p class=err>${E(x.message)}</p><button data-a=logout>로그아웃</button></main>`}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* 앱 설치: 크롬이 허락하면 설치 창, 이미 깔려 있으면 안내, 아이폰은 '공유 → 홈 화면에 추가' 안내 (설치된 앱으로 열면 버튼 숨김) */
+var DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
+async function doInstall(){if(DP){DP.prompt();await DP.userChoice.catch(()=>{});DP=null;return}
+ let ins=false;try{ins=!!(navigator.getInstalledRelatedApps&&(await navigator.getInstalledRelatedApps()).length)}catch(e){}
+ alert(ins?'이미 이 기기에 설치돼 있어요. (설치 버튼이 필요하면 앱을 지우고 다시 열면 생겨요)':/iPhone|iPad|iPod/.test(navigator.userAgent)?'아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가':'브라우저 메뉴(⋮) → 앱 설치(또는 홈 화면에 추가)를 눌러 주세요.')}
 boot();
 </script></body></html>
