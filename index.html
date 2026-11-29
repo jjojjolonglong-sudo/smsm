@@ -97,6 +97,47 @@ const wed=(a,b)=>{const x=byId('sim',a),y=byId('sim',b);return!!(x&&y&&(x.partne
 const birth=s=>s.birth_day??0;
 const thumb=s=>{const p=D.profile.filter(x=>x.sim==s.id&&x.type=='formal').sort((a,b)=>ST.indexOf(a.stage)-ST.indexOf(b.stage)||(a.created_at||'~').localeCompare(b.created_at||'~'));return p.length?p[p.length-1].profile:''};
 const IM=h=>h?Media.img(h,'onerror="this.remove()"'):'';
+/* ---- 심즈4 갤러리(Tray) 기본 프로필: 증명사진이 없는 심만, PC에서 mnmn에 지정한 게임 폴더를 바로 읽어서 보여 줌 (서버에 올리지 않음) ---- */
+const s4k=s=>(s.first_name||'')+'|'+(s.family_name||'');
+const TH=s=>{const h=s&&thumb(s);return h?IM(h):(s&&window.showDirectoryPicker?`<img data-s4="${E(s4k(s))}" alt="" hidden>`:'')};
+const S4={idx:null,url:new Map(),need:null,tm:0};
+function pbF(b,s,e){const o=[];let p=s;const vi=()=>{let r=0,m=1;for(;;){const c=b[p++];r+=(c&127)*m;m*=128;if(c<128)return r}};
+ while(p<e){const k=vi(),f=Math.floor(k/8),w=k%8;if(w==0)vi();else if(w==1)p+=8;else if(w==5)p+=4;else if(w==2){const n=vi();o.push([f,p,p+n]);p+=n;continue}else throw 0;o.push([f])}
+ if(p!==e)throw 0;return o}
+function s4Members(b){const td=new TextDecoder(),top=pbF(b,8,b.length),t=top.find(x=>x[0]==10&&x.length==3);if(!t)return[];
+ const c=pbF(b,t[1],t[2]).find(x=>x[0]==2&&x.length==3);if(!c)return[];
+ return pbF(b,c[1],c[2]).filter(x=>x[0]==2&&x.length==3).map(x=>{const m=pbF(b,x[1],x[2]),g=n=>{const y=m.find(z=>z[0]==n&&z.length==3);return y?td.decode(b.subarray(y[1],y[2])):''};return g(3)+'|'+g(4)})}
+async function s4Init(){try{
+ const app=document.getElementById('app');if(app&&!S4.ob){S4.ob=new MutationObserver(()=>{clearTimeout(S4.tm);S4.tm=setTimeout(s4Fill,30)});S4.ob.observe(app,{childList:true,subtree:true})}
+ if(!window.showDirectoryPicker||!window.Media||!Media.folder)return;const h=await Media.folder.own('smsm-s4');if(!h)return;
+ if(await h.queryPermission({mode:'read'})!=='granted'){S4.need=h;return}await s4Scan(h)}catch(e){console.warn('s4',e)}}
+async function s4Scan(h){let t=h;try{t=await h.getDirectoryHandle('Tray')}catch(e){}
+ const items=[],sgi=new Map();
+ for await(const[n,f]of t.entries()){if(f.kind!=='file')continue;const m=n.match(/^0x([0-9a-f]{8})!0x([0-9a-f]{16})\.(trayitem|sgi)$/i);if(!m)continue;
+  if(m[3].toLowerCase()=='trayitem')items.push([m[2].toLowerCase(),f]);else sgi.set(m[1].toLowerCase()+'!'+m[2].toLowerCase().slice(4),f)}
+ const idx=new Map();
+ for(const[inst,f]of items){try{const file=await f.getFile(),b=new Uint8Array(await file.arrayBuffer());
+  s4Members(b).forEach((k,j)=>{const i=j+1,g=(i*16+3).toString(16).padStart(8,'0'),lo=(BigInt('0x'+inst.slice(4))+BigInt(i)).toString(16).padStart(12,'0'),sh=sgi.get(g+'!'+lo);
+   if(!sh)return;const o=idx.get(k);if(!o||o.t<file.lastModified)idx.set(k,{f:sh,t:file.lastModified})})}catch(e){}}
+ S4.idx=idx;S4.need=null}
+/* .sgi = 24바이트 머리 + 살짝 가린 JPEG(8바이트 반복 XOR). JPEG 안 ALFA 조각(PNG)이 배경을 지우는 마스크 */
+function s4Url(k){if(S4.url.has(k))return S4.url.get(k);const o=S4.idx&&S4.idx.get(k);if(!o)return Promise.resolve(null);
+ const pr=(async()=>{const b=new Uint8Array(await(await o.f.getFile()).arrayBuffer()),n=(b[0]|b[1]<<8|b[2]<<16)+b[3]*16777216,d=b.subarray(24,Math.min(b.length,24+(n||b.length)));
+  const H=[255,216,255,224,0,16,74,70],K=H.map((h,i)=>d[i]^h),j=new Uint8Array(d.length);for(let i=0;i<d.length;i++)j[i]=d[i]^K[i&7];
+  let png=null;for(let i=4;i<Math.min(j.length-8,400);i++)if(j[i]==65&&j[i+1]==76&&j[i+2]==70&&j[i+3]==65){const m=((j[i+4]<<24)>>>0)+(j[i+5]<<16)+(j[i+6]<<8)+j[i+7];png=j.subarray(i+8,i+8+m);break}
+  const im=await createImageBitmap(new Blob([j],{type:'image/jpeg'})),W=im.width,Hh=im.height,c=document.createElement('canvas');c.width=W;c.height=Hh;const x=c.getContext('2d');x.drawImage(im,0,0);
+  let x0=0,y0=0,x1=W,y1=Hh;
+  if(png&&png.length)try{const am=await createImageBitmap(new Blob([png],{type:'image/png'})),c2=document.createElement('canvas');c2.width=W;c2.height=Hh;const x2=c2.getContext('2d');x2.drawImage(am,0,0,W,Hh);
+   const A=x2.getImageData(0,0,W,Hh).data,P=x.getImageData(0,0,W,Hh);x0=W;y0=Hh;x1=0;y1=0;
+   for(let yy=0;yy<Hh;yy++)for(let xx=0;xx<W;xx++){const q=(yy*W+xx)*4,a=A[q];P.data[q+3]=a;if(a>24){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+   x.putImageData(P,0,0);if(x1<=x0){x0=0;y0=0;x1=W;y1=Hh}}catch(e){}
+  /* 머리 위 약간 여유를 두고 3:4로 자르기 (몸 폭의 1.1배) */
+  let cw=Math.min(W,Math.max((x1-x0)*1.1,W*.34)),ch=cw*4/3;if(ch>Hh){ch=Hh;cw=ch*3/4}
+  let top=Math.max(0,y0-ch*.06);if(top+ch>Hh)top=Hh-ch;const left=Math.min(Math.max(0,(x0+x1)/2-cw/2),W-cw);
+  const out=document.createElement('canvas');out.width=300;out.height=400;out.getContext('2d').drawImage(c,left,top,cw,ch,0,0,300,400);
+  const bl=await new Promise(r=>out.toBlob(r,'image/png'));return bl?URL.createObjectURL(bl):null})().catch(()=>null);
+ S4.url.set(k,pr);return pr}
+function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not([data-done])').forEach(async im=>{im.dataset.done=1;const u=await s4Url(im.dataset.s4);if(u){im.src=u;im.hidden=false;im.title='심즈4 갤러리 사진 (증명사진을 올리면 그 사진으로 바뀌어요)'}})}
 /* ---- 혈연 (4촌까지): 공통 조상까지의 세대 합 ---- */
 function anc(id){const m=new Map([[id,0]]);let f=[id],d=0;while(f.length&&d<4){d++;const n=[];for(const x of f){const s=byId('sim',x);if(!s)continue;for(const p of[s.father,s.mother])if(p&&!m.has(p)){m.set(p,d);n.push(p)}}f=n}return m}
 async function sync(){const ss=sims(),A=Object.fromEntries(ss.map(s=>[s.id,anc(s.id)])),up=[];
@@ -194,11 +235,11 @@ if(!x.sim1||!x.sim2||x.sim1==x.sim2)throw new Error('서로 다른 두 심을 �
 await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim1,x.sim2),friendly:x.social!='enemy',social:x.social,comment:x.comment});await sync()},r?()=>rm('rel',id):null)}
 /* ---- 화면 ---- */
 function render(){const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
-$('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}<button data-a=reload title="새로고침">↻</button></div>
+$('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}<button data-a=reload title="새로고침">↻</button></div>
 ${P?`<nav>${[['sim','심'],['tree','가계도'],['alb','앨범'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
-function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${IM(thumb(s))}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
+function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
 if(t=='tree')return treeView();
 if(t=='alb'){const as=D.album.filter(a=>a.play==S.play&&(!S.fs||(a.sims||[]).includes(S.fs))).reverse();
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
@@ -206,7 +247,7 @@ const lt=D.lifetime.find(l=>l.play==P.id)||{};
 return`<div class=bar><button data-a=editplay>수정</button><button data-a=endplay>${P.end_date?'재개':'완료 처리'}</button></div>
 <p><b>${E(P.goal||'(목표 없음)')}</b><br><span class=mut>${P.type} · ${P.start_date||'?'} ~ ${P.end_date||'진행 중'}</span></p>
 <p class=mut>${ST.map((k,i)=>KO[i]+' '+(lt[k]??(k=='ghost'?'∞':'-'))).join(' · ')}</p><hr>
-<p class=mut>원본 폴더 지정과 원본 받기는 mnmn의 '원본 폴더' 탭에서 해요.</p><hr><button data-a=logout>로그아웃</button>`}
+<p class=mut>원본 폴더 지정과 원본 받기는 mnmn의 '원본 폴더' 탭에서 해요.<br>mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 이 PC에서는 증명사진이 없는 심에 심즈4 갤러리 사진이 자동으로 나와요(서버에 올리지 않아요). ${S4.idx?'· 갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'· 폴더 읽기 허용이 필요해요':''}</p><hr><button data-a=logout>로그아웃</button>`}
 /* ---- 가계도: 직계 3촌(2촌까지 선명), 방계 4촌(3촌까지 선명), 배우자는 중심 심만 표시 ---- */
 function treeView(emb){const ss=sims();if(!ss.length)return'<p class=mut>심이 없어요</p>';
 const f0=byId('sim',emb||S.tf),fid=f0&&f0.play==S.play?f0.id:ss[0].id,FK=fid+'|0';if(!emb)S.tf=fid;
@@ -252,7 +293,7 @@ for(const k in PK){const pa=PK[k],o=fd(k)||pa.some(fd)?.3:.8;
 if(JT[k])ln((cx(pa[0])+cx(pa[1]))/2,py(pa[0])+45,cx(k),py(k),o);else pa.forEach(p=>ln(cx(p),py(p)+ch(p),cx(k),py(k),o))}
 const sn=new Set;I.forEach(a=>a.mt.forEach(m=>{if(sn.has(m+'/'+a.key))return;sn.add(a.key+'/'+m);const[l,r]=X[a.key]<X[m]?[a.key,m]:[m,a.key];
 sv+=`<path d="M${cx(l)+cw(l)/2} ${py(l)+45}H${cx(r)-cw(r)/2}" opacity="${I.get(l).f||I.get(r).f?.3:.8}"/>`}));
-const nd=[...I.values()].map(n=>{const s=byId('sim',n.id);return`<div class="tn${n.f?' f':''}${n.key==FK?' me':''}${n.id==fid&&n.key!=FK?' dp':''}" style="left:${cx(n.key)-cw(n.key)/2}px;top:${py(n.key)}px" data-a=${emb?'sim':'tree'} data-id=${n.id}><div class=im>${IM(thumb(s))}</div><div class=nm>${E(nm(s))}</div></div>`}).join('');
+const nd=[...I.values()].map(n=>{const s=byId('sim',n.id);return`<div class="tn${n.f?' f':''}${n.key==FK?' me':''}${n.id==fid&&n.key!=FK?' dp':''}" style="left:${cx(n.key)-cw(n.key)/2}px;top:${py(n.key)}px" data-a=${emb?'sim':'tree'} data-id=${n.id}><div class=im>${TH(s)}</div><div class=nm>${E(nm(s))}</div></div>`}).join('');
 const leg='<span class=mut>굵은 테두리: 중심 심 (점선은 그 심의 중복) · 흐림: 직계 3촌·방계 4촌 · 배우자는 중심 심만 표시</span>';
 return`<div class=bar>${emb?leg:`<select id=ts style="width:auto">${ss.map(s=>`<option value=${s.id} ${s.id==fid?'selected':''}>${E(nm(s))}</option>`).join('')}</select>${leg}`}</div><div class=tr${emb?' style="max-height:60vh"':''}><div style="position:relative;width:${w}px;height:${h}px"><svg width="${w}" height="${h}" fill="none" stroke="currentColor">${sv}</svg>${nd}</div></div>`}
 /* 관계: 상대 심마다 한 블록. 윗줄 = 이름 + 결혼·촌수(자동), 아랫줄 = 양쪽 방향 (좁으면 오른쪽 방향만 아랫줄로) */
@@ -263,14 +304,14 @@ const bl=g=>(g.out&&g.out.blood)||(g.in&&g.in.blood)||null;
 const ks=[...G.keys()].sort((a,b)=>wed(s.id,b)-wed(s.id,a)||(bl(G.get(a))||99)-(bl(G.get(b))||99)||nm(byId('sim',a)).localeCompare(nm(byId('sim',b)),'ko'));
 const rd=(r,a,b)=>`<div class=rd data-a=${r?'er':'addrel2'} data-id="${r?r.id:a.id+'|'+b.id}"><span class=ar>${E(nm(a))} &gt; ${E(nm(b))}</span>${r?(r.social?`<span class="tg${r.social=='enemy'?' bad':''}">${SO[r.social]||r.social}</span>`:'')+(r.comment?`<span class=cm>${E(r.comment)}</span>`:''):'<span class=mut>＋</span>'}</div>`;
 return ks.map(k=>{const o=byId('sim',k),g=G.get(k);
-return`<div class=rb><div class=im>${IM(thumb(o))}</div><div class=rbx><div class=rbh><a data-a=sim data-id=${k}>${E(nm(o))}</a>${[wed(s.id,k)&&'결혼',bl(g)&&bl(g)+'촌'].filter(Boolean).map(t=>`<span class=tg>${t}</span>`).join('')}</div>
+return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><a data-a=sim data-id=${k}>${E(nm(o))}</a>${[wed(s.id,k)&&'결혼',bl(g)&&bl(g)+'촌'].filter(Boolean).map(t=>`<span class=tg>${t}</span>`).join('')}</div>
 <div class=rbb>${rd(g.out,s,o)}${rd(g.in,o,s)}</div></div></div>`}).join('')||'<p class=mut>관계가 없어요</p>'}
 /* 인물 화면: 기본정보 · 증명사진 · 관계 · 가계도 · 앨범 을 위에서부터 쌓아요 */
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id),ed=S.ed==s.id,
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
 return`<div class=bar><button data-a=back>← BACK</button></div>
 <div class=sec>${sh('기본정보',ed?'<button type=button data-a=edx>취소</button><button type=button class=danger data-a=rmsim data-id=${s.id}>삭제</button><button class=pri form=fm>저장</button>':`<button data-a=editsim data-id=${s.id}>EDIT</button>`)}
-<div class=big><div class=im>${IM(thumb(s))}</div><div class=info id=sinfo>${ed?'':`<h2 style="margin:0">${E(nm(s))}</h2><div class=mut>${s.sex} · 생일 ${s.birth_day==null?'미설정':s.birth_day+'일'}</div><p>아버지 ${L(s.father)}<br>어머니 ${L(s.mother)}<br>배우자 ${L(s.partner)}</p>`}</div></div></div>
+<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`<h2 style="margin:0">${E(nm(s))}</h2><div class=mut>${s.sex} · 생일 ${s.birth_day==null?'미설정':s.birth_day+'일'}</div><p>아버지 ${L(s.father)}<br>어머니 ${L(s.mother)}<br>배우자 ${L(s.partner)}</p>`}</div></div></div>
 <div class=sec>${sh('증명사진',`<button data-a=addprof data-id=${s.id}>ADD</button>`)}
 <div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')||'<span class=mut>증명사진이 없어요</span>'}</div></div>
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
@@ -284,7 +325,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
 case'tab':S.tab=id;S.sim=null;S.ed=null;break;
 case'sim':{if(!S.sim&&S.tab=='sim')S.ly=scrollY;S.tab='sim';S.sim=id;S.ed=null;render();scrollTo(0,0);return}
 case'back':S.sim=null;S.ed=null;render();scrollTo(0,S.ly||0);return;
-case'install':doInstall();return;case'reload':location.reload();return;case'edx':S.ed=null;break;
+case'install':doInstall();return;case's4perm':{try{const h=S4.need;if(h&&await h.requestPermission({mode:'read'})==='granted')await s4Scan(h)}catch(x){}break}case'reload':location.reload();return;case'edx':S.ed=null;break;
 case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
@@ -301,7 +342,7 @@ case'logout':{const s=SES();setSES(null);try{s&&await fetch(`${SB}/auth/v1/logou
 /* ---- 시작 ---- */
 function loginView(){$('#app').innerHTML=`<form id=lf class=lg><h2 style="margin:0">smsm</h2><input id=em type=email placeholder="이메일" autocomplete=username><input id=pw type=password placeholder="비밀번호" autocomplete=current-password><button class=pri>로그인</button><p id=lm class=mut></p></form>`;
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='로그인 중…';try{await gotrue('password',{email:$('#em').value.trim(),password:$('#pw').value});boot()}catch(x){$('#lm').textContent=x.message}}}
-async function boot(){if(!SES())return loginView();try{FN=await Media.folder.name().catch(()=>'');await load();S.play=LSget('smsm_play');render()}catch(x){$('#app').innerHTML=`<main><p class=err>${E(x.message)}</p><button data-a=logout>로그아웃</button></main>`}}
+async function boot(){if(!SES())return loginView();try{FN=await Media.folder.name().catch(()=>'');await load();S.play=LSget('smsm_play');render();s4Init().then(()=>{if(S4.idx||S4.need)render()})}catch(x){$('#app').innerHTML=`<main><p class=err>${E(x.message)}</p><button data-a=logout>로그아웃</button></main>`}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* 앱 설치: 크롬이 허락하면 설치 창, 이미 깔려 있으면 안내, 아이폰은 '공유 → 홈 화면에 추가' 안내 (설치된 앱으로 열면 버튼 숨김) */
 var DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
