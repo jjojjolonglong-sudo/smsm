@@ -857,7 +857,7 @@ case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id)
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
-case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':return MCUI.onClick(a,t);
+case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
