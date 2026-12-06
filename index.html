@@ -401,7 +401,7 @@ async function wbRestore(n){if(!confirm(`${SV.fname}을(를) 백업 ${n}(으)로
  $('#dg').innerHTML=`<div class=svd><h3>되돌렸어요</h3><p>${E(SV.fname)} ← ${E(n)}</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
 /* ---- 일괄 편집: 세이브의 성별·연애 옵션(특성 쌍)을 표 한 장에서. 바꾼 칸은 SV.ed(id → {repro?, opt:{k:bool}}) ----
    쓰기는 「게임에 쓰기」와 같은 길(백업 → S4SAVE.write → 다시 읽어 확인), 읽은 값·바꾼 값은 smsm_sim.opts·repro에도 기록 */
-const EDC=[['lact','모유 수유'],['stand','서서 소변'],['attrM','끌림 남'],['attrF','끌림 여'],['explore','지향 알아가는 중'],['wooM','우후 남'],['wooF','우후 여'],['jEmo','정서 질투'],['jPhy','신체 질투'],['jWoo','우후 질투'],['bound','경계선 알아가는 중']];
+const EDC=[['lact','모유 수유'],['stand','서서 소변'],['attrM','끌림 남'],['attrF','끌림 여'],['explore','지향 알아가는 중'],['wooM','우후 남'],['wooF','우후 여'],['jEmo','정서 질투'],['jPhy','신체 질투'],['jWoo','우후 질투'],['bound','경계선 알아가는 중'],['frame','신체 골격'],['cloth','선호 패션']];const EDS={frame:1,cloth:1};
 const edVal=(s,k)=>{const e=SV.ed.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;return e&&e.opt&&k in e.opt?e.opt[k]:(s.opt?s.opt[k]:null)};
 const edCh=(s,k)=>{const e=SV.ed.get(s.id);return !!e&&(k=='repro'?e.repro!==undefined:!!(e.opt&&k in e.opt))};
 function edSet(s,k,v){let e=SV.ed.get(s.id)||{};if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}else{e.opt=e.opt||{};if(v===(s.opt?s.opt[k]:null))delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
@@ -415,13 +415,14 @@ async function edSync(extra){const r=SV.r,rows=[];for(const q of D.sim.filter(z=
 function edList(){const r=SV.r,d=$('#dg');d.classList.add('edw');const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
  const cell=(s,k)=>{const v=edVal(s,k),c=edCh(s,k)?' chg':'',dis=s.tl?'':'disabled';
   if(k=='repro')return`<td class="${c}"><select data-ek=repro data-es=${s.id} ${dis}>${s.repro==null&&!edCh(s,k)?'<option value="">—</option>':''}${['preg','impreg','none'].map(x=>`<option value=${x} ${v==x?'selected':''}>${RL[x]}</option>`).join('')}</select></td>`;
+  if(EDS[k])return`<td class="${c}"><select data-ek=${k} data-es=${s.id} ${dis}>${v==null?'<option value="">?</option>':''}<option value=1 ${v===true?'selected':''}>남</option><option value=0 ${v===false?'selected':''}>여</option></select></td>`;
   return`<td class="${c}"><input type=checkbox data-ek=${k} data-es=${s.id} ${v?'checked':''} ${dis||(v==null?'':'')}>${v==null&&!edCh(s,k)?'<span class=mut>?</span>':''}</td>`};
  const row=s=>`<tr class="${s.tl?'':'off'}${SV.esel.has(s.id)?' on':''}"><td><input type=checkbox data-esel=${s.id} ${s.tl?'':'disabled'} ${SV.esel.has(s.id)?'checked':''}></td><th>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}<span class=mut>${s.male?'남':'여'}${s.stage!=null?' · '+AGK[s.stage]:''}</span></th>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`;
  const grp=h=>`<tbody><tr class=edh><td><input type=checkbox data-eh=${h.id} ${h.sims.filter(s=>s.tl).length&&h.sims.filter(s=>s.tl).every(s=>SV.esel.has(s.id))?'checked':''}></td><th colspan=${EDC.length+2}>${E(h.name||'(이름 없음)')} <span class=mut>${h.sims.length}명</span></th></tr>${h.sims.map(row).join('')}</tbody>`;
  const n=SV.ed.size,ns=SV.esel.size;
  d.innerHTML=`<div class=svd><h3>일괄 편집</h3><p class=mut>${E(SV.fname||'')} · ${E(r.name)} · 체크 = 켬, <b>?</b> = 세이브에 값 없음 · 회색 줄은 게임에서 한 번도 불러온 적 없는 심이라 고칠 수 없어요</p>
  <div class=edbulk><b>고른 ${ns}명에게</b><label><span>임신</span><select id=eb_repro><option value="">그대로</option>${['preg','impreg','none'].map(x=>`<option value=${x}>${RL[x]}</option>`).join('')}</select></label>
-  ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=eb_${k}><option value="">그대로</option><option value=1>켬</option><option value=0>끔</option></select></label>`).join('')}
+  ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=eb_${k}><option value="">그대로</option><option value=1>${EDS[k]?'남':'켬'}</option><option value=0>${EDS[k]?'여':'끔'}</option></select></label>`).join('')}
   <button type=button data-a=edapply ${ns?'':'disabled'}>고른 심에 적용</button></div>
  <div class=edtw><table class=edt><thead><tr><th></th><th>심</th><th>임신</th>${EDC.map(([k,l])=>`<th>${l}</th>`).join('')}</tr></thead>
  ${my.map(grp).join('')}${npc.length?`<tbody class=ednpc><tr class=edh><td></td><th colspan=${EDC.length+2}><a data-a=ednpc>${SV.enpc?'▾':'▸'} 다른 가구 (NPC) ${npc.length}</a></th></tr></tbody>${SV.enpc?npc.map(grp).join(''):''}`:''}</table></div>
@@ -431,7 +432,7 @@ function edList(){const r=SV.r,d=$('#dg');d.classList.add('edw');const my=r.hous
  d.querySelector('.svd').onchange=e=>{const t=e.target,S2=id=>r.sims.find(z=>z.id==id);
   if(t.dataset.esel){t.checked?SV.esel.add(t.dataset.esel):SV.esel.delete(t.dataset.esel)}
   else if(t.dataset.eh){const h=r.households.find(z=>z.id==t.dataset.eh);h.sims.filter(s=>s.tl).forEach(s=>t.checked?SV.esel.add(s.id):SV.esel.delete(s.id))}
-  else if(t.dataset.ek){const s=S2(t.dataset.es),k=t.dataset.ek;edSet(s,k,k=='repro'?t.value:t.checked)}
+  else if(t.dataset.ek){const s=S2(t.dataset.es),k=t.dataset.ek;edSet(s,k,k=='repro'?t.value:EDS[k]?t.value==='1':t.checked)}
   else return;edList()}}
 function edApply(){const r=SV.r,v={};const rp=$('#eb_repro').value;EDC.forEach(([k])=>{const x=$('#eb_'+k).value;if(x!=='')v[k]=x=='1'});
  if(!rp&&!Object.keys(v).length)return alert('바꿀 값을 하나 이상 고르세요');
@@ -789,7 +790,7 @@ const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</op
 const RL={preg:'임신 가능',impreg:'임신시킴',none:'임신 불가',both:'임신 가능·시킴'};
 /* 세이브에서 읽은 성별·연애 옵션(smsm_sim.opts) 한 줄 요약 */
 const optLine=s=>{const o=s.opts;if(!o)return'';const yn=(k,t)=>o[k]==null?'':t+(o[k]?' ○':' ✕'),j=(a,b,t)=>{const x=[a&&'남',b&&'여'].filter(Boolean);return a==null&&b==null?'':t+' '+(x.join('·')||'없음')};
- const L=[yn('lact','수유'),yn('stand','서서 소변'),j(o.attrM,o.attrF,'끌림'),yn('explore','지향 탐색'),j(o.wooM,o.wooF,'우후'),[['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].some(([k])=>o[k]!=null)?'질투 '+([['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].filter(([k])=>o[k]).map(([,t])=>t).join('·')||'없음'):'',yn('bound','경계선 탐색')].filter(Boolean);
+ const L=[yn('lact','수유'),yn('stand','서서 소변'),j(o.attrM,o.attrF,'끌림'),yn('explore','지향 탐색'),j(o.wooM,o.wooF,'우후'),[['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].some(([k])=>o[k]!=null)?'질투 '+([['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].filter(([k])=>o[k]).map(([,t])=>t).join('·')||'없음'):'',yn('bound','경계선 탐색'),o.frame==null?'':'골격 '+(o.frame?'남':'여'),o.cloth==null?'':'패션 '+(o.cloth?'남':'여')].filter(Boolean);
  return L.length?`<p class=mut style="font-size:12px;margin-top:4px">${E(L.join(' · '))}</p>`:''};
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
 const WIDE=()=>matchMedia('(min-width:900px)').matches;

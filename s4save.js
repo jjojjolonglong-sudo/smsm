@@ -11,7 +11,7 @@ const T_SGD=0xD;
 /* 성별·연애 옵션 특성 쌍 [켬, 끔] — 번호는 게임 파일(SimulationPreload) 특성 이름으로 확인(12-07):
    trait_GenderOptions_Lactate_Can/CanNot · Toilet_Standing/Sitting · AttractedTo_Male/NotMale · AttractedTo_Female/NotFemale · Sexuality_Exploring/NotExploring
    trait_SexualOrientation_WooHooInterests_Male/NotMale · _Female/NotFemale · trait_RelExpectations_EmotionalExclusivity·PhysicalExclusivity·WoohooExclusivity_Yes/No(질투함) · OpenToChange_Yes/No(경계선 알아가는 중) */
-const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824]};
+const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824],frame:[136877,136878],cloth:[136879,136880]};  /* frame·cloth: 켬 = 남 */
 function optRead(tr){const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}return o}
 function refpack(b){const big=b[0]&0x80,n=big?4:3;let size=0;for(let i=0;i<n;i++)size=size*256+b[2+i];
   const o=new Uint8Array(size);let p=2+n,q=0;
