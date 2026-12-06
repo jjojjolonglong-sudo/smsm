@@ -59,7 +59,7 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
       if(!who)continue;const wv=who.w==0?who.v:R.at64(who.s);if(!wv)continue;if(rel===0)s.mother=wv.toString();else if(rel===1)s.father=wv.toString()}}}
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
   const list=[...hh.values()].filter(h=>h.sims.length);const none=sims.filter(s=>!hh.has(s.hh));
-  if(none.length)list.push({id:'0',name:'(가구 없음)',npc:true,sims:none});
+  if(none.length)list.push({id:'0',name:'가구 없는 심 (가계도에만 남은 심 등)',npc:true,sims:none});
   list.sort((a,b)=>(a.npc-b.npc)||a.name.localeCompare(b.name,'ko'));
   return{name,today,households:list,sims}}
 G.S4SAVE={parse};

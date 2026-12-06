@@ -168,7 +168,10 @@ async function svOpen(){const d=$('#dg');d.innerHTML='<div class=svd><h3>세이�
  $('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
 async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
  SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.sel=new Set(SV.r.households.filter(h=>!h.npc).flatMap(h=>h.sims.map(s=>s.id)));svList()}
-function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid);return ss.find(q=>q.s4_id==s.id)||ss.find(q=>!q.s4_id&&(q.first_name||'')==s.first&&(q.family_name||'')==s.last)}
+/* 같은 심 찾기: 심 번호(s4_id)가 기준. 이름으로 찾는 건 그 이름이 세이브에도 플레이에도 하나뿐일 때만(같은 이름 심이 여럿이면 새로 만듦) */
+function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid),x=ss.find(q=>q.s4_id==s.id);if(x)return x;
+ if(SV.r.sims.filter(z=>z.first==s.first&&z.last==s.last).length!=1)return null;
+ const c=ss.filter(q=>(q.first_name||'')==s.first&&(q.family_name||'')==s.last);return c.length==1&&!c[0].s4_id?c[0]:null}
 function svList(){const r=SV.r,d=$('#dg'),pid=SV.play,ag=s=>s.stage==null?'':`${AGK[s.stage]} ${Math.floor(s.prog)+1}일째`;
  const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
  const hh=h=>`<div class=svh><label><input type=checkbox data-svh=${h.id} ${h.sims.every(s=>SV.sel.has(s.id))?'checked':''}><b>${E(h.name||'(이름 없음)')}</b> <span class=mut>${h.sims.length}명</span></label>${h.sims.map(row).join('')}</div>`;
