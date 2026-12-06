@@ -54,6 +54,18 @@ main{max-width:1400px;margin:auto;padding:14px}
 .tb .cbl{top:100%;margin-top:2px}.cbo.hi{background:var(--ln)}.cbo.nwo{color:var(--ac)}
 dialog.ssfull{width:min(1400px,96vw);max-height:96vh;padding:8px}dialog.ssfull img#vi{max-height:86vh}
 @media(max-width:899px){.ssl .ssb{position:static;padding:0 0 10px}.ssl .ssg{padding:0}.sst{position:static;padding:0 0 10px}}
+.ftw{padding-top:16px}.fth{display:flex;flex-direction:column;margin-bottom:8px}.fth b{font-size:16px}.fth .mut{font-size:12px}
+.ft{overflow:auto;padding:8px 0 20px}.ft ul{display:flex;justify-content:center;padding:20px 0 0;margin:0;position:relative}.ft>ul{padding-top:0;width:max-content;min-width:100%}
+.ft li{list-style:none;position:relative;padding:20px 5px 0;display:flex;flex-direction:column;align-items:center}
+.ft li::before,.ft li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:20px;border-top:1px solid var(--mut)}
+.ft li::after{right:auto;left:50%;border-left:1px solid var(--mut)}
+.ft li:only-child::before,.ft li:only-child::after{display:none}.ft li:only-child{padding-top:0}
+.ft li:first-child::before,.ft li:last-child::after{border:0}.ft li:last-child::before{border-right:1px solid var(--mut)}
+.ft ul ul::before{content:'';position:absolute;top:0;left:50%;height:20px;border-left:1px solid var(--mut)}
+.ft>ul>li{padding-top:0}.ft>ul>li::before,.ft>ul>li::after{display:none}
+.cp{display:flex;gap:4px}.fc{width:76px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.3;text-align:center}
+.fc .im{width:60px;margin-bottom:3px}.fc b{font-weight:600;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc.root .im{outline:3px solid var(--ac)}.fc.sp .im{outline:1px dashed var(--mut);outline-offset:2px}.fc.sp{opacity:.85}.fc.out{opacity:.45}
 dialog{border:1px solid var(--ln);background:var(--bg);color:var(--fg);padding:16px;width:min(440px,92vw);max-height:90vh}
 dialog::backdrop{background:#0007}dialog img#vi{width:100%;display:block;max-height:70vh;object-fit:contain}
 .svd h3{margin:0 0 4px}.svl{display:flex;flex-direction:column;gap:4px;margin:10px 0}.svl button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:8px 10px}
@@ -476,7 +488,7 @@ await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim
 /* ---- 화면 ---- */
 function render(){const KP={};document.querySelectorAll('[data-keep]').forEach(e=>KP[e.dataset.keep]=e.scrollTop);if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
 $('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}<button data-a=reload title="새로고침">↻</button></div>
-${P?`<nav>${[['sim','심'],['tree','가계도'],['alb','스크린샷'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
+${P?`<nav>${[['sim','심'],['clan','가문'],['alb','스크린샷'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
@@ -486,7 +498,7 @@ function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class
 function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);
  if(!WIDE())return s?simView(s):simList();
  return `<div class=split>${simList()}<div class=pd data-keep=pd>${s?simView(s):'<p class="mut emp">왼쪽에서 심을 고르세요</p>'}</div></div>`}
-if(t=='tree')return treeView();
+if(t=='tree'||t=='clan')return clanView();
 if(t=='alb')return ssView();
 if(0){const as=[];
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
@@ -496,6 +508,32 @@ return`<div class=bar><button data-a=editplay>수정</button><button data-a=endp
 <p class=mut>${ST.map((k,i)=>KO[i]+' '+(lt[k]??(k=='ghost'?'∞':'-'))).join(' · ')}</p><hr>
 <p class=mut>원본 폴더 지정과 원본 받기는 mnmn의 '원본 폴더' 탭에서 해요.<br>mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 이 PC에서는 증명사진이 없는 심에 심즈4 갤러리 사진이 자동으로 나와요(서버에 올리지 않아요). ${S4.idx?'· 갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'· 폴더 읽기 허용이 필요해요':''}</p><hr><button data-a=logout>로그아웃</button>`}
 /* ---- 가계도: 직계 3촌(2촌까지 선명), 방계 4촌(3촌까지 선명), 배우자는 중심 심만 표시 ---- */
+/* ---- 가문: 성씨별로 묶고, 같은 성씨라도 혈연(부모-자식)으로 이어지지 않으면 따로(①②). 시조 = 그 묶음에서 부모가 없는 심 중 가장 나이 많은 심(생일이 같으면 먼저 넣은 심) ---- */
+function clans(){const ss=sims(),by={};ss.forEach(s=>{const f=(s.family_name||'').trim();if(f)(by[f]=by[f]||[]).push(s)});const out=[];
+ for(const[f,ms]of Object.entries(by)){const ids=new Set(ms.map(s=>s.id)),P={};ms.forEach(s=>P[s.id]=s.id);
+  const fd=x=>P[x]==x?x:(P[x]=fd(P[x])),un=(a,b)=>{a=fd(a);b=fd(b);if(a!=b)P[a]=b};
+  ms.forEach(s=>[s.father,s.mother].forEach(p=>{if(p&&ids.has(p))un(s.id,p)}));
+  const G={};ms.forEach(s=>(G[fd(s.id)]=G[fd(s.id)]||[]).push(s));
+  const gs=Object.values(G).map(g=>{const roots=g.filter(s=>!(s.father&&ids.has(s.father))&&!(s.mother&&ids.has(s.mother))).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)||ms.indexOf(a)-ms.indexOf(b));return{f,g,root:roots[0],roots}})
+   .sort((a,b)=>b.g.length-a.g.length||(a.root.birth_day??1e9)-(b.root.birth_day??1e9));
+  gs.forEach((x,i)=>{x.n=gs.length>1?i+1:0;x.key=f+'#'+x.root.id;out.push(x)})}
+ return out.sort((a,b)=>a.f.localeCompare(b.f,'ko')||a.n-b.n)}
+const CIR='①②③④⑤⑥⑦⑧⑨⑩';
+function clanView(){const C=clans(),cur=C.find(c=>c.key==S.clan)||(WIDE()?[...C].sort((a,b)=>b.g.length-a.g.length)[0]:null);
+ const list=`<div class=pl data-keep=pl><div class=sl>${C.map(c=>`<div class="sr${cur&&c.key==cur.key?' on':''}" data-a=clan data-id="${E(c.key)}"><div class=im>${TH(c.root)}</div><div class=sn><b>${E(c.f)} 가문${c.n?' '+CIR[c.n-1]:''}</b><span class=mut>${c.g.length}명 · 시조 ${E(nm(c.root))}</span></div></div>`).join('')||'<p class=mut style="padding:12px">성이 있는 심이 없어요</p>'}</div></div>`;
+ const det=cur?clanTree(cur):'<p class="mut emp">왼쪽에서 가문을 고르세요</p>';
+ if(!WIDE())return S.clan&&cur?`<div class=bar><button data-a=clanback>← BACK</button></div>${det}`:list;
+ return`<div class=split>${list}<div class=pd data-keep=pd>${det}</div></div>`}
+function clanTree(c){const ids=new Set(c.g.map(s=>s.id)),seen=new Set(),K={};D.sim.forEach(s=>{if(s.play!=S.play)return;for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s)});
+ const card=(s,cls)=>`<div class="fc${cls?' '+cls:''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><span class=mut>${s.birth_day==null?'':s.birth_day+'일생'}</span></div>`;
+ const node=s=>{seen.add(s.id);const sp=s.partner&&byId('sim',s.partner);
+  const ks=(K[s.id]||[]).filter(k=>!seen.has(k.id)).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9));
+  const kids=ks.map(k=>ids.has(k.id)?node(k):(seen.add(k.id),`<li>${card(k,'out')}</li>`));   /* 다른 성씨 자녀는 이름만, 더 내려가지 않음 */
+  if(sp)seen.add(sp.id);
+  return`<li><div class=cp>${card(s,s.id==c.root.id?'root':'')}${sp?card(sp,'sp'):''}</div>${kids.length?`<ul>${kids.join('')}</ul>`:''}</li>`};
+ let h=`<div class=ftw><div class=fth><b>${E(c.f)} 가문${c.n?' '+CIR[c.n-1]:''}</b><span class=mut>${c.g.length}명 · 시조 ${E(nm(c.root))} · 테두리 점선 = 배우자 · 흐린 칸 = 다른 성씨 자녀</span></div>`;
+ for(const r of c.roots){if(seen.has(r.id))continue;h+=`<div class=ft><ul>${node(r)}</ul></div>`}
+ return h+'</div>'}
 function treeView(emb){const ss=sims();if(!ss.length)return'<p class=mut>심이 없어요</p>';
 const f0=byId('sim',emb||S.tf),fid=f0&&f0.play==S.play?f0.id:ss[0].id,FK=fid+'|0';if(!emb)S.tf=fid;
 const K={};D.sim.forEach(s=>{for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s.id)});
@@ -583,7 +621,7 @@ case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
 case'va':return viewAlb(byId('album',id));case'vx':$('#vw').close();$('#vw').classList.remove('ssfull');return;
 
-case'tree':S.tf=id;break;
+case'tree':S.tf=id;break;case'clan':S.clan=id;S.resetPd=1;if(!WIDE())S.ly=scrollY;render();if(!WIDE())scrollTo(0,0);return;case'clanback':S.clan=null;render();scrollTo(0,S.ly||0);return;
 case'x':$('#dg').close();return;
 case'rm':if(!confirm('삭제할까요?'))return;try{await RM();if($('#dg').open)$('#dg').close();S.ed=null;render()}catch(x){$('#er').textContent=x.message}return;
 case'logout':{const s=SES();setSES(null);try{s&&await fetch(`${SB}/auth/v1/logout`,{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}})}catch(x){}return boot()}}render()}catch(x){alert(x.message)}});
