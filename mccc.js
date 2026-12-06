@@ -363,6 +363,7 @@ let MCP=null;
 function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)return MCP;if(!force&&MC.pid==P.id&&(MC.cfg||MC.err))return Promise.resolve();
   MCP=(async()=>{MC.busy=true;MC.err='';MC.cfg=null;MC.ini=null;MC.h=null;MC.pid=P.id;MC.live=false;MC.where='';MC.iniWhere='';
   try{const st=PF.st,cur=st&&st.cur,live=!cur||cur.id==P.id;MC.live=live;
+    if(!st||st.need){MC.err=st&&st.need=='pick'?'플레이 탭 「게임 폴더」에서 「문서 › Electronic Arts」 폴더를 먼저 연결해 주세요.':'「Electronic Arts」 폴더를 읽으려면 허용이 필요해요. 아래 「폴더 허용」을 눌러 주세요.';MC.perm=1;return}MC.perm=0;
     /* Options.ini */
     try{let root=null;if(live){const R=await playRoot();root=R.h}else if(P.folder&&st.ea){try{root=await st.ea.getDirectoryHandle('The Sims 4 - '+P.folder)}catch(e){}}
       if(root){const ih=await root.getFileHandle('Options.ini'),f=await ih.getFile();MC.iniH=ih;MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini};MC.iniWhere=(live?'The Sims 4':'The Sims 4 - '+P.folder)+'/Options.ini'}}catch(e){MC.ini=null}
@@ -372,6 +373,10 @@ function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)retu
     const d=await playDir(P.id,false);let best=null,bf=null;
     if(d)for(const nm of['mc_settings.cfg','mc_settings.txt']){try{const h=await d.getFileHandle(nm),f=await h.getFile();if(!bf||f.lastModified>bf.lastModified){best=h;bf=f}}catch(e){}}
     if(best){await readCfg(best,'smsm_공용/플레이설정/…/'+best.name);MC.h=best.name.endsWith('.txt')?best:null;return}
+    const tp=D.play.find(x=>x.vanilla&&x.id!=P.id);
+    if(tp&&!(st.dirs||[]).includes(pfName(P))&&!(cur&&cur.id==tp.id)){const td=await playDir(tp.id,false);let tb=null,tf=null;
+      if(td)for(const nm of['mc_settings.cfg','mc_settings.txt']){try{const h=await td.getFileHandle(nm),f=await h.getFile();if(!tf||f.lastModified>tf.lastModified){tb=h;tf=f}}catch(e){}}
+      if(tb){await readCfg(tb,'');MC.h=null;MC.where=`아직 이 플레이만의 설정이 없어서 바닐라 틀 「${pfLabel(tp)}」의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.`;return}}
     const h=await liveCfg();if(!h){MC.err='지금 게임의 MCCC 설정 파일을 못 찾아서 시작할 설정이 없어요.';return}
     await readCfg(h,'');MC.h=null;MC.where='아직 이 플레이만의 설정이 없어서 지금 게임 플레이의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.'}
   catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')'}
@@ -454,7 +459,7 @@ function renderMCTool(){const T=$('#mct');if(!T)return;T.innerHTML=`<input type=
 async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   if(P&&MC.pid!=P.id||(!MC.cfg&&!MC.err)||MCP){if(P&&MC.pid!=P.id)MC.top=1;C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>';await mcLoad();if(!$('#mcc'))return;renderMCDet();renderMCTool()}
   const C2=$('#mcc');if(!C2)return;
-  if(!MC.cfg){C2.innerHTML=`<div class=mcempty><b>MCCC 설정</b><p>${E(MC.err||'설정 파일을 못 찾았어요.')}</p><div class=bar><button data-a=mcreload>다시 찾기</button></div></div>`;return}
+  if(!MC.cfg){C2.innerHTML=`<div class=mcempty><b>MCCC 설정</b><p>${E(MC.err||'설정 파일을 못 찾았어요.')}</p><div class=bar style="justify-content:center">${MC.perm?'<button class=pri data-a=mcreload>폴더 허용</button>':'<button data-a=mcreload>다시 찾기</button>'}</div></div>`;return}
   const q=MC.q.trim().toLowerCase(),chg=new Set(changed());
   const keys=Object.keys(MC.cfg).filter(k=>!HIDE(k)&&(!MC.g||grpOf(k)==MC.g)&&(!MC.chg||chg.has(k))&&(!MC.a||audOf(k)==MC.a)&&(!q||(k+' '+lab(k)+' '+dsc(k)).toLowerCase().includes(q)));
   const g=document.querySelector('.mcwrap')||document.scrollingElement,st=g.scrollTop;const cn=$('#mccnt');if(cn)cn.textContent=keys.length+'개';
@@ -519,7 +524,7 @@ async function onClick(a,b){const k=b.dataset.k;
     return rerender()}
   case'mcmodson':MC.ini.modsdisabled='0';MC.ini.scriptmodsenabled='1';return rerender();
   case'mcrevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;MC.cfg=JSON.parse(J(MC.orig));if(MC.ini)MC.ini={...MC.iniOrig};return rerender();
-  case'mcreload':if((changed().length||iniChanged().length)&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;{const C=$('#mcc');if(C)C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>'}await pfLoad(false);await mcLoad(1);return rerender();
+  case'mcreload':if((changed().length||iniChanged().length)&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;{const C=$('#mcc');if(C)C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>'}await pfLoad(true);await mcLoad(1);if(typeof render=='function')render();return rerender();
   case'mcsave':return mcSave()}}
 function rerender(){renderMCTool();renderMC();renderMCDet()}
 async function backup(name,txt){const d=await playDir(MC.pid,true);if(!d)return;try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}

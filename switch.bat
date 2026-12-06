@@ -158,9 +158,17 @@ try {
       L "The Sims 4 - $tf → The Sims 4"
     } else {
       [void](New-Item -ItemType Directory -Path $ts); [void]$undo.Add(@('rmdir', $ts))
-      $oi = Join-Path $curDir 'Options.ini'
-      if (Test-Path -LiteralPath $oi) { Copy-Item -LiteralPath $oi -Destination (Join-Path $ts 'Options.ini') }
-      L '새 플레이용 빈 The Sims 4 폴더를 만들었어요 (게임 설정 Options.ini만 가져옴, 나머지는 게임이 처음 켤 때 채워요)'
+      $tpl = $plan.to.tpl; $src = $null
+      if ($tpl) { $src = if ($tpl.id -eq $cur.id) { $curDir } else { Join-Path $ea ('The Sims 4 - ' + (Safe-Name $tpl.folder)) } }
+      if ($src -and (Test-Path -LiteralPath $src)) {
+        # 바닐라 틀 복사: 연결 폴더(Mods·Tray)·스크린샷·영상·캐시·기록 파일은 빼고
+        $null = & robocopy $src $ts /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XD Mods Tray Screenshots 'Recorded Videos' smsm_휴지통 smsm_원본 cachestr onlinethumbnailcache /XF localthumbcache.package localsimtexturecache.package avatarcache.package UserData.lock 'lastException*.txt' '*.log'
+        if ($LASTEXITCODE -ge 8) { throw "바닐라 틀을 복사하지 못했어요 (robocopy $LASTEXITCODE)" }
+        L "바닐라 틀(「$($tpl.name)」)을 복사해서 새 플레이 폴더를 만들었어요"
+      } else {
+        if ($tpl) { L "바닐라 틀 폴더를 못 찾아서 빈 폴더로 만들었어요" }
+        L '새 플레이용 빈 The Sims 4 폴더를 만들었어요 (게임을 처음 깐 상태 — 게임을 켜면 설정에서 모드 허용을 켜 주세요)'
+      }
     }
     Fix-Links $ts
     Mods-On $ts
@@ -172,6 +180,11 @@ try {
     # 쉬는 동안 smsm 앱에서 고친 설정은 mc_settings.txt (브라우저는 .cfg 파일을 새로 못 만들어서) — 둘 중 최신 것
     $sd = Join-Path $share ('플레이설정\' + $plan.to.id); $saved = $null
     foreach ($nm in 'mc_settings.cfg', 'mc_settings.txt') { $f = Join-Path $sd $nm; if ((Test-Path -LiteralPath $f) -and (-not $saved -or (Get-Item -LiteralPath $f).LastWriteTime -gt (Get-Item -LiteralPath $saved).LastWriteTime)) { $saved = $f } }
+    if (-not $saved -and $plan.to.tpl -and $plan.to.tpl.id -ne $cur.id) {
+      $sd = Join-Path $share ('플레이설정\' + $plan.to.tpl.id)
+      foreach ($nm in 'mc_settings.cfg', 'mc_settings.txt') { $f = Join-Path $sd $nm; if ((Test-Path -LiteralPath $f) -and (-not $saved -or (Get-Item -LiteralPath $f).LastWriteTime -gt (Get-Item -LiteralPath $saved).LastWriteTime)) { $saved = $f } }
+      if ($saved) { L "MCCC 설정은 바닐라 틀 「$($plan.to.tpl.name)」 것으로 시작해요" }
+    }
     if ($mc -and $saved) { Copy-Item -LiteralPath $saved -Destination $mc.FullName -Force; L "「$($plan.to.name)」의 MCCC 설정으로 바꿨어요" }
     elseif ($mc) { L 'MCCC 설정은 지금 것을 그대로 이어 써요 (이 플레이 것으로 처음 보관돼요)' }
     Write-Cur $plan.to
@@ -188,10 +201,10 @@ catch {
     try {
       if ($u[0] -eq 'unlink') { foreach ($n in 'Mods', 'Tray') { $p = Join-Path $u[1] $n; if (Is-Link $p) { [IO.Directory]::Delete($p, $false) } } }
       elseif ($u[0] -eq 'rmdir') {
-        # 새로 만들던 빈 폴더: 연결 폴더(공용 쪽은 그대로)와 복사한 Options.ini만 치우고 지움
+        # 새로 만들던 폴더: 연결 폴더만 떼고(공용 쪽은 그대로), 비었으면 지우고 아니면 이름만 바꿔 비켜 둠(지우지 않음)
         foreach ($n in 'Mods', 'Tray') { $p = Join-Path $u[1] $n; if (Is-Link $p) { [IO.Directory]::Delete($p, $false) } }
-        $oi = Join-Path $u[1] 'Options.ini'; if (Test-Path -LiteralPath $oi) { Remove-Item -LiteralPath $oi -Force }
         if ((Get-ChildItem -LiteralPath $u[1] -Force | Measure-Object).Count -eq 0) { Remove-Item -LiteralPath $u[1] -Force }
+        else { $bn = 'The Sims 4 - 만들다 멈춘 플레이 ' + (Get-Date -Format 'yyyyMMdd_HHmmss'); [IO.Directory]::Move($u[1], (Join-Path $ea $bn)); L "만들다 멈춘 폴더는 '$bn'(으)로 비켜 두었어요 (필요 없으면 지워도 돼요)" }
       }
       else { [IO.Directory]::Move($u[0], $u[1]) }
     } catch { L "되돌리기 실패: $($u[0]) → $($u[1]) ($($_.Exception.Message))" }
