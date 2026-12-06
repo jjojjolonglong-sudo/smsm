@@ -43,6 +43,8 @@ dialog::backdrop{background:#0007}dialog img#vi{width:100%;display:block;max-hei
 .svi{width:28px;height:28px;flex:none;background:var(--ln);overflow:hidden}.svi img{width:100%;height:100%;object-fit:cover;object-position:top}
 .svn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.svn .mut{font-size:11px}
 .svr em{font-style:normal;font-size:11px;color:var(--mut);border:1px solid var(--ln);padding:0 5px}.svr em.ov{color:var(--fg);border-color:var(--fg)}
+.svd button:disabled{opacity:.35;cursor:default}.wb .svn span{font-size:12px}.wbw{color:#b0281f;font-size:11px!important}.svr.wb{align-items:flex-start;padding-left:0}.svr.wb input{margin-top:8px}
+.wbk summary{cursor:pointer;font-size:12px;color:var(--mut);padding:4px 0}.wbr{display:flex;gap:8px;align-items:center;font-size:12px;padding:2px 0}.wbr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.wbr button{padding:2px 10px;font-size:12px}
 .svd details summary{cursor:pointer;padding:6px 0;font-size:13px;color:var(--mut)}
 dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin:4px 0}.chk input{width:auto}
@@ -153,20 +155,21 @@ function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not(
 /* ---- 심즈4 세이브 불러오기: 고른 심을 넣고, 이미 있는 심(같은 심 번호, 없으면 같은 이름)은 세이브 값으로 덮어씀 ---- */
 const SV={files:[],r:null,sel:new Set(),play:''},AGK=['아기','영아','유아','어린이','청소년','청년','중년','노년'];
 const svDt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
-async function svOpen(){const d=$('#dg');d.innerHTML='<div class=svd><h3>세이브 불러오기</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>';d.showModal();
+async function svOpen(w){SV.mode=w?'w':'r';const T=w?'게임에 쓰기':'세이브 불러오기',d=$('#dg');d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>`;d.showModal();
  const files=[];let msg='';
  try{const h=window.showDirectoryPicker&&window.Media&&Media.folder?await Media.folder.own('smsm-s4'):null;
   if(!h)msg='mnmn ‘원본 폴더’ 탭에서 smsm-s4(The Sims 4 폴더)를 정하면 여기에 세이브 목록이 나와요.';
-  else{if(await h.queryPermission({mode:'read'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted')msg='심즈4 폴더 읽기를 허용해야 목록이 나와요.';
-   else{const sv=await h.getDirectoryHandle('saves');for await(const[n,f]of sv.entries())if(f.kind=='file'&&/^Slot_[0-9a-f]+\.save$/i.test(n))files.push({n,f:await f.getFile()})}}}
+  else{const md=w?'readwrite':'read';if(await h.queryPermission({mode:md})!=='granted'&&await h.requestPermission({mode:md})!=='granted')msg=w?'심즈4 폴더 쓰기를 허용해야 게임에 쓸 수 있어요.':'심즈4 폴더 읽기를 허용해야 목록이 나와요.';
+   else{SV.dir=h;const sv=await h.getDirectoryHandle('saves');for await(const[n,f]of sv.entries())if(f.kind=='file'&&/^Slot_[0-9a-f]+\.save$/i.test(n))files.push({n,h:f,f:await f.getFile()})}}}
  catch(e){msg='세이브 폴더를 못 읽었어요 ('+e.message+')'}
  files.sort((a,b)=>b.f.lastModified-a.f.lastModified);SV.files=files;
- d.innerHTML=`<div class=svd><h3>세이브 불러오기</h3><p class=mut>불러올 세이브를 고르세요. 게임에서 저장한 뒤에 고르면 가장 최근 상태가 들어와요.</p>
+ d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>${w?'고친 내용을 쓸 세이브를 고르세요. <b>게임을 끈 상태</b>에서 하세요.':'불러올 세이브를 고르세요. 게임에서 저장한 뒤에 고르면 가장 최근 상태가 들어와요.'}</p>
  <div class=svl>${files.map((x,i)=>`<button type=button data-a=svpick data-id=${i}><b>슬롯 ${parseInt(x.n.slice(5),16)}</b><span class=mut>${svDt(x.f.lastModified)} 저장</span></button>`).join('')}</div>
- ${msg?`<p class=mut>${E(msg)}</p>`:''}<label class=svf>파일 직접 고르기 (The Sims 4 › saves › Slot_….save)<input type=file accept=".save" id=svfile></label>
+ ${msg?`<p class=mut>${E(msg)}</p>`:''}${w?'':`<label class=svf>파일 직접 고르기 (The Sims 4 › saves › Slot_….save)<input type=file accept=".save" id=svfile></label>`}
  <p id=er class=err></p><div class=bar><button type=button data-a=x>닫기</button></div></div>`;
- $('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
+ if($('#svfile'))$('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
 async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
+ SV.file=f;if(SV.mode=='w'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';return wbList()}
  SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.sel=new Set(SV.r.households.filter(h=>!h.npc).flatMap(h=>h.sims.map(s=>s.id)));svList()}
 /* 같은 심 찾기: 심 번호(s4_id)가 기준. 이름으로 찾는 건 그 이름이 세이브에도 플레이에도 하나뿐일 때만(같은 이름 심이 여럿이면 새로 만듦) */
 function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid),x=ss.find(q=>q.s4_id==s.id);if(x)return x;
@@ -204,6 +207,56 @@ async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=
  $('#er').textContent='저장 중…';await put('sim',rows);
  S.play=pid;try{localStorage.setItem('smsm_play',pid)}catch(e){}await sync();
  const nw=pick.filter(p=>!p.x).length;$('#dg').innerHTML=`<div class=svd><h3>불러왔어요</h3><p>새로 ${nw}명 · 덮어씀 ${pick.length-nw}명</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;render()}
+/* ---- 게임에 쓰기: 이름·나이(그 연령에서 지난 날)만. 원래 세이브는 The Sims 4/smsm_원본/에 먼저 백업 ---- */
+function svStage(s,pid,T){const lt=D.lifetime.find(l=>l.play==pid)||{};if(s.birth_day==null)return null;let a=T-s.birth_day;if(a<0)return null;
+ for(let i=0;i<8;i++){const n=lt[ST[i]]??DEF[ST[i]];if(i==7||a<n)return{i,d:a};a-=n}}
+function wbDiff(){const r=SV.r,pid=SV.play,T=SV.day||r.today,out=[];
+ for(const q of D.sim.filter(z=>z.play==pid&&z.s4_id)){const s=r.sims.find(z=>z.id==q.s4_id);if(!s)continue;
+  const o={q,s,id:s.id,nm:false,age:null,warn:''};
+  if((q.first_name||'')!==s.first||(q.family_name||'')!==s.last)o.nm=true;
+  const a=svStage(q,pid,T);
+  if(a&&s.stage!=null){if(a.i!==s.stage)o.warn=`나이 단계가 달라요 — 앱 ${AGK[a.i]} ${a.d+1}일째 / 게임 ${AGK[s.stage]} ${Math.floor(s.prog)+1}일째 (단계는 게임에서 바꿔 주세요)`;
+   else if(a.d!==Math.floor(s.prog))o.age={from:Math.floor(s.prog)+1,to:a.d+1,prog:a.d+(s.prog-Math.floor(s.prog)),st:a.i}}
+  if(o.nm||o.age||o.warn)out.push(o)}
+ return out}
+async function wbBackups(){try{const dir=await SV.dir.getDirectoryHandle('smsm_원본');const L=[],base=SV.fname.replace(/\.save$/i,'');
+ for await(const[n,f]of dir.entries())if(f.kind=='file'&&n.startsWith(base+'_'))L.push(n);return L.sort().reverse()}catch(e){return[]}}
+async function wbList(){const r=SV.r,d=$('#dg'),pid=SV.play,L=wbDiff();SV.wl=L;if(!SV.wsel)SV.wsel=new Set();
+ SV.wsel=new Set(L.filter(o=>o.nm||o.age).map(o=>o.id).filter(id=>!SV.wun||!SV.wun.has(id)));
+ const bk=await wbBackups();
+ const row=o=>{const can=o.nm||o.age,nm=x=>[x.first_name,x.family_name].filter(Boolean).join(' ');
+  return `<label class="svr wb"><input type=checkbox data-wb=${o.id} ${can?'':'disabled'} ${SV.wsel.has(o.id)?'checked':''}><span class=svi><img data-s4="${E(o.s.first+'|'+o.s.last)}" alt="" hidden></span><span class=svn><b>${E(nm(o.q)||'(이름 없음)')}</b>
+  ${o.nm?`<span>이름: ${E([o.s.first,o.s.last].filter(Boolean).join(' ')||'(없음)')} → <b>${E(nm(o.q))}</b></span>`:''}
+  ${o.age?`<span>나이: ${AGK[o.age.st]} ${o.age.from}일째 → <b>${o.age.to}일째</b></span>`:''}
+  ${o.warn?`<span class=wbw>${E(o.warn)}</span>`:''}</span></label>`};
+ d.innerHTML=`<div class=svd><h3>게임에 쓰기</h3><p class=mut>${E(SV.fname)} · ${E(r.name)} · 게임 ${r.today}일째</p>
+ <div class=svt><label>플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
+ <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
+ <div class=svb>${L.length?`<div class=svh>${L.map(row).join('')}</div>`:'<p class=mut style="padding:10px 0">게임과 다른 곳이 없어요. (앱에 세이브에서 불러온 심만 비교해요)</p>'}</div>
+ <p class=mut style="font-size:12px">이름과 그 연령에서 지난 날만 써요. 저장하기 전에 원래 세이브를 <b>The Sims 4 › smsm_원본</b>에 백업해요. <b>게임을 끈 상태</b>에서 하세요.</p>
+ ${bk.length?`<details class=wbk><summary>백업에서 되돌리기 (${bk.length})</summary>${bk.slice(0,10).map(n=>`<div class=wbr><span>${E(n)}</span><button type=button data-a=wbrest data-id="${E(n)}">되돌리기</button></div>`).join('')}</details>`:''}
+ <p id=er class=err></p><div class=bar><button type=button data-a=wbopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=x>닫기</button><button type=button class=pri data-a=wbgo ${SV.wsel.size?'':'disabled'}>백업하고 ${SV.wsel.size}명 쓰기</button></div></div>`;
+ d.querySelector('.svd').onchange=e=>{const t=e.target;
+  if(t.dataset.wb){SV.wun=SV.wun||new Set();t.checked?SV.wun.delete(t.dataset.wb):SV.wun.add(t.dataset.wb);t.checked?SV.wsel.add(t.dataset.wb):SV.wsel.delete(t.dataset.wb);const b=d.querySelector('[data-a=wbgo]');b.textContent=`백업하고 ${SV.wsel.size}명 쓰기`;b.disabled=!SV.wsel.size;return}
+  if(t.id=='svp')SV.play=t.value;else if(t.id=='svday')SV.day=+t.value||null;else return;wbList()};
+ s4Fill()}
+const wbStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+async function wbBackup(file){const dir=await SV.dir.getDirectoryHandle('smsm_원본',{create:true}),base=SV.fname.replace(/\.save$/i,'')+'_'+wbStamp();let fh;
+ try{fh=await dir.getFileHandle(base+'.save',{create:true})}catch(e){fh=await dir.getFileHandle(base+'.save.bak',{create:true})}
+ const w=await fh.createWritable();await w.write(file);await w.close();return fh.name}
+async function wbSlot(){const sv=await SV.dir.getDirectoryHandle('saves');return sv.getFileHandle(SV.fname)}
+async function wbGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile();
+ if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 다른 세이브로 다시 골라 주세요');
+ const ch=SV.wl.filter(o=>SV.wsel.has(o.id)).map(o=>({id:o.id,...(o.nm?{first:o.q.first_name||'',last:o.q.family_name||''}:{}),...(o.age?{prog:o.age.prog}:{})}));
+ if(!confirm(`${ch.length}명의 이름·나이를 ${SV.fname}에 써요.\n게임은 꺼져 있나요? 원래 세이브는 먼저 백업해요.`))return;
+ er.textContent='새 세이브를 만드는 중…';const out=await S4SAVE.write(cur,ch);
+ er.textContent='백업하는 중…';const bn=await wbBackup(cur);
+ er.textContent='세이브에 쓰는 중…';const w=await fh.createWritable();await w.write(out);await w.close();
+ $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 이름·나이를 확인해 주세요. 이상하면 다시 「게임에 쓰기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
+async function wbRestore(n){if(!confirm(`${SV.fname}을(를) 백업 ${n}(으)로 되돌릴까요?\n지금 세이브도 따로 백업해 둬요. 게임은 꺼 두세요.`))return;
+ const dir=await SV.dir.getDirectoryHandle('smsm_원본'),src=await(await dir.getFileHandle(n)).getFile(),fh=await wbSlot(),cur=await fh.getFile();
+ await wbBackup(cur);const w=await fh.createWritable();await w.write(src);await w.close();
+ $('#dg').innerHTML=`<div class=svd><h3>되돌렸어요</h3><p>${E(SV.fname)} ← ${E(n)}</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
 /* ---- 혈연 (4촌까지): 공통 조상까지의 세대 합 ---- */
 function anc(id){const m=new Map([[id,0]]);let f=[id],d=0;while(f.length&&d<4){d++;const n=[];for(const x of f){const s=byId('sim',x);if(!s)continue;for(const p of[s.father,s.mother])if(p&&!m.has(p)){m.set(p,d);n.push(p)}}f=n}return m}
 async function sync(){const ss=sims(),A=Object.fromEntries(ss.map(s=>[s.id,anc(s.id)])),up=[];
@@ -305,7 +358,7 @@ $('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<opti
 ${P?`<nav>${[['sim','심'],['tree','가계도'],['alb','앨범'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
-function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
+function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button><button data-a=wbopen title="앱에서 고친 이름·나이(그 연령에서 지난 날)를 세이브에 써요. 원래 세이브는 먼저 백업해요">게임에 쓰기</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
 if(t=='tree')return treeView();
 if(t=='alb'){const as=D.album.filter(a=>a.play==S.play&&(!S.fs||(a.sims||[]).includes(S.fs))).reverse();
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
@@ -395,7 +448,7 @@ case'install':doInstall();return;case's4perm':{try{const h=S4.need;if(h&&await h
 case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
-case'addsim':return simForm();case'svopen':return svOpen();case'svpick':return svLoad(SV.files[+id].f);case'svgo':return svGo();case'editsim':S.ed=id;break;
+case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));

@@ -62,5 +62,72 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
   if(none.length)list.push({id:'0',name:'가구 없는 심 (가계도에만 남은 심 등)',npc:true,sims:none});
   list.sort((a,b)=>(a.npc-b.npc)||a.name.localeCompare(b.name,'ko'));
   return{name,today,households:list,sims}}
-G.S4SAVE={parse};
+/* ===== 게임에 쓰기: 이름·나이 진행(그 연령에서 지난 날)만 고침 =====
+   SaveGameData 안에서 바꾸는 곳: 심(6)의 5 이름·6 성·13 나이 진행, 이름 모음(2→8→62→1→1, 1 번호·2 이름·3 성)
+   나머지 바이트는 그대로 두고, 고친 곳을 감싼 칸의 길이만 다시 셈. 다른 자료(사진 등)는 그대로 복사 */
+const te=new TextEncoder();
+function venc(n){n=BigInt(n);const o=[];do{let x=Number(n&127n);n>>=7n;if(n>0n)x|=128;o.push(x)}while(n>0n);return Uint8Array.from(o)}
+function cat(a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length}return o}
+/* 칸 목록(바이트 위치 포함) */
+function scan(b,s,e){const o=[];let p=s;const vi=()=>{let r=0n,sh=0n;for(;;){const x=b[p++];r|=BigInt(x&127)<<sh;sh+=7n;if(x<128)return r}};
+  while(p<e){const st=p,k=Number(vi()),f=k>>3,w=k&7,ke=p;let a=p,c;
+    if(w==0){const v=vi();o.push({f,w,st,ke,a,c:p,v});continue}
+    if(w==1){p+=8}else if(w==5){p+=4}else if(w==2){const n=Number(vi());a=p;p+=n}else throw new Error('세이브 구조를 못 읽었어요');
+    o.push({f,w,st,ke,a,c:p})}
+  return o}
+/* edits: {lo,hi, s,e,b} 바꾸기(내용 a~c를 b로) 또는 {lo,hi,ins:true,b} 그 칸 끝에 덧붙이기(lo~hi = 그 칸 내용 범위) */
+function rebuild(b,s,e,ed){const out=[];
+  for(const x of scan(b,s,e)){const mine=ed.filter(z=>z.lo>=x.a&&z.hi<=x.c&&!(z.lo==s&&z.hi==e));
+    if(!mine.length||(x.w!=2&&x.w!=5)){out.push(b.subarray(x.st,x.c));continue}
+    const ex=mine.find(z=>!z.ins&&z.lo==x.a&&z.hi==x.c);
+    if(x.w==5){out.push(b.subarray(x.st,x.ke),ex?ex.b:b.subarray(x.a,x.c));continue}
+    const nb=ex?ex.b:rebuild(b,x.a,x.c,mine);out.push(b.subarray(x.st,x.ke),venc(nb.length),nb)}
+  for(const z of ed)if(z.ins&&z.lo==s&&z.hi==e)out.push(z.b);
+  return cat(out)}
+const key=(f,w)=>venc((f<<3)|w),strF=(f,t)=>{const u=te.encode(t);return cat([key(f,2),venc(u.length),u])};
+const f32=v=>{const a=new Uint8Array(4);new DataView(a.buffer).setFloat32(0,v,true);return a};
+/* 한 메시지(범위 a~c) 안의 문자열 칸 f를 t로: 있으면 바꾸고, 없고 t가 있으면 덧붙임 */
+function setStr(L,f,t,a,c,ed){const x=L.find(z=>z.f==f&&z.w==2);const u=te.encode(t||'');
+  if(x)ed.push({lo:x.a,hi:x.c,b:u});else if(t)ed.push({lo:a,hi:c,ins:true,b:strF(f,t)})}
+/* 패키지 전체 읽기(모든 자료의 원래 바이트를 그대로 들고 있음) */
+async function readAll(file){const u=new Uint8Array(await file.arrayBuffer()),v=new DataView(u.buffer);
+  if(String.fromCharCode(...u.subarray(0,4))!=='DBPF')throw new Error('세이브 파일이 아니에요');
+  const cnt=v.getUint32(36,true),io=v.getUint32(64,true)||v.getUint32(40,true);const fl=v.getUint32(io,true);let p=io+4;const c={};
+  for(let i=0;i<8;i++)if(fl>>i&1){c[i]=v.getUint32(p,true);p+=4}
+  const es=[];for(let k=0;k<cnt;k++){const f=[];for(let i=0;i<8;i++){if(i in c)f.push(c[i]);else{f.push(v.getUint32(p,true));p+=4}}es.push(f)}
+  return{u,es}}
+/* 게임 자료는 압축하지 않고 넣음(이 세이브에 이미 압축 안 한 자료가 섞여 있어 게임이 확실히 읽는 방식) */
+async function pack(u,es,sgdIdx,sgdData){const z=sgdData,parts=[],ne=[];let off=96;
+  es.forEach((f,k)=>{let raw,fs,ms,cu;
+    if(k===sgdIdx){raw=z;fs=(z.length|0x80000000)>>>0;ms=z.length;cu=(f[7]&0xffff0000)>>>0}
+    else{raw=u.subarray(f[4],f[4]+(f[5]&0x7fffffff));fs=f[5];ms=f[6];cu=f[7]}
+    parts.push(raw);ne.push([f[0],f[1],f[2],f[3],off,fs,ms,cu]);off+=raw.length});
+  const ib=new Uint8Array(4+ne.length*32),iv=new DataView(ib.buffer);let p=4;
+  for(const f of ne){for(let i=0;i<8;i++)iv.setUint32(p+i*4,f[i]>>>0,true);p+=32}
+  const hd=u.slice(0,96),hv=new DataView(hd.buffer);hv.setUint32(36,ne.length,true);hv.setUint32(40,0,true);hv.setUint32(44,ib.length,true);hv.setUint32(64,off,true);
+  return cat([hd,...parts,ib])}
+/* changes: [{id, first, last, prog}] — 값이 undefined인 칸은 그대로 */
+async function write(file,changes){const{u,es}=await readAll(file);const k=es.findIndex(f=>f[0]===T_SGD);if(k<0)throw new Error('세이브 안에서 게임 데이터를 못 찾았어요');
+  const f=es[k],b=await unz(u.subarray(f[4],f[4]+(f[5]&0x7fffffff)),f[7]&0xffff),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  const C=new Map(changes.map(c=>[BigInt(c.id),c])),ed=[],done=new Set();
+  const top=scan(b,0,b.length);
+  for(const x of top){if(x.f!=6||x.w!=2)continue;const L=scan(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
+    const id=dv.getBigUint64(idF.a,true),c=C.get(id);if(!c)continue;done.add(id);
+    if(c.first!==undefined)setStr(L,5,c.first,x.a,x.c,ed);if(c.last!==undefined)setStr(L,6,c.last,x.a,x.c,ed);
+    if(c.prog!==undefined){const p=L.find(z=>z.f==13&&z.w==5);if(p)ed.push({lo:p.a,hi:p.c,b:f32(c.prog)});else ed.push({lo:x.a,hi:x.c,ins:true,b:cat([key(13,5),f32(c.prog)])})}}
+  if(done.size!==C.size)throw new Error('세이브에서 못 찾은 심이 있어요 (세이브가 바뀌었을 수 있어요)');
+  /* 이름 모음 */
+  const s2=top.find(z=>z.f==2&&z.w==2);
+  if(s2){const g8=scan(b,s2.a,s2.c).find(z=>z.f==8&&z.w==2);if(g8)for(const a of scan(b,g8.a,g8.c))if(a.f==62&&a.w==2)for(const l1 of scan(b,a.a,a.c))if(l1.f==1&&l1.w==2)
+    for(const e of scan(b,l1.a,l1.c)){if(e.f!=1||e.w!=2)continue;const L=scan(b,e.a,e.c),i=L.find(z=>z.f==1&&z.w==0);const c=i&&C.get(i.v);if(!c)continue;
+      if(c.first!==undefined)setStr(L,2,c.first,e.a,e.c,ed);if(c.last!==undefined)setStr(L,3,c.last,e.a,e.c,ed)}}
+  const nb=rebuild(b,0,b.length,ed);
+  const out=await pack(u,es,k,nb);
+  /* 다시 읽어서 확인 */
+  const r=await parse(new Blob([out]));const old=await parse(new Blob([u]));
+  if(r.sims.length!==old.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
+  for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s)throw new Error('확인 실패 — 저장하지 않았어요');
+    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3)throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+  return out}
+G.S4SAVE={parse,write};
 })(window);
