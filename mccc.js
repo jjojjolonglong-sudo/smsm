@@ -44,6 +44,31 @@ const GROUPS=[
  ['cheat','치트·건축',k=>/^BB_|^Testing_|^Debug_/.test(k)],
  ['ui','알림·메뉴·기록',k=>/^Show_|^Silence_|^Logging_|^Bypass_Sim_Menus$|^Maximum_Rename_Length$|^Headline_|^Hover_|^Pause_on_Zone$/.test(k)],
  ['etc','기타',k=>true]];
+/* 묶음별 MCCC 모듈 파일 (Mods에서 빼서 sscc_격리로 옮길 수 있음). CORE = 본체(mc_cmd_center)에 들어 있어 파일로는 못 빼는 묶음 */
+const MODF={cheat:'mc_cheats',clean:'mc_cleaner',dress:'mc_dresser',tuner:'mc_tuner',preg:'mc_pregnancy',woohoo:'mc_woohoo',occ:'mc_occult',pop:'mc_population',look:'mc_cas',career:'mc_career',club:'mc_clubs'};
+const CORE=new Set(['save','marr','rel']);
+const MHIDE=new Set((()=>{try{return JSON.parse(localStorage.getItem('smsm:mchide')||'[]')}catch(e){return[]}})());const saveMH=()=>{try{localStorage.setItem('smsm:mchide',JSON.stringify([...MHIDE]))}catch(e){}};
+/* 모듈 파일 상태: sscc 목록(sscc_item)에서 찾고, 없으면 공용 Mods 맨 위를 직접 봄 */
+async function modState(force){if(MC.mst&&!force)return MC.mst;const st={};
+  try{const j=await(await rest(`sscc_item?select=id,path,status&path=ilike.*mc_*&limit=500`)).json();
+    (Array.isArray(j)?j:[]).forEach(r=>{const f=r.path.split('/').pop().toLowerCase(),stem=f.replace(/\.(ts4script|package)$/,'');if(!/^mc_/.test(stem)||r.status=='missing')return;(st[stem]=st[stem]||[]).push(r)})}catch(e){}
+  const sh=PF.st&&PF.st.share;
+  /* 실제 파일 위치가 기준: Mods에 있으면 켜짐, 격리 폴더에 있으면 뺌 */
+  if(sh)for(const stem of Object.values(MODF))for(const r of st[stem]||[]){const a=r.path.split('/'),nm=a.pop();const at=async top=>{try{let d=await sh.getDirectoryHandle(top);for(const x of a)d=await d.getDirectoryHandle(x);await d.getFileHandle(nm);return true}catch(e){return false}};
+    if(await at('Mods'))r.status=r.status=='quarantine'?'ok':r.status;else if(await at('sscc_격리'))r.status='quarantine'}
+  if(sh)for(const stem of Object.values(MODF))if(!st[stem]){for(const [dn,stt] of [['Mods','ok'],['sscc_격리','quarantine']]){try{const d=await sh.getDirectoryHandle(dn);for(const x of ['.ts4script','.package']){try{await d.getFileHandle(stem+x);(st[stem]=st[stem]||[]).push({path:stem+x,status:stt})}catch(e){}}}catch(e){}}}
+  return MC.mst=st}
+function modOff(gk){if(CORE.has(gk))return MHIDE.has(gk)?'hide':'';const f=MODF[gk],L=MC.mst&&MC.mst[f];if(!L||!L.length)return MC.mst?'none':'';return L.every(r=>r.status=='quarantine')?'q':''}
+async function modMove(gk,toQ){const stem=MODF[gk],L=(MC.mst||{})[stem]||[],sh=PF.st&&PF.st.share;
+  if(!sh)return alert('smsm_공용 폴더를 못 찾았어요. 위 「게임 폴더」에서 폴더를 허용해 주세요.');
+  if(await sh.queryPermission({mode:'readwrite'})!=='granted'&&await sh.requestPermission({mode:'readwrite'})!=='granted')return alert('폴더 쓰기 권한이 필요해요');
+  const dir=async(parts,c)=>{let d=sh;for(const x of parts)d=await d.getDirectoryHandle(x,{create:c});return d};const bad=[];let ok=0;
+  for(const r of L){if((r.status=='quarantine')===toQ)continue;const a=r.path.split('/'),nm=a.pop();
+    try{const sd=await dir([toQ?'Mods':'sscc_격리',...a],false),dd=await dir([toQ?'sscc_격리':'Mods',...a],true),fh=await sd.getFileHandle(nm);let done=false;
+      if(typeof fh.move==='function'){try{await fh.move(dd);done=true}catch(e){}}
+      if(!done){const f=await fh.getFile(),nh=await dd.getFileHandle(nm,{create:true}),w=await nh.createWritable();await w.write(f);await w.close();await sd.removeEntry(nm)}
+      if(r.id)await rest(`sscc_item?id=eq.${r.id}`,{method:'PATCH',body:JSON.stringify({status:toQ?'quarantine':'ok'})});ok++}catch(e){bad.push(nm+': '+(e.name||'')+' '+e.message)}}
+  await modState(1);if(bad.length)alert('못 옮긴 파일:\n'+bad.join('\n'))}
 /* 화면에 안 보이는 내부용 값(잘못 바꾸면 MCCC가 꼬일 수 있음) */
 const HIDE=k=>/^Menu_Order$|^DP_|^Appearance_(A|E|T|YA)[FM]_Template$|^Cleaner_ItemCleaner$|^Autosave_CurrentSaveNumber$/.test(k);
 
@@ -485,7 +510,7 @@ function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.sc
    ${ini?`<div class=lkrow><label><input type=checkbox data-ini=modsdisabled ${ini.modsdisabled=='0'?'checked':''}> 사용자 지정 콘텐츠·모드 허용</label><label><input type=checkbox data-ini=scriptmodsenabled ${ini.scriptmodsenabled=='1'?'checked':''}> 스크립트 모드 허용</label>${on?'':'<button class=pri data-a=mcmodson>둘 다 켜기</button>'}</div>
    <div class=mut style="font-size:11.5px;margin-top:6px">게임 업데이트 뒤 꺼지면 여기서 켜고 저장한 다음 게임을 켜세요. (업데이트 직후엔 망가진 모드가 있을 수 있으니 MCCC 등 스크립트 모드가 새 버전인지 확인하세요)</div>`:''}</div>
    <div class=mcbox><div class=mcbh><b>자주 쓰는 것</b></div>${['Headline_Effects_Enabled','Hover_Effects_Enabled','Use_Random_Aging','AgeStopHuman','Sims_Are_Immortal'].filter(k=>k in c).map(field).join('')}
-   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}`}
+   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}${'Pregnancy_Duration' in c&&modOff('preg')!='q'?`<div class=mcbox><div class=mcbh><b>임신 기간</b><span class=mut>수명을 바꾸면 같이 맞춰 주세요</span></div>${field('Pregnancy_Duration')}</div>`:''}`}
 
 /* ---------- 화면 ---------- */
 const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('smsm:mcfold')||'[]')}catch(e){return[]}})());const saveFold=()=>{try{localStorage.setItem('smsm:mcfold',JSON.stringify([...FOLD]))}catch(e){}};
@@ -493,6 +518,7 @@ function renderMCTool(){const T=$('#mct');if(!T)return;T.innerHTML=`<input type=
   <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=mccnt></span><span style="flex:1"></span><button data-a=mcfold data-k=all>모두 접기</button><button data-a=mcfold data-k=none>모두 펴기</button><button data-a=mcreload>파일 다시 읽기</button>`}
 async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   if(P&&MC.pid!=P.id||(!MC.cfg&&!MC.err)||MCP){if(P&&MC.pid!=P.id)MC.top=1;C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>';await mcLoad();if(!$('#mcc'))return;renderMCDet();renderMCTool()}
+  if(!MC.mst&&MC.cfg){await modState();if(!$('#mcc'))return}
   const C2=$('#mcc');if(!C2)return;
   if(!MC.cfg){C2.innerHTML=`<div class=mcempty><b>MCCC 설정</b><p>${E(MC.err||'설정 파일을 못 찾았어요.')}</p><div class=bar style="justify-content:center">${MC.perm?'<button class=pri data-a=mcreload>폴더 허용</button>':'<button data-a=mcreload>다시 찾기</button>'}</div></div>`;return}
   const q=MC.q.trim().toLowerCase(),chg=new Set(changed());
@@ -502,8 +528,11 @@ async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   const by={};keys.forEach(k=>{const gr=grpOf(k);(by[gr]=by[gr]||[]).push(k)});
   C2.innerHTML=`${MC.where&&!MC.path?`<div class=mcnote>${E(MC.where)}</div>`:''}<div class=mcp>${showQuick?quick():''}${GROUPS.filter(([k])=>by[k]).map(([gk,gl])=>{
      let ks=by[gk];if(gk=='age'&&showQuick)ks=ks.filter(k=>!/^AgeSpan(Short|Normal|Long|Cat|Dog|Horse)|^Use_Random_Aging$|^AgeStopHuman$|^Sims_Are_Immortal$/.test(k));
-     if(!ks.length)return'';const pet=ks.filter(k=>/^AgeSpan(Cat|Dog|Horse)/.test(k)),rest=ks.filter(k=>!pet.includes(k)),fold=!q&&FOLD.has(gk);
-     return`<div class="mcgh${fold?' fold':''}" data-a=mcfold data-k=${gk}><span class=fa>${fold?'▸':'▾'}</span><span class=hl>${gl}</span><span class=mut>${ks.length}</span></div>${fold?'':rest.map(field).join('')+(pet.length?`<details class=mcpet ${MC.pet||q?'open':''}><summary>반려동물 수명 (${pet.length})</summary>${pet.map(field).join('')}</details>`:'')}`}).join('')||'<div class=empty>찾는 설정이 없어요</div>'}</div>`;
+     if(gk=='preg'&&showQuick)ks=ks.filter(k=>k!='Pregnancy_Duration');
+     if(!ks.length)return'';const off=modOff(gk);
+     if(off=='q'||off=='hide')return`<div class="mcgh off"><span class=fa>▸</span><span class=hl>${gl}</span><span class=mut>${off=='q'?`모듈 뺌 · ${MODF[gk]} → sscc_격리`:'숨김 · MCCC 본체에 들어 있어 파일로는 못 빼요'}</span><span style="flex:1"></span><button class=lk data-a=mcmod data-k=${gk} data-m=${off=='q'?'back':'show'}>${off=='q'?'다시 넣기':'다시 보이기'}</button></div>`;const pet=ks.filter(k=>/^AgeSpan(Cat|Dog|Horse)/.test(k)),rest=ks.filter(k=>!pet.includes(k)),fold=!q&&FOLD.has(gk);
+     const mb=MODF[gk]&&off!='none'?`<button class=lk data-a=mcmod data-k=${gk} data-m=out title="${MODF[gk]} 파일을 Mods에서 sscc_격리로 옮겨요">모듈 빼기</button>`:CORE.has(gk)?`<button class=lk data-a=mcmod data-k=${gk} data-m=hide title="본체(mc_cmd_center)에 들어 있어 파일로는 못 빼요. 화면에서만 숨겨요">숨기기</button>`:'';
+     return`<div class="mcgh${fold?' fold':''}" data-a=mcfold data-k=${gk}><span class=fa>${fold?'▸':'▾'}</span><span class=hl>${gl}</span><span class=mut>${ks.length}</span><span style="flex:1"></span>${mb}</div>${fold?'':rest.map(field).join('')+(pet.length?`<details class=mcpet ${MC.pet||q?'open':''}><summary>반려동물 수명 (${pet.length})</summary>${pet.map(field).join('')}</details>`:'')}`}).join('')||'<div class=empty>찾는 설정이 없어요</div>'}</div>`;
   if(MC.top){g.scrollTop=0;MC.top=0}}
 function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniChanged();
   d.innerHTML=`<h3>플레이 설정 <span class=mut style="font-weight:400;font-size:12px">MCCC · 게임 설정</span></h3>
@@ -555,6 +584,10 @@ async function onClick(a,b){const k=b.dataset.k;
   case'mcundo':MC.cfg[k]=JSON.parse(J(MC.orig[k]));return rerender();
   case'mnum':{const n=b.dataset.n,s=numSpec(k)||{};MC.cfg[k]=n=='c'?(s.sp&&!s.sp.some(x=>x[0]==1)?1:Math.max(1,...(s.sp||[]).map(x=>x[0]+1))):+n;const f=b.closest('.mcf');f.outerHTML=field(k);touch(k);
     if(n=='c'){const i=document.querySelector(`.mcf[data-k="${CSS.escape(k)}"] .mcv2 input`);if(i){i.focus();i.select()}}return}
+  case'mcmod':{const m=b.dataset.m,gl=(GROUPS.find(g=>g[0]==k)||[])[1];
+    if(m=='hide'){MHIDE.add(k);saveMH();return renderMC()}if(m=='show'){MHIDE.delete(k);saveMH();return renderMC()}
+    if(!confirm(m=='out'?`「${gl}」 모듈(${MODF[k]})을 Mods에서 빼서 sscc_격리로 옮길까요?\n\n· 게임을 끈 상태에서 해 주세요.\n· 설정 값은 mc_settings.cfg에 그대로 남아요.\n· 언제든 「다시 넣기」로 되돌릴 수 있어요.`:`「${gl}」 모듈(${MODF[k]})을 Mods로 다시 넣을까요? (게임을 끈 상태에서)`))return;
+    b.disabled=true;b.textContent='옮기는 중…';await modMove(k,m=='out');return renderMC()}
   case'mcfold':{if(k=='all')GROUPS.forEach(([g])=>FOLD.add(g));else if(k=='none')FOLD.clear();else FOLD.has(k)?FOLD.delete(k):FOLD.add(k);saveFold();return renderMC()}
   case'mcage':{const c=MC.cfg,pet=k.startsWith('p:'),op=pet?k.slice(2):k,
       sets=pet?PETS.map(([a])=>['AgeSpan'+a+'Short','AgeSpan'+a+'Normal','AgeSpan'+a+'Long']):[['AgeSpanShort','AgeSpanNormal','AgeSpanLong']];
