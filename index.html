@@ -153,6 +153,7 @@ dialog::backdrop{background:#1c3a8055}
 .rc:hover .im{outline:2px solid var(--blue)}.rc.on .im{outline:3px solid var(--sel)}.rc.on b{color:var(--sel)}
 .rc.on::after{content:'✓';position:absolute;top:2px;right:4px;width:16px;height:16px;line-height:16px;font-size:10px;background:var(--sel);color:#fff;text-align:center}
 .rc.nw .im{display:grid;place-items:center;font-size:22px;color:var(--blue);border:1.5px dashed var(--blue);background:none}
+.ftl{margin:10px 0;display:flex;flex-direction:column;gap:6px}.ftr{display:flex;gap:8px;font-size:13px;line-height:1.4}.ftr b{width:18px;flex:none;text-align:center}.ftr b.ok{color:#1f8a4c}.ftr b.ng{color:var(--sel)}
 </style></head><body>
 <div id="app"></div><dialog id="dg"></dialog><dialog id="vw"></dialog>
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/config.js"></script>
@@ -461,6 +462,41 @@ function pdSet(h,top){const pd=$('.split>.pd');if(!pd||!WIDE())return false;cons
 function onRow(sel,id){document.querySelectorAll(sel).forEach(r=>r.classList.toggle('on',r.dataset.id==id))}
 function ssDetRefresh(){const n=SS.cur,f=(SS.view=='trash'?SS.trash:SS.files).find(x=>x.n==n);if(!pdSet(ssDetH()))return render();
  if(f){const c=[...document.querySelectorAll('.ssc')].find(x=>x.dataset.id==n),m=c&&c.querySelector('.sscap .mut');if(m)m.textContent=ssCap(f);else if(c)c.querySelector('.sscap').insertAdjacentHTML('beforeend',`<span class=mut>${E(ssCap(f))}</span>`)}}
+/* ---- 폴더 전환 시험(12-06): 플레이마다 The Sims 4 폴더를 통째로 바꾸는 기능을 만들기 전에, 이 PC의 크롬이
+   ① Electronic Arts 폴더 안에서 새 폴더 만들기 ② 폴더 이름 바꾸기 ③ 폴더를 다른 폴더 안으로 옮기기 ④ 큰 폴더 옮기기 속도 ⑤ 기억해 둔 폴더 핸들이 이름 바꾸기를 따라가는지
+   를 빈 시험 폴더(smsm_시험)로만 확인하고 지움. 게임 파일은 안 건드림 */
+const EADB=new Promise(r=>{try{const q=indexedDB.open('smsm-ea',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const eaIdb=async(m,k,v)=>{const db=await EADB;if(!db)return null;return new Promise(r=>{try{const t=db.transaction('h',m=='get'?'readonly':'readwrite').objectStore('h'),q=m=='get'?t.get(k):t.put(v,k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})};
+async function eaFolder(){let h=await eaIdb('get','ea');
+ if(h&&await h.queryPermission({mode:'readwrite'})!=='granted'&&await h.requestPermission({mode:'readwrite'})!=='granted')h=null;
+ if(!h){alert('다음 창에서 「문서 › Electronic Arts」 폴더를 골라 주세요. (The Sims 4 폴더가 들어 있는 바로 위 폴더)');h=await showDirectoryPicker({id:'smsm-ea',mode:'readwrite',startIn:'documents'});await eaIdb('put','ea',h)}
+ return h}
+async function fsTest(){const d=$('#dg'),R=[],line=(ok,t,x)=>{R.push(`<div class=ftr><b class="${ok===true?'ok':ok===false?'ng':''}">${ok===true?'✓':ok===false?'✗':'·'}</b><span>${E(t)}${x?`<br><span class=mut>${E(x)}</span>`:''}</span></div>`);d.querySelector('.ftl').innerHTML=R.join('')};
+ if(!window.showDirectoryPicker){alert('이 브라우저는 폴더를 다룰 수 없어요 (PC 크롬·엣지에서 해 주세요)');return}
+ let ea;try{ea=await eaFolder()}catch(e){return}
+ d.innerHTML=`<div class=svd><h3>폴더 전환 시험</h3><p class=mut>「${E(ea.name)}」 폴더 안에 빈 시험 폴더(smsm_시험)를 만들어 확인하고 지워요. 게임 파일은 건드리지 않아요.</p><div class=ftl></div><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;d.showModal();
+ let ts=false;for await(const[n,x]of ea.entries())if(n=='The Sims 4'&&x.kind=='directory')ts=true;
+ line(ts?true:null,ts?'고른 폴더 안에 The Sims 4 폴더가 있어요':'고른 폴더 안에 The Sims 4 폴더가 안 보여요 — 「문서 › Electronic Arts」가 맞는지 확인해 주세요',ea.name);
+ line('move' in FileSystemHandle.prototype?true:false,'크롬에 옮기기·이름 바꾸기 기능이 있나요','FileSystemHandle.move '+('move' in FileSystemHandle.prototype?'있음':'없음 — 크롬을 최신으로 업데이트하면 생길 수 있어요'));
+ let T;try{try{await ea.removeEntry('smsm_시험',{recursive:true})}catch(e){}T=await ea.getDirectoryHandle('smsm_시험',{create:true});line(true,'새 폴더 만들기')}catch(e){line(false,'새 폴더 만들기',e.name+': '+e.message);return}
+ try{
+  const A=await T.getDirectoryHandle('A',{create:true}),w=await(await A.getFileHandle('a.txt',{create:true})).createWritable();await w.write('smsm');await w.close();
+  /* ⑤용: 이름 바꾸기 전에 핸들을 기억해 둠 */
+  await eaIdb('put','test',A);
+  let ren=false;try{await A.move('A 바뀐이름');try{await T.getDirectoryHandle('A 바뀐이름');ren=true}catch(e){}line(ren,'폴더 이름 바꾸기 (The Sims 4 → The Sims 4 - 플레이명 에 쓸 것)')}catch(e){line(false,'폴더 이름 바꾸기',e.name+': '+e.message)}
+  if(!ren)line(null,'기억해 둔 폴더가 이름 바꾸기를 따라가는지','폴더 이름 바꾸기가 안 돼서 확인 못 했어요');else try{const A2=await eaIdb('get','test');const f=await A2.getFileHandle('a.txt');line(true,'기억해 둔 폴더가 바뀐 이름을 따라가요','앱이 폴더를 다시 고르지 않아도 돼요')}catch(e){line(null,'기억해 둔 폴더는 원래 이름(경로)을 가리켜요','전환 뒤 The Sims 4를 다시 가리키게 처리할게요 ('+e.name+')')}
+  const B=await T.getDirectoryHandle('B',{create:true});
+  if(ren)try{const A3=await T.getDirectoryHandle('A 바뀐이름');await A3.move(B);await B.getDirectoryHandle('A 바뀐이름');line(true,'폴더를 다른 폴더 안으로 옮기기 (Mods·Tray 옮기기에 쓸 것)')}catch(e){line(false,'폴더를 다른 폴더 안으로 옮기기',e.name+': '+e.message)}
+  try{const M=await T.getDirectoryHandle('M',{create:true});for(let i=0;i<300;i++){const w2=await(await M.getFileHandle('f'+i+'.package',{create:true})).createWritable();await w2.write(new Uint8Array(20000));await w2.close()}
+   const t0=performance.now();await M.move(B);const ms=Math.round(performance.now()-t0);let n=0;for await(const _ of(await B.getDirectoryHandle('M')).values())n++;
+   line(n==300&&ms<3000,`파일 300개 든 폴더 옮기기 ${ms}ms`,ms<3000?'이름만 바꾸는 방식이라 큰 Mods 폴더도 금방 옮겨져요':'느려요 — 실제 Mods는 훨씬 커서 다른 방법이 필요해요')}catch(e){line(false,'큰 폴더 옮기기',e.name+': '+e.message)}
+  try{const f=await(await T.getFileHandle('x.package',{create:true}));await f.move('y.package');line(true,'파일 이름 바꾸기')}catch(e){line(false,'파일 이름 바꾸기',e.name+': '+e.message)}
+  /* 폴더 옮기기가 안 될 때의 대안: 파일을 하나씩 옮기기 — 속도 확인 */
+  try{const S=await T.getDirectoryHandle('S',{create:true}),D2=await T.getDirectoryHandle('D',{create:true});for(let i=0;i<300;i++){const w2=await(await S.getFileHandle('f'+i+'.package',{create:true})).createWritable();await w2.write(new Uint8Array(20000));await w2.close()}
+   const t0=performance.now();for await(const[n,f]of S.entries())if(f.kind=='file')await f.move(D2);const ms=Math.round(performance.now()-t0);let n=0;for await(const _ of D2.values())n++;
+   line(n==300?(ms<6000):false,`파일 300개 하나씩 옮기기 ${ms}ms`,n==300?'폴더 통째로 옮기기가 안 되면 이 방법으로 대신해요 (실제 Mods 파일 수만큼 걸려요)':'옮겨진 파일 '+n+'개')}catch(e){line(false,'파일 하나씩 옮기기',e.name+': '+e.message)}
+ }finally{try{await ea.removeEntry('smsm_시험',{recursive:true});line(true,'시험 폴더 지움')}catch(e){line(false,'시험 폴더 지우기',e.name+': '+e.message)}}
+ R.push('<p class=mut style="font-size:12px;margin-top:8px">이 화면을 캡처해서 보여 주세요.</p>');d.querySelector('.ftl').innerHTML=R.join('')}
 /* ---- 혈연 (4촌까지): 공통 조상까지의 세대 합 ---- */
 function anc(id){const m=new Map([[id,0]]);let f=[id],d=0;while(f.length&&d<4){d++;const n=[];for(const x of f){const s=byId('sim',x);if(!s)continue;for(const p of[s.father,s.mother])if(p&&!m.has(p)){m.set(p,d);n.push(p)}}f=n}return m}
 async function sync(){const ss=sims(),A=Object.fromEntries(ss.map(s=>[s.id,anc(s.id)])),up=[];
@@ -560,7 +596,7 @@ await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim
 function render(){const KP={},KL={};document.querySelectorAll('[data-keep]').forEach(e=>{KP[e.dataset.keep]=e.scrollTop;KL[e.dataset.keep]=e.scrollLeft});if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep];if(KL[e.dataset.keep])e.scrollLeft=KL[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
 $('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${E(p.goal||'(목표 없음)')}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}<button data-a=reload title="새로고침">↻</button></div>
 ${P?`<nav>${[['sim','심'],['clan','가문'],['alb','스크린샷'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
-<main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
+<main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p><p><button data-a=fstest>폴더 전환 시험</button></p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
 const RL={preg:'임신 가능',impreg:'임신시킴',none:'임신 불가',both:'임신 가능·시킴'};
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
@@ -575,7 +611,7 @@ if(t=='alb')return ssView();
 if(0){const as=[];
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
 const lt=D.lifetime.find(l=>l.play==P.id)||{};
-return`<div class=bar><button data-a=editplay>수정</button><button data-a=endplay>${P.end_date?'재개':'완료 처리'}</button></div>
+return`<div class=bar><button data-a=editplay>수정</button><button data-a=fstest title="플레이마다 The Sims 4 폴더를 바꾸는 기능을 만들기 전에, 이 PC에서 폴더 이름 바꾸기·옮기기가 되는지 빈 시험 폴더로 확인해요">폴더 전환 시험</button><button data-a=endplay>${P.end_date?'재개':'완료 처리'}</button></div>
 <p><b>${E(P.goal||'(목표 없음)')}</b><br><span class=mut>${P.type} · ${P.start_date||'?'} ~ ${P.end_date||'진행 중'}</span></p>
 <p class=mut>${ST.map((k,i)=>KO[i]+' '+(lt[k]??(k=='ghost'?'∞':'-'))).join(' · ')}</p><hr>
 <p class=mut>원본 폴더 지정과 원본 받기는 mnmn의 '원본 폴더' 탭에서 해요.<br>mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 이 PC에서는 증명사진이 없는 심에 심즈4 갤러리 사진이 자동으로 나와요(서버에 올리지 않아요). ${S4.idx?'· 갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'· 폴더 읽기 허용이 필요해요':''}</p><hr><button data-a=logout>로그아웃</button>`}
@@ -688,7 +724,7 @@ case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id)
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
-case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
+case'fstest':return fsTest();case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
