@@ -147,7 +147,9 @@ try {
     $isNew = -not (Test-Path -LiteralPath $toDir)
     # MCCC 설정 보관 (지금 플레이 것)
     $mc = Find-MC
-    if ($mc) { $d = Join-Path $share ('플레이설정\' + $cur.id); [void](New-Item -ItemType Directory -Force -Path $d); Copy-Item -LiteralPath $mc.FullName -Destination (Join-Path $d 'mc_settings.cfg') -Force; L "「$($cur.name)」의 MCCC 설정을 보관했어요" }
+    if ($mc) { $d = Join-Path $share ('플레이설정\' + $cur.id); [void](New-Item -ItemType Directory -Force -Path $d); Copy-Item -LiteralPath $mc.FullName -Destination (Join-Path $d 'mc_settings.cfg') -Force
+      $tx = Join-Path $d 'mc_settings.txt'; if (Test-Path -LiteralPath $tx) { Remove-Item -LiteralPath $tx -Force }
+      L "「$($cur.name)」의 MCCC 설정을 보관했어요" }
     # 폴더 갈아 끼우기
     [IO.Directory]::Move($ts, $curDir); [void]$undo.Add(@($curDir, $ts))
     L "The Sims 4 → The Sims 4 - $cf"
@@ -167,8 +169,10 @@ try {
     $undo.Clear()   # 여기부터는 되돌리지 않아도 안전
     Apply-Off $plan.off
     $mc = Find-MC
-    $saved = Join-Path $share ('플레이설정\' + $plan.to.id + '\mc_settings.cfg')
-    if ($mc -and (Test-Path -LiteralPath $saved)) { Copy-Item -LiteralPath $saved -Destination $mc.FullName -Force; L "「$($plan.to.name)」의 MCCC 설정으로 바꿨어요" }
+    # 쉬는 동안 smsm 앱에서 고친 설정은 mc_settings.txt (브라우저는 .cfg 파일을 새로 못 만들어서) — 둘 중 최신 것
+    $sd = Join-Path $share ('플레이설정\' + $plan.to.id); $saved = $null
+    foreach ($nm in 'mc_settings.cfg', 'mc_settings.txt') { $f = Join-Path $sd $nm; if ((Test-Path -LiteralPath $f) -and (-not $saved -or (Get-Item -LiteralPath $f).LastWriteTime -gt (Get-Item -LiteralPath $saved).LastWriteTime)) { $saved = $f } }
+    if ($mc -and $saved) { Copy-Item -LiteralPath $saved -Destination $mc.FullName -Force; L "「$($plan.to.name)」의 MCCC 설정으로 바꿨어요" }
     elseif ($mc) { L 'MCCC 설정은 지금 것을 그대로 이어 써요 (이 플레이 것으로 처음 보관돼요)' }
     Write-Cur $plan.to
     Save-Result $true "지금 게임 폴더는 「$($plan.to.name)」 플레이예요."
