@@ -176,7 +176,7 @@ function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid),x=ss.find(q=>q.s4_
  if(SV.r.sims.filter(z=>z.first==s.first&&z.last==s.last).length!=1)return null;
  const c=ss.filter(q=>(q.first_name||'')==s.first&&(q.family_name||'')==s.last);return c.length==1&&!c[0].s4_id?c[0]:null}
 function svList(){const r=SV.r,d=$('#dg'),pid=SV.play,ag=s=>s.stage==null?'':`${AGK[s.stage]} ${Math.floor(s.prog)+1}일째`;
- const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
+ const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'}${s.preg?' · 임신 가능':''} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
  const hh=h=>`<div class=svh><label><input type=checkbox data-svh=${h.id} ${h.sims.every(s=>SV.sel.has(s.id))?'checked':''}><b>${E(h.name||'(이름 없음)')}</b> <span class=mut>${h.sims.length}명</span></label>${h.sims.map(row).join('')}</div>`;
  const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
  d.innerHTML=`<div class=svd><h3>세이브 불러오기</h3><p class=mut>${E(r.name)} · 게임 ${r.today}일째</p>
@@ -199,7 +199,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=
  const pick=r.sims.filter(s=>SV.sel.has(s.id)).map(s=>{const x=svMatch(s,pid),id=x?x.id:nid();map.set(s.id,id);return{s,x,id}});
  const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
   const L=k=>s[k]&&map.get(s[k]),v=x||{};
-  return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.male?'testis':'womb',s4_id:s.id,
+  return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.preg===true?'womb':s.preg===false?'testis':(v.sex||(s.male?'testis':'womb')),s4_id:s.id,
    birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
  /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
  const ids=new Set(rows.map(o=>o.id));

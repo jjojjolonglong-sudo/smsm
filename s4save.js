@@ -2,7 +2,7 @@
    .save = DBPF 묶음, 그 안의 SaveGameData(타입 0x0000000D, 보통 RefPack 압축) = protobuf
    알아낸 칸(2026-11-29·12-06, 사용자 세이브로 확인):
      최상위 2=세이브 정보(9 이름) · 5=가구(2 번호[fixed64] · 3 이름 · 14 NPC 가구면 1) · 6=심 · 8 안 1 = 게임 시각(ms, 하루 86,400,000)
-     심: 1 번호[fixed64] · 4 가구 번호[fixed64] · 5 이름 · 6 성 · 7 성별(4096 남·8192 여) · 8 연령(1 아기·128 영아·2 유아·4 어린이·8 청소년·16 청년·32 중년·64 노년)
+     심: 1 번호[fixed64] · 4 가구 번호[fixed64] · 5 이름 · 6 성 · 7 성별(4096 남·8192 여) · 30→10→1 특성 번호 묶음(성별 옵션 136874~136880) · 8 연령(1 아기·128 영아·2 유아·4 어린이·8 청소년·16 청년·32 중년·64 노년)
          13 그 연령에서 지난 날(float) · 15 배우자[fixed64] · 30→14→1 가계(1: 0 어머니·1 아버지, 2: 번호) · 60 종(1 사람)
    서버에 올리지 않고 이 PC에서만 읽음 */
 (function(G){
@@ -57,6 +57,12 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
     const so=R.u64(L,15);if(so&&so!==0n)s.spouse=so.toString();
     const ge=L.find(z=>z.f==30&&z.w==2);if(ge){for(const g of pb(b,ge.s,ge.e)){if(g.f!=14||g.w!=2)continue;for(const y of pb(b,g.s,g.e)){if(y.f!=1||y.w!=2)continue;const M=pb(b,y.s,y.e),rel=R.int(M,1),who=M.find(z=>z.f==2&&(z.w==0||z.w==1));
       if(!who)continue;const wv=who.w==0?who.v:R.at64(who.s);if(!wv)continue;if(rel===0)s.mother=wv.toString();else if(rel===1)s.father=wv.toString()}}}
+    /* 임신 가능 여부: 특성 목록(30→10→1, 숫자 묶음)의 성별 옵션 — 136875 임신할 수 있음 · 136874 임신할 수 없음 · 136876 임신시킬 수 있음. 목록이 없는 심(게임에 한 번도 안 불러온 심)은 모름(null) */
+    s.preg=null;s.impreg=null;const at=L.find(z=>z.f==30&&z.w==2);
+    if(at){const t10=pb(b,at.s,at.e).find(z=>z.f==10&&z.w==2);if(t10){const t1=pb(b,t10.s,t10.e).find(z=>z.f==1&&z.w==2);
+      if(t1){const tr=new Set();let p=t1.s;while(p<t1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}tr.add(r)}
+        if(tr.has(136875))s.preg=true;else if(tr.has(136874))s.preg=false;
+        if(tr.size)s.impreg=tr.has(136876)}}}
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
   const list=[...hh.values()].filter(h=>h.sims.length);const none=sims.filter(s=>!hh.has(s.hh));
   if(none.length)list.push({id:'0',name:'가구 없는 심 (가계도에만 남은 심 등)',npc:true,sims:none});
