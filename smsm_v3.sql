@@ -5,3 +5,4 @@ alter table smsm_album add column if not exists file text;      -- Screenshots �
 alter table smsm_album add column if not exists household text; -- 스크린샷의 가구
 alter table smsm_album add column if not exists memo text;
 alter table smsm_album alter column photo drop not null;
+alter table smsm_sim add column if not exists repro text; -- 임신 옵션: preg 임신할 수 있음 · impreg 임신시킬 수 있음 · none 둘 다 못함 (12-06 커넥터로 실행)
