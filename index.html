@@ -151,7 +151,7 @@ button.lnk{border:0;background:none;padding:0;color:var(--blue);text-decoration:
 .mcdb .kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:8px 0;font-size:12px}.mcdb .kv b{font-weight:400;color:var(--mut)}.mcdb .kv span{word-break:break-all}
 .mcdb .dl{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:12px 0 4px}
 .lg2{font-size:12px;line-height:1.5}.lg2>div{padding:4px 0;border-bottom:1px dashed var(--ln)}.lg2 b{font-weight:600;color:var(--mut);font-size:11px}
-.mtl{display:flex;flex-direction:column;border-top:1px solid var(--ln)}.mt{display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--ln);cursor:pointer;font-size:13px}.mt input{margin:0;width:15px;height:15px}.vnl{background:var(--pale);border-left:3px solid var(--sel);padding:6px 8px;font-size:12.5px}.mt.off{color:var(--mut);text-decoration:line-through}.mt.up{cursor:default}.mt .mut{margin-left:auto;font-size:11px;text-decoration:none}
+.mtl{display:flex;flex-direction:column;border-top:1px solid var(--ln)}.mt{display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--ln);cursor:pointer;font-size:13px}.mt input{margin:0;width:15px;height:15px}.mcdg{margin:8px 0;padding:8px 10px;border:1px dashed var(--sel);background:var(--paper);font-size:12px;line-height:1.7}.mcdg .ok{color:#1f8a4c;font-weight:800}.mcdg .ng{color:var(--sel);font-weight:800}.vnl{background:var(--pale);border-left:3px solid var(--sel);padding:6px 8px;font-size:12.5px}.mt.off{color:var(--mut);text-decoration:line-through}.mt.up{cursor:default}.mt .mut{margin-left:auto;font-size:11px;text-decoration:none}
 .split>.pd.mcwrap{padding:0}
 .mctool{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;background:var(--paper);border-bottom:1.5px solid var(--blue)}
 .mctool #mcq{width:160px}.mctool select{width:auto;max-width:150px}.mcwrap.one .mctool{margin-top:14px;border:1px solid var(--ln)}
@@ -534,7 +534,7 @@ async function pfLoad(ask){const st={};
   st.plan=await rdJson(ea,PLANF)}catch(e){st.need='err';st.err=e.message}
  return PF.st=st}
 /* 결과가 새로 생겼으면(전환 파일을 돌리고 돌아옴) 지금 게임 플레이로 맞추고 폴더를 다시 읽음 */
-function pfAfter(st,first){if(!st)return;const r=st.res,k=r?r.at:'';let ch=false;
+function pfAfter(st,first){if(!st)return;if(window.MCUI&&MCUI._.err&&!st.need)MCUI._.pid=null;const r=st.res,k=r?r.at:'';let ch=false;
  if(st.cur&&byId('play',st.cur.id)&&(first||(k&&k!==PF.lastRes&&r.ok))&&S.play!==st.cur.id){S.play=st.cur.id;S.sim=null;S.fs='';S.tf='';ch=true}
  if(k!==PF.lastRes){PF.lastRes=k;ch=true}
  if(ch){SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';s4Init().then(()=>{if(S4.idx)render()})}
@@ -588,7 +588,7 @@ function pfBox(P){const st=PF.st,bat=LSget('smsm:bat'),btn=`<button data-a=pfbat
  else{const me=cur.id==P.id;
   if(P.vanilla)h+=`<p class=vnl>바닐라 틀 · 새 플레이는 이 플레이 폴더(세이브·게임 설정·MCCC 설정)를 복사해서 시작해요. 모드·갤러리는 원래 공용이에요.</p>`;
   h+=me?`<p>지금 게임 폴더(The Sims 4)는 <b>이 플레이</b>예요. <span class=ok>✓</span></p><p class=mut>쉴 때 이름: The Sims 4 - ${E(fn)}</p>`
-   :`<p>지금 게임 폴더(The Sims 4)는 <b>${E(cp?pfLabel(cp):cur.name)}</b> 플레이예요.</p><p class=mut>이 플레이의 폴더: The Sims 4 - ${E(fn)} ${has?'(있음)':`(아직 없음 → 전환하면 ${D.play.some(x=>x.vanilla&&x.id!=P.id)?'바닐라 틀을 복사해서':'빈 폴더로'} 새로 만들어요)`}</p><div class=bar><button class=pri data-a=pfswitch>이 플레이로 전환</button></div>`;
+   :`<p>지금 게임 폴더(The Sims 4)는 <b>${E(cp?pfLabel(cp):cur.name)}</b> 플레이예요.${cp?'':` <span class=mut>(앱에서 지운 플레이 — 전환하면 그 폴더는 「The Sims 4 - ${E(cur.folder)}」로 비켜져요. 지금 폴더를 그대로 이 플레이로 쓰려면 <button data-a=pfclaim class=lnk>이 플레이로 정하기</button>)</span>`}</p><p class=mut>이 플레이의 폴더: The Sims 4 - ${E(fn)} ${has?'(있음)':`(아직 없음 → 전환하면 ${D.play.some(x=>x.vanilla&&x.id!=P.id)?'바닐라 틀을 복사해서':'빈 폴더로'} 새로 만들어요)`}</p><div class=bar><button class=pri data-a=pfswitch>이 플레이로 전환</button></div>`;
   const reg=st.dirs.filter(d=>!D.play.some(p=>p.folder==d||(!p.folder&&pfName(p)==d)));
   if(reg.length)h+=`<p class=mut style="margin-top:10px">앱에 없는 옛 플레이 폴더</p><div class=pfd>${reg.map(d=>`<div><span>The Sims 4 - ${E(d)}</span><button data-a=pfreg data-id="${E(d)}">플레이로 등록</button></div>`).join('')}</div>`}
  const ot=P.off_tags||[],MT=(PF.tags||[]).filter(t=>t.kind=='master'),dep=t=>{let n=0,x=t;while(x&&x.parent_id&&n<9){x=PF.tags.find(y=>y.id==x.parent_id);n++}return n},
@@ -604,6 +604,9 @@ async function pfAct(a,id){const P=curP(),st=PF.st;
  case'pfperm':await pfLoad(true);pfAfter(PF.st,true);return;
  case'pfchk':await pfLoad(true);if(PF.st.plan&&!PF.st.res)alert('아직 그대로예요. 게임을 끈 상태에서 바탕화면의 「심즈 플레이 전환」을 더블클릭해 주세요.');pfAfter(PF.st);return;
  case'pfbat':return pfBat();
+ case'pfclaim':{if(!confirm(`지금 「The Sims 4」 폴더(세이브·설정 그대로)를 「${pfLabel(P)}」 플레이로 정할까요?`))return;const fn=pfName(P);if(st.dirs.includes(fn))return alert(`「The Sims 4 - ${fn}」 폴더가 이미 있어요. 플레이 「수정」에서 게임 폴더 이름을 다르게 정해 주세요.`);
+  if(!P.folder)await put('play',{id:P.id,folder:fn});const w=await(await st.share.getFileHandle('지금플레이.txt',{create:true})).createWritable();await w.write(JSON.stringify({id:P.id,folder:fn,name:pfLabel(P),at:new Date().toISOString()},null,1));await w.close();
+  await pfLoad(false);pfAfter(PF.st,true);if(window.MCUI)MCUI._.pid=null;return render()}
  case'pfcancel':if(!confirm('적어 둔 할 일을 지울까요?'))return;try{await st.ea.removeEntry(PLANF)}catch(e){}await pfLoad(false);return render();
  case'pfresok':try{await st.share.removeEntry('전환결과.txt')}catch(e){}st.res=null;return render();
  case'pfsetup':{const fn=pfName(P);if(st.dirs.includes(fn))return alert(`「The Sims 4 - ${fn}」 폴더가 이미 있어요. 플레이 「수정」에서 게임 폴더 이름을 다르게 정해 주세요.`);
@@ -854,8 +857,8 @@ case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id)
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
-case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':return MCUI.onClick(a,t);
-case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
+case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':return MCUI.onClick(a,t);
+case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));

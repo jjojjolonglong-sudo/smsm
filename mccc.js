@@ -354,19 +354,22 @@ async function findCfg(dir,pre,dep){for await(const[n,h]of dir.entries()){if(h.k
 const say=t=>{const e=document.getElementById('mcsay');if(e)e.textContent=t||''};
 /* 공용(또는 첫 준비 전 The Sims 4) Mods의 mc_settings.cfg */
 async function liveCfg(){const st=PF.st;let mods=null;
-  if(st&&st.share){try{mods=await st.share.getDirectoryHandle('Mods')}catch(e){}}
+  if(st&&st.share){try{mods=await st.share.getDirectoryHandle('Mods');dg('공용 Mods',true,'smsm_공용/Mods')}catch(e){dg('공용 Mods',false,en(e))}}else dg('공용 폴더(smsm_공용)',false,'못 찾음');
   if(!mods){const R=await (async()=>{const h=window.Media&&Media.folder&&Media.folder.own?await Media.folder.own('smsm-s4'):null;return h})();if(R){if(await R.queryPermission({mode:'readwrite'})!=='granted'&&await R.requestPermission({mode:'readwrite'})!=='granted')throw new Error('심즈4 폴더 쓰기를 허용해 주세요');mods=await R.getDirectoryHandle('Mods')}}
   if(!mods)throw new Error('Mods 폴더를 몰라요. 플레이 탭에서 「Electronic Arts 폴더 연결」을 먼저 해 주세요.');
-  try{return await mods.getFileHandle('mc_settings.cfg')}catch(e){}say('MCCC 설정 파일을 찾는 중…');return await findCfg(mods,'',0)}
+  try{const h=await mods.getFileHandle('mc_settings.cfg');dg('mc_settings.cfg',true,'Mods 바로 안');return h}catch(e){dg('mc_settings.cfg (Mods 바로 안)',false,en(e))}say('MCCC 설정 파일을 찾는 중…');const h=await findCfg(mods,'',0);dg('mc_settings.cfg (하위 폴더)',!!h);return h}
 async function playDir(pid,create){const st=PF.st;if(!st||!st.share)return null;try{return await (await st.share.getDirectoryHandle('플레이설정',{create:!!create})).getDirectoryHandle(pid,{create:!!create})}catch(e){return null}}
-let MCP=null;
+let MCP=null;const dg=(t,ok,x)=>MC.diag.push([t,ok,x||'']);const en=e=>(e&&(e.name+': '+e.message))||'';
 function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)return MCP;if(!force&&MC.pid==P.id&&(MC.cfg||MC.err))return Promise.resolve();
-  MCP=(async()=>{MC.busy=true;MC.err='';MC.cfg=null;MC.ini=null;MC.h=null;MC.pid=P.id;MC.live=false;MC.where='';MC.iniWhere='';
+  MCP=(async()=>{MC.busy=true;MC.err='';MC.cfg=null;MC.ini=null;MC.h=null;MC.pid=P.id;MC.live=false;MC.where='';MC.iniWhere='';MC.diag=[];
   try{const st=PF.st,cur=st&&st.cur,live=!cur||cur.id==P.id;MC.live=live;
+    dg('Electronic Arts 폴더',!!(st&&st.ea),st?(st.need?'허용 필요('+st.need+')':st.ea.name):'아직 안 읽음');
+    dg('지금 게임 플레이',true,cur?(live?'이 플레이':(byId('play',cur.id)?'다른 플레이: '+pfLabel(byId('play',cur.id)):'앱에 없는 플레이(지운 플레이)')):'첫 준비 전');
     if(!st||st.need){MC.err=st&&st.need=='pick'?'플레이 탭 「게임 폴더」에서 「문서 › Electronic Arts」 폴더를 먼저 연결해 주세요.':'「Electronic Arts」 폴더를 읽으려면 허용이 필요해요. 아래 「폴더 허용」을 눌러 주세요.';MC.perm=1;return}MC.perm=0;
     /* Options.ini */
     try{let root=null;if(live){const R=await playRoot();root=R.h}else if(P.folder&&st.ea){try{root=await st.ea.getDirectoryHandle('The Sims 4 - '+P.folder)}catch(e){}}
-      if(root){const ih=await root.getFileHandle('Options.ini'),f=await ih.getFile();MC.iniH=ih;MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini};MC.iniWhere=(live?'The Sims 4':'The Sims 4 - '+P.folder)+'/Options.ini'}}catch(e){MC.ini=null}
+      dg('게임 폴더',!!root,root?root.name:(live?'못 엶':'아직 없음'));
+      if(root){const ih=await root.getFileHandle('Options.ini'),f=await ih.getFile();MC.iniH=ih;MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini};MC.iniWhere=(live?'The Sims 4':'The Sims 4 - '+P.folder)+'/Options.ini';dg('Options.ini',true)}}catch(e){MC.ini=null;dg('Options.ini',false,en(e))}
     if(live){const h=await liveCfg();if(!h){MC.err='Mods 폴더에서 mc_settings.cfg를 못 찾았어요. (MCCC가 깔려 있는지, 게임을 한 번 켰는지 확인해 주세요)';return}
       await readCfg(h,(st&&st.share?'smsm_공용/':'')+'Mods/…/mc_settings.cfg');MC.h=h;return}
     /* 쉬는 플레이 */
@@ -379,7 +382,7 @@ function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)retu
       if(tb){await readCfg(tb,'');MC.h=null;MC.where=`아직 이 플레이만의 설정이 없어서 바닐라 틀 「${pfLabel(tp)}」의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.`;return}}
     const h=await liveCfg();if(!h){MC.err='지금 게임의 MCCC 설정 파일을 못 찾아서 시작할 설정이 없어요.';return}
     await readCfg(h,'');MC.h=null;MC.where='아직 이 플레이만의 설정이 없어서 지금 게임 플레이의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.'}
-  catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')'}
+  catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')';dg('읽기',false,en(e))}
   finally{MC.busy=false;MCP=null;say('');try{ltSync()}catch(e){}}})();return MCP}
 async function readCfg(h,where){const f=await h.getFile();const t=await f.text();let j;
   try{j=JSON.parse(t.replace(/^﻿/,''))}catch(e){throw new Error('파일 내용이 JSON이 아니에요 — '+e.message)}
@@ -474,11 +477,12 @@ function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniC
   d.innerHTML=`<h3>플레이 설정 <span class=mut style="font-weight:400;font-size:12px">MCCC · 게임 설정</span></h3>
    <div class=kv><b>MCCC</b><span>${MC.cfg?(MC.path?`${E(MC.path)}<br><span class=mut style="font-size:11px">${new Date(MC.mtime).toLocaleString('ko-KR')} 파일</span>`:'<span class=mut>지금 게임 플레이 설정에서 시작 (저장하면 이 플레이 것으로)</span>'):'<span class=mut>못 찾음</span>'}</span>
    <b>게임 설정</b><span>${MC.ini?E(MC.iniWhere):`<span class=mut>${MC.live?'못 찾음':'아직 폴더가 없어요 — 전환할 때 지금 게임 설정을 가져와요'}</span>`}</span></div>
+   ${(!MC.cfg||(MC.live&&!MC.ini))&&MC.diag&&MC.diag.length?`<div class=mcdg><b>확인한 순서</b>${MC.diag.map(([t,ok,x])=>`<div><span class="${ok?'ok':'ng'}">${ok?'✓':'✗'}</span> ${E(t)}${x?` <span class=mut>${E(x)}</span>`:''}</div>`).join('')}<div class=bar style="margin:6px 0 0"><button data-a=mcreload>다시 찾기</button>${MC.live?'<button data-a=mcpick>mc_settings.cfg 직접 고르기</button>':''}</div></div>`:''}
    <p id=ltl style="font-size:12px;margin:8px 0">${curP()?ltLine(curP()):''}</p><span id=mcsay class=mut style="font-size:12px"></span>
    <div class=dl>바꾼 것 ${ch.length+ic.length}개</div>
    <div class=lg2>${ic.map(k=>`<div><b>Options.ini</b><br>${k=='modsdisabled'?'모드 허용':'스크립트 모드 허용'}: ${(k=='modsdisabled'?MC.ini[k]=='0':MC.ini[k]=='1')?'끔 → 켬':'켬 → 끔'}</div>`).join('')}${ch.map(k=>`<div><b>${E(lab(k))}</b> <span class=mut style="font-size:10.5px">${E(k)}</span><br>${diffTxt(k)}</div>`).join('')||(ic.length?'':'<div class=mut>아직 없어요</div>')}</div>
    <div class=bar style="flex-direction:column;align-items:stretch;gap:6px;margin-top:12px"><button class=pri data-a=mcsave ${ch.length+ic.length?'':'disabled'}>저장</button><button data-a=mcrevert ${ch.length+ic.length?'':'disabled'}>바꾼 것 모두 취소</button></div>
-   <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">${MC.live?'· 지금 게임 플레이라 Mods 안 설정 파일을 바로 고쳐요. <b>게임을 끈 상태에서</b> 저장하세요. 게임이 켜져 있으면 MCCC가 끌 때 자기 설정으로 다시 덮어쓸 수 있어요.<br>· 처음 저장할 때 원래 파일을 <b>smsm_공용/플레이설정/플레이/mc_settings_원본.txt</b>에 한 번 보관해요.<br>':'· 쉬고 있는 플레이라 이 플레이 보관함(smsm_공용/플레이설정)에 저장하고, <b>이 플레이로 전환할 때</b> 게임에 들어가요.<br>'}· 이름은 sscc가 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
+   <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">${MC.live?'· 지금 게임 플레이라 Mods 안 설정 파일을 바로 고쳐요. <b>게임을 끈 상태에서</b> 저장하세요. 게임이 켜져 있으면 MCCC가 끌 때 자기 설정으로 다시 덮어쓸 수 있어요.<br>· 처음 저장할 때 원래 파일을 <b>smsm_공용/플레이설정/플레이/mc_settings_원본.txt</b>에 한 번 보관해요.<br>':'· 쉬고 있는 플레이라 이 플레이 보관함(smsm_공용/플레이설정)에 저장하고, <b>이 플레이로 전환할 때</b> 게임에 들어가요.<br>'}· 이름은 앱이 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
    · 회색 글씨 약자(A·N·YA 등)는 MCCC 파일에 실제로 적히는 값이에요.</p>`}
 const short=v=>{const s=typeof v=='object'?JSON.stringify(v):String(v);return s===''?'(비움)':v===true?'켬':v===false?'끔':s.length>60?s.slice(0,60)+'…':s};
 function diffTxt(k){const a=MC.orig[k],b=MC.cfg[k];
@@ -525,6 +529,8 @@ async function onClick(a,b){const k=b.dataset.k;
   case'mcmodson':MC.ini.modsdisabled='0';MC.ini.scriptmodsenabled='1';return rerender();
   case'mcrevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;MC.cfg=JSON.parse(J(MC.orig));if(MC.ini)MC.ini={...MC.iniOrig};return rerender();
   case'mcreload':if((changed().length||iniChanged().length)&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;{const C=$('#mcc');if(C)C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>'}await pfLoad(true);await mcLoad(1);if(typeof render=='function')render();return rerender();
+  case'mcpick':{if(!window.showOpenFilePicker)return;let h;try{[h]=await showOpenFilePicker({startIn:'documents',types:[{description:'MCCC 설정',accept:{'application/json':['.cfg']}}]})}catch(e){return}
+    if(await h.requestPermission({mode:'readwrite'})!=='granted')return alert('파일을 고칠 허용이 필요해요');try{await readCfg(h,h.name+' (직접 고름)');MC.h=h;MC.err='';MC.live=true;await ltSync()}catch(e){alert('읽지 못했어요: '+e.message)}return rerender()}
   case'mcsave':return mcSave()}}
 function rerender(){renderMCTool();renderMC();renderMCDet()}
 async function backup(name,txt){const d=await playDir(MC.pid,true);if(!d)return;try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}
