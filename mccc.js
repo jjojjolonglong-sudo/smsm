@@ -556,7 +556,7 @@ function presetBox(){const L=PRE(),pn=id=>{const p=D.play.find(x=>x.id==id);retu
   return`<div class=dl style="margin-top:18px">MCCC 프리셋</div>
    <div class=bar style="margin:4px 0 6px"><button data-a=mcpsave ${MC.cfg?'':'disabled'}>지금 설정을 프리셋으로 저장</button></div>
    <div class=psl>${L.map(r=>`<div class=psr><div class=psn><b>${E(r.name)}</b><span class=mut>${new Date(r.updated_at||r.created_at).toLocaleDateString('ko-KR')}${pn(r.from_play)?' · '+E(pn(r.from_play))+'에서':''}${r.mods&&r.mods.length?' · 모듈 뺌 '+r.mods.length:''}${r.preg&&Object.keys(r.preg).length?' · 임신 기간 표':''}</span></div>
-     <div class=psb><button data-a=mcpload data-k="${r.id}" ${MC.cfg?'':'disabled'}>불러오기</button><button data-a=mcpover data-k="${r.id}" title="지금 설정으로 덮어쓰기" ${MC.cfg?'':'disabled'}>덮어쓰기</button><button data-a=mcpren data-k="${r.id}" title="이름 바꾸기">✎</button><button data-a=mcpdel data-k="${r.id}" title="지우기">×</button></div></div>`).join('')||'<div class=mut style="font-size:12px">아직 없어요. 마음에 드는 설정을 만든 뒤 저장해 두면 다른 플레이에서 불러올 수 있어요.</div>'}</div>`}
+     <div class=psb><button data-a=mcpload data-k="${r.id}" ${MC.cfg?'':'disabled'}>불러오기</button><button data-a=mcpover data-k="${r.id}" title="이 프리셋을 지금 설정으로 바꾸기" ${MC.cfg?'':'disabled'}>업데이트</button><button data-a=mcpren data-k="${r.id}" title="이름 바꾸기">✎</button><button data-a=mcpdel data-k="${r.id}" title="지우기">×</button></div></div>`).join('')||'<div class=mut style="font-size:12px">아직 없어요. 마음에 드는 설정을 만든 뒤 저장해 두면 다른 플레이에서 불러올 수 있어요.</div>'}</div>`}
 async function presetSnap(){await modState();const P=curP();return{cfg:JSON.parse(J(MC.cfg)),preg:(P&&P.preg&&Object.keys(P.preg).length)?P.preg:null,mods:Object.keys(MODF).filter(k=>modOff(k)=='q'),from_play:P?P.id:null,updated_at:new Date().toISOString()}}
 async function presetAct(a,id){const r=id&&(D.preset||[]).find(x=>x.id==id);
   if(a=='mcpsave'){const n=(prompt('프리셋 이름 (예: 느긋한 플레이)')||'').trim();if(!n)return;
@@ -565,7 +565,7 @@ async function presetAct(a,id){const r=id&&(D.preset||[]).find(x=>x.id==id);
   if(!r)return;
   if(a=='mcpren'){const n=(prompt('새 이름',r.name)||'').trim();if(!n||n==r.name)return;await put('preset',{...r,name:n});return renderMCDet()}
   if(a=='mcpdel'){if(!confirm(`프리셋 「${r.name}」을 지울까요? (플레이 설정은 그대로예요)`))return;await rest(`smsm_mcpreset?id=eq.${r.id}`,{method:'DELETE'});D.preset=D.preset.filter(x=>x.id!=r.id);return renderMCDet()}
-  if(a=='mcpover'){if(!confirm(`프리셋 「${r.name}」을 지금 설정으로 덮어쓸까요?\n(MCCC 설정 · 임신 기간 표 · 뺀 모듈 목록)`))return;await put('preset',{...r,...(await presetSnap())});say(`프리셋 「${r.name}」을 지금 설정으로 바꿨어요`);return renderMCDet()}
+  if(a=='mcpover'){if(!confirm(`프리셋 「${r.name}」을 업데이트할까요?\n\n지금 이 플레이(${pfLabel(curP())})의 설정으로 프리셋 내용을 바꿔요.\n· 바뀌는 것: MCCC 설정 · 임신 기간 표 · 뺀 모듈 목록\n· 프리셋에 들어 있던 예전 값은 없어지고 되돌릴 수 없어요.\n· 이 플레이의 게임 설정은 아무것도 안 바뀌어요.`))return;await put('preset',{...r,...(await presetSnap())});say(`프리셋 「${r.name}」을 업데이트했어요`);return renderMCDet()}
   if(a=='mcpload'){const P=curP();if(!P||P.id!=MC.pid)return alert('플레이가 바뀌었어요. 다시 읽어 주세요.');await modState();
     const mv=Object.keys(MODF).filter(k=>modOff(k)!='none'&&((r.mods||[]).includes(k))!==(modOff(k)=='q'));
     if(!confirm(`프리셋 「${r.name}」을 이 플레이(${pfLabel(P)})에 불러올까요?\n\n· MCCC 설정을 통째로 바꿔요 — 바뀐 칸은 노랗게 보이고, 오른쪽 「저장」을 눌러야 게임에 들어가요.\n· 임신 기간 표도 프리셋 것으로 바꿔요.${mv.length?`\n· 모듈 ${mv.length}개를 지금 바로 ${mv.map(k=>((r.mods||[]).includes(k)?'빼기':'넣기')+'('+MODF[k]+')').join(', ')} — 모듈은 모든 플레이가 같이 쓰는 Mods 폴더라 다른 플레이에도 똑같이 적용돼요. 게임을 끈 상태에서 해 주세요.`:''}`))return;
