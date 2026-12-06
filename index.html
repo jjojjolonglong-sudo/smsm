@@ -33,6 +33,17 @@ main{max-width:900px;margin:auto;padding:14px}
 .big{display:flex;gap:16px;align-items:flex-start}.big .im{width:120px;flex:none}
 dialog{border:1px solid var(--ln);background:var(--bg);color:var(--fg);padding:16px;width:min(440px,92vw);max-height:90vh}
 dialog::backdrop{background:#0007}dialog img#vi{width:100%;display:block;max-height:70vh;object-fit:contain}
+.svd h3{margin:0 0 4px}.svl{display:flex;flex-direction:column;gap:4px;margin:10px 0}.svl button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:8px 10px}
+.svf{margin:10px 0 0}.svf input{display:block;margin-top:4px;font-size:12px}
+.svt{display:flex;gap:8px}.svt label{flex:1;margin:8px 0 6px}.svt select,.svt input{display:block;width:100%;height:34px;margin-top:2px;box-sizing:border-box}
+.svd input[type=checkbox]{width:auto;margin:0;flex:none;padding:0}
+.svb{max-height:48vh;overflow:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.svh{padding:6px 0;border-bottom:1px solid var(--ln)}.svh:last-child{border-bottom:0}.svh>label{display:flex;gap:6px;align-items:center;margin:0;color:var(--fg);font-size:13px}
+.svr{display:flex;gap:8px;align-items:center;margin:0;padding:3px 0 3px 22px;color:var(--fg);font-size:13px;cursor:pointer}
+.svi{width:28px;height:28px;flex:none;background:var(--ln);overflow:hidden}.svi img{width:100%;height:100%;object-fit:cover;object-position:top}
+.svn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.svn .mut{font-size:11px}
+.svr em{font-style:normal;font-size:11px;color:var(--mut);border:1px solid var(--ln);padding:0 5px}.svr em.ov{color:var(--fg);border-color:var(--fg)}
+.svd details summary{cursor:pointer;padding:6px 0;font-size:13px;color:var(--mut)}
 dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin:4px 0}.chk input{width:auto}
 .ms{display:flex;flex-wrap:wrap;gap:0 14px}.pv{width:120px;margin-top:6px}.pv.w{width:200px}.pv:empty{display:none}
@@ -61,6 +72,7 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/config.js"></script>
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/core.v1.js" data-app="smsm"></script>
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/media.js"></script>
+<script src="s4save.js"></script>
 <script>
 const SA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;   // 설치된 앱으로 열었는지
 const CFG=window.APP_CONFIG||{};
@@ -138,6 +150,57 @@ function s4Url(k){if(S4.url.has(k))return S4.url.get(k);const o=S4.idx&&S4.idx.g
   const bl=await new Promise(r=>out.toBlob(r,'image/png'));return bl?URL.createObjectURL(bl):null})().catch(()=>null);
  S4.url.set(k,pr);return pr}
 function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not([data-done])').forEach(async im=>{im.dataset.done=1;const u=await s4Url(im.dataset.s4);if(u){im.src=u;im.hidden=false;im.title='심즈4 갤러리 사진 (증명사진을 올리면 그 사진으로 바뀌어요)'}})}
+/* ---- 심즈4 세이브 불러오기: 고른 심을 넣고, 이미 있는 심(같은 심 번호, 없으면 같은 이름)은 세이브 값으로 덮어씀 ---- */
+const SV={files:[],r:null,sel:new Set(),play:''},AGK=['아기','영아','유아','어린이','청소년','청년','중년','노년'];
+const svDt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+async function svOpen(){const d=$('#dg');d.innerHTML='<div class=svd><h3>세이브 불러오기</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>';d.showModal();
+ const files=[];let msg='';
+ try{const h=window.showDirectoryPicker&&window.Media&&Media.folder?await Media.folder.own('smsm-s4'):null;
+  if(!h)msg='mnmn ‘원본 폴더’ 탭에서 smsm-s4(The Sims 4 폴더)를 정하면 여기에 세이브 목록이 나와요.';
+  else{if(await h.queryPermission({mode:'read'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted')msg='심즈4 폴더 읽기를 허용해야 목록이 나와요.';
+   else{const sv=await h.getDirectoryHandle('saves');for await(const[n,f]of sv.entries())if(f.kind=='file'&&/^Slot_[0-9a-f]+\.save$/i.test(n))files.push({n,f:await f.getFile()})}}}
+ catch(e){msg='세이브 폴더를 못 읽었어요 ('+e.message+')'}
+ files.sort((a,b)=>b.f.lastModified-a.f.lastModified);SV.files=files;
+ d.innerHTML=`<div class=svd><h3>세이브 불러오기</h3><p class=mut>불러올 세이브를 고르세요. 게임에서 저장한 뒤에 고르면 가장 최근 상태가 들어와요.</p>
+ <div class=svl>${files.map((x,i)=>`<button type=button data-a=svpick data-id=${i}><b>슬롯 ${parseInt(x.n.slice(5),16)}</b><span class=mut>${svDt(x.f.lastModified)} 저장</span></button>`).join('')}</div>
+ ${msg?`<p class=mut>${E(msg)}</p>`:''}<label class=svf>파일 직접 고르기 (The Sims 4 › saves › Slot_….save)<input type=file accept=".save" id=svfile></label>
+ <p id=er class=err></p><div class=bar><button type=button data-a=x>닫기</button></div></div>`;
+ $('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
+async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
+ SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.sel=new Set(SV.r.households.filter(h=>!h.npc).flatMap(h=>h.sims.map(s=>s.id)));svList()}
+function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid);return ss.find(q=>q.s4_id==s.id)||ss.find(q=>!q.s4_id&&(q.first_name||'')==s.first&&(q.family_name||'')==s.last)}
+function svList(){const r=SV.r,d=$('#dg'),pid=SV.play,ag=s=>s.stage==null?'':`${AGK[s.stage]} ${Math.floor(s.prog)+1}일째`;
+ const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
+ const hh=h=>`<div class=svh><label><input type=checkbox data-svh=${h.id} ${h.sims.every(s=>SV.sel.has(s.id))?'checked':''}><b>${E(h.name||'(이름 없음)')}</b> <span class=mut>${h.sims.length}명</span></label>${h.sims.map(row).join('')}</div>`;
+ const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
+ d.innerHTML=`<div class=svd><h3>세이브 불러오기</h3><p class=mut>${E(r.name)} · 게임 ${r.today}일째</p>
+ <div class=svt><label>넣을 플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
+ <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
+ <div class=svb>${my.map(hh).join('')||'<p class=mut>플레이한 가구가 없어요.</p>'}${npc.length?`<details><summary>다른 가구 (NPC) ${npc.length}</summary>${npc.map(hh).join('')}</details>`:''}</div>
+ <p class=mut style="font-size:12px">‘덮어씀’은 이미 있는 심이에요 — 이름·성별·생일·부모·배우자를 세이브 값으로 바꿔요(세이브에 없는 부모·배우자는 그대로 둬요). 사진·관계·앨범은 그대로예요.</p>
+ <p id=er class=err></p><div class=bar><button type=button data-a=svopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=svgo ${SV.sel.size&&pid?'':'disabled'}>${SV.sel.size}명 불러오기</button></div></div>`;
+ if(!D.play.length)$('#er').textContent='플레이가 없어요. 먼저 ＋ 로 플레이를 만드세요.';
+ const b=d.querySelector('.svb');if(SV.st)b.scrollTop=SV.st;b.onscroll=()=>SV.st=b.scrollTop;
+ d.querySelector('.svd').onchange=e=>{const t=e.target;
+  if(t.dataset.sv){t.checked?SV.sel.add(t.dataset.sv):SV.sel.delete(t.dataset.sv)}
+  else if(t.dataset.svh){const h=r.households.find(z=>z.id==t.dataset.svh);h.sims.forEach(s=>t.checked?SV.sel.add(s.id):SV.sel.delete(s.id))}
+  else if(t.id=='svp')SV.play=t.value;else if(t.id=='svday'){SV.day=+t.value||null;return}else return;
+  const o=d.querySelector('details');SV.npc=o&&o.open;svList()};
+ const o=d.querySelector('details');if(o&&SV.npc)o.open=true;s4Fill()}
+async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=D.lifetime.find(l=>l.play==pid)||{};
+ if(!pid)throw new Error('넣을 플레이를 고르세요');
+ const ss=D.sim.filter(q=>q.play==pid),map=new Map();ss.forEach(q=>{if(q.s4_id)map.set(q.s4_id,q.id)});
+ const pick=r.sims.filter(s=>SV.sel.has(s.id)).map(s=>{const x=svMatch(s,pid),id=x?x.id:nid();map.set(s.id,id);return{s,x,id}});
+ const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
+  const L=k=>s[k]&&map.get(s[k]),v=x||{};
+  return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.male?'testis':'womb',s4_id:s.id,
+   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
+ /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
+ const ids=new Set(rows.map(o=>o.id));
+ for(const o of rows)if(o.partner&&!ids.has(o.partner)){const q=byId('sim',o.partner);if(q&&q.partner!=o.id){await put('sim',{...q,partner:o.id});}}
+ $('#er').textContent='저장 중…';await put('sim',rows);
+ S.play=pid;try{localStorage.setItem('smsm_play',pid)}catch(e){}await sync();
+ const nw=pick.filter(p=>!p.x).length;$('#dg').innerHTML=`<div class=svd><h3>불러왔어요</h3><p>새로 ${nw}명 · 덮어씀 ${pick.length-nw}명</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;render()}
 /* ---- 혈연 (4촌까지): 공통 조상까지의 세대 합 ---- */
 function anc(id){const m=new Map([[id,0]]);let f=[id],d=0;while(f.length&&d<4){d++;const n=[];for(const x of f){const s=byId('sim',x);if(!s)continue;for(const p of[s.father,s.mother])if(p&&!m.has(p)){m.set(p,d);n.push(p)}}f=n}return m}
 async function sync(){const ss=sims(),A=Object.fromEntries(ss.map(s=>[s.id,anc(s.id)])),up=[];
@@ -239,7 +302,7 @@ $('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<opti
 ${P?`<nav>${[['sim','심'],['tree','가계도'],['alb','앨범'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
-function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
+function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);return s?simView(s):`<div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button></div><div class=g>${sims().map(s=>`<div class=c data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><div class=mut>${s.sex}</div></div>`).join('')}</div>`}
 if(t=='tree')return treeView();
 if(t=='alb'){const as=D.album.filter(a=>a.play==S.play&&(!S.fs||(a.sims||[]).includes(S.fs))).reverse();
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
@@ -329,7 +392,7 @@ case'install':doInstall();return;case's4perm':{try{const h=S4.need;if(h&&await h
 case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
-case'addsim':return simForm();case'editsim':S.ed=id;break;
+case'addsim':return simForm();case'svopen':return svOpen();case'svpick':return svLoad(SV.files[+id].f);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
