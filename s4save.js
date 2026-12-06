@@ -58,9 +58,9 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
     const ge=L.find(z=>z.f==30&&z.w==2);if(ge){for(const g of pb(b,ge.s,ge.e)){if(g.f!=14||g.w!=2)continue;for(const y of pb(b,g.s,g.e)){if(y.f!=1||y.w!=2)continue;const M=pb(b,y.s,y.e),rel=R.int(M,1),who=M.find(z=>z.f==2&&(z.w==0||z.w==1));
       if(!who)continue;const wv=who.w==0?who.v:R.at64(who.s);if(!wv)continue;if(rel===0)s.mother=wv.toString();else if(rel===1)s.father=wv.toString()}}}
     /* 임신 가능 여부: 특성 목록(30→10→1, 숫자 묶음)의 성별 옵션 — 136875 임신할 수 있음 · 136874 임신할 수 없음 · 136876 임신시킬 수 있음. 목록이 없는 심(게임에 한 번도 안 불러온 심)은 모름(null) */
-    s.preg=null;s.impreg=null;const at=L.find(z=>z.f==30&&z.w==2);
+    s.preg=null;s.impreg=null;s.tl=false;const at=L.find(z=>z.f==30&&z.w==2);
     if(at){const t10=pb(b,at.s,at.e).find(z=>z.f==10&&z.w==2);if(t10){const t1=pb(b,t10.s,t10.e).find(z=>z.f==1&&z.w==2);
-      if(t1){const tr=new Set();let p=t1.s;while(p<t1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}tr.add(r)}
+      if(t1){s.tl=true;const tr=new Set();let p=t1.s;while(p<t1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}tr.add(r)}
         if(tr.has(136875))s.preg=true;else if(tr.has(136874))s.preg=false;
         if(tr.size)s.impreg=tr.has(136876)}}}
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
@@ -112,7 +112,7 @@ async function pack(u,es,sgdIdx,sgdData){const z=sgdData,parts=[],ne=[];let off=
   for(const f of ne){for(let i=0;i<8;i++)iv.setUint32(p+i*4,f[i]>>>0,true);p+=32}
   const hd=u.slice(0,96),hv=new DataView(hd.buffer);hv.setUint32(36,ne.length,true);hv.setUint32(40,0,true);hv.setUint32(44,ib.length,true);hv.setUint32(64,off,true);
   return cat([hd,...parts,ib])}
-/* changes: [{id, first, last, prog}] — 값이 undefined인 칸은 그대로 */
+/* changes: [{id, first, last, prog, preg}] — preg: 임신 가능 true/false(특성 136875/136874를 바꿔 끼움) — 값이 undefined인 칸은 그대로 */
 async function write(file,changes){const{u,es}=await readAll(file);const k=es.findIndex(f=>f[0]===T_SGD);if(k<0)throw new Error('세이브 안에서 게임 데이터를 못 찾았어요');
   const f=es[k],b=await unz(u.subarray(f[4],f[4]+(f[5]&0x7fffffff)),f[7]&0xffff),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
   const C=new Map(changes.map(c=>[BigInt(c.id),c])),ed=[],done=new Set();
@@ -120,6 +120,10 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   for(const x of top){if(x.f!=6||x.w!=2)continue;const L=scan(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
     const id=dv.getBigUint64(idF.a,true),c=C.get(id);if(!c)continue;done.add(id);
     if(c.first!==undefined)setStr(L,5,c.first,x.a,x.c,ed);if(c.last!==undefined)setStr(L,6,c.last,x.a,x.c,ed);
+    if(c.preg!==undefined){const at=L.find(z=>z.f==30&&z.w==2),t10=at&&scan(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&scan(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
+      if(!t1)throw new Error('임신 설정을 쓸 수 없는 심이 있어요(게임에서 한 번도 불러온 적 없는 심)');
+      const tr=[];let p=t1.a;while(p<t1.c){let r=0n,sh=0n;for(;;){const x=b[p++];r|=BigInt(x&127)<<sh;sh+=7n;if(x<128)break}tr.push(r)}
+      const nt=tr.filter(v=>v!==136874n&&v!==136875n);nt.push(c.preg?136875n:136874n);ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))})}
     if(c.prog!==undefined){const p=L.find(z=>z.f==13&&z.w==5);if(p)ed.push({lo:p.a,hi:p.c,b:f32(c.prog)});else ed.push({lo:x.a,hi:x.c,ins:true,b:cat([key(13,5),f32(c.prog)])})}}
   if(done.size!==C.size)throw new Error('세이브에서 못 찾은 심이 있어요 (세이브가 바뀌었을 수 있어요)');
   /* 이름 모음 */
@@ -133,7 +137,7 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   const r=await parse(new Blob([out]));const old=await parse(new Blob([u]));
   if(r.sims.length!==old.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
   for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s)throw new Error('확인 실패 — 저장하지 않았어요');
-    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3)throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.preg!==undefined&&s.preg!==c.preg)throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
   return out}
 G.S4SAVE={parse,write};
 })(window);
