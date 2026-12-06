@@ -428,12 +428,27 @@ function auto(k){let x=k.match(/^Occult_CustomPregnancy([A-Z][a-z]+)([A-Z][a-z]+
 const lab=k=>(L[k]||auto(k)||[])[0]||k,dsc=k=>(L[k]||auto(k)||[])[1]||'',opt=k=>(L[k]||[])[2];
 
 /* ---------- 칸 그리기 ---------- */
+/* 켬/끔 = 제목 앞 스위치(켜면 체크) */
+const sw=(path,v)=>`<label class=tg2 title="${v?'켬':'끔'}"><input type=checkbox data-mp="${E(path)}" ${v?'checked':''}><i></i></label>`;
+/* 숫자 칸 중 고를 수 있는 것: 작은 범위는 숫자 버튼, -1·0 같은 특별한 값이 있으면 그 버튼 + 「직접」 */
+const NUMC={Pregnancy_NSAdoptChildLimit:'아이가 {n}명보다 많으면 입양 안 함',Pregnancy_NSAdoptPetLimit:'반려동물이 {n}마리보다 많으면 입양 안 함',Population_MaximumHomeless:'최대 {n}가구',Population_MaximumHouseholdPets:'최대 {n}마리',Occult_MaximumAliens:'최대 {n}명',Occult_MaximumSpellcasters:'최대 {n}명',Population_RandomChallengeMaxNum:'{n}개'};
+const NUMS={Population_RandomChallengeMaxNum:[[0,'끔']]};
+function numSpec(k){const v=MC.cfg[k];if(typeof v!='number'||!Number.isInteger(v))return null;const d=dsc(k);
+  let sp=NUMS[k]||[...d.matchAll(/(-?\d+)\s*=\s*([^,.]+?)(?=\s*(?:,|\.|$))/g)].map(x=>[+x[1],x[2].trim()]);
+  if(sp.length)return{sp,c:NUMC[k]||'{n}'};
+  const m=d.match(/(?:최대|1\s*~)\s*(\d+)/);if(m&&+m[1]<=10&&v>=1&&v<=+m[1])return{range:+m[1]};
+  return null}
+function numUI(k,v){const s=numSpec(k);if(!s)return null;const b=(n,l,on)=>`<button class="${on?'on':''}" data-a=mnum data-k="${E(k)}" data-n="${n}">${l}</button>`;
+  if(s.range)return`<span class=mcc>${Array.from({length:s.range},(_,i)=>b(i+1,i+1,v==i+1)).join('')}</span>`;
+  const cust=!s.sp.some(x=>x[0]==v),[a,z]=s.c.split('{n}');
+  return`<span class=mcc>${s.sp.map(([n,l])=>b(n,E(l),v==n)).join('')}${b('c',E(NUMC[k]?s.c.replace('{n}','N'):'직접 입력'),cust)}</span>${cust?`<span class=mcv2>${E(a)}<input type=number class="mcn sm" data-mp="${E(k)}" value="${v}" min=1 step=1>${E(z)}</span>`:''}`}
 function inp(path,v){const p=E(path);
-  if(typeof v=='boolean')return`<label class=mcsw><input type=checkbox data-mp="${p}" ${v?'checked':''}><span>${v?'켬':'끔'}</span></label>`;
+  if(typeof v=='boolean')return sw(path,v);
   if(typeof v=='number')return`<input type=number class=mcn data-mp="${p}" value="${v}" step=any>`;
   return`<input class=mct data-mp="${p}" value="${E(v)}">`}
 function codes(k,v){const o=opt(k);if(!o||typeof v!='string')return'';const cur=v.split(',').map(x=>x.trim()).filter(x=>x!=='');
-  return`<span class=mcc>${o.o.map(([c,l])=>`<button class="${(o.m?cur.includes(c):v===c)?'on':''}" data-a=mcode data-k="${E(k)}" data-c="${E(c)}" data-m=${o.m}>${E(l)}<i>${E(c===''?'—':c)}</i></button>`).join('')}</span>`}
+  const lb=c=>{const x=o.o.find(y=>y[0]===c);return x?x[1]:c},shown=o.m?(cur.length?cur.map(lb).join(', '):'없음'):(o.o.some(y=>y[0]===v)?lb(v):(v===''?'없음':v));
+  return`<span class=mcc>${o.o.map(([c,l])=>`<button class="${(o.m?cur.includes(c):v===c)?'on':''}" data-a=mcode data-k="${E(k)}" data-c="${E(c)}" data-m=${o.m}>${E(l)}</button>`).join('')}</span><span class=mcv title="고른 값">${E(shown)}</span>`}
 function field(k){const v=MC.cfg[k],ch=J(v)!==J(MC.orig[k]);let body;
   if(/^AgeSpan/.test(k)&&isNumObj(v)){const ks=STGO.filter(s=>s in v).concat(Object.keys(v).filter(s=>!STGO.includes(s)));
     body=`<div class=mcrow>${ks.map(s=>`<label class=mcl><span>${STG[s]||s}</span>${inp(k+'.'+s,v[s])}</label>`).join('')}</div>`}
@@ -444,8 +459,10 @@ function field(k){const v=MC.cfg[k],ch=J(v)!==J(MC.orig[k]);let body;
   else if(isNumObj(v)){body=`<div class=mcrow>${Object.keys(v).map(s=>`<label class=mcl><span>${({F:'여자',M:'남자'})[s]||STG[s]||s}</span>${inp(k+'.'+s,v[s])}</label>`).join('')}</div>`}
   else if(v&&typeof v=='object')body=`<textarea class=mcj data-mj="${E(k)}" rows=2>${E(JSON.stringify(v))}</textarea>`;
   else if(typeof v=='string'&&/^-?\d+(,-?\d+)+$/.test(v)&&!opt(k)){body=`<div class=mcrow>${v.split(',').map((n,i)=>`<input type=number class="mcn sm" data-mpc="${E(k)}" data-i=${i} value="${n}">`).join('')}</div>`}
-  else body=(opt(k)&&typeof v=='string'?inp(k,v).replace('class=mct','class="mct sm"'):inp(k,v))+codes(k,v);
-  return`<div class="mcf${ch?' chg':''}" data-k="${E(k)}"><div class=mch><b>${E(lab(k))}</b>${audB(k)}<code>${E(k)}</code>${ch?`<button class=lk data-a=mcundo data-k="${E(k)}">되돌리기</button>`:''}</div>${dsc(k)||AUDQ[k]?`<div class=mcd>${E(dsc(k))}${AUDQ[k]?`<span class=audq> ? ${E(AUDQ[k])}</span>`:''}</div>`:''}<div class=mcb>${body}</div></div>`}
+  else if(typeof v=='boolean')body='';
+  else if(opt(k)&&typeof v=='string')body=codes(k,v);
+  else body=numUI(k,v)||inp(k,v);
+  return`<div class="mcf${ch?' chg':''}${typeof v=='boolean'?' bool':''}" data-k="${E(k)}"><div class=mch>${typeof v=='boolean'?sw(k,v):''}<b>${E(lab(k))}</b>${audB(k)}${ch?`<button class=lk data-a=mcundo data-k="${E(k)}">되돌리기</button>`:''}</div>${dsc(k)||AUDQ[k]?`<div class=mcd>${E(dsc(k))}${AUDQ[k]?`<span class=audq> ? ${E(AUDQ[k])}</span>`:''}</div>`:''}${body?`<div class=mcb>${body}</div>`:''}</div>`}
 
 /* ---------- 수명 한눈에 표 ---------- */
 function ageTable(){const c=MC.cfg,cols=[['AgeSpanShort','짧게'],['AgeSpanNormal','보통'],['AgeSpanLong','길게']].filter(x=>c[x[0]]);if(!cols.length)return'';
@@ -455,16 +472,25 @@ function ageTable(){const c=MC.cfg,cols=[['AgeSpanShort','짧게'],['AgeSpanNorm
    ${STGO.map(s=>`<tr><th>${STG[s]}</th>${cols.map(([k,l])=>`<td class="${l==cur?'cur':''}${J(c[k][s])!==J(MC.orig[k][s])?' chg':''}">${s in c[k]?`<input type=number min=0 max=4000 class=mcn data-mp="${k}.${s}" value="${c[k][s]||''}" placeholder="기본">`:''}</td>`).join('')}</tr>`).join('')}</table>
    <div class=bar><span class=mut style="font-size:12px">한꺼번에:</span><button data-a=mcage data-k=n2all>보통 → 짧게·길게에 복사</button><button data-a=mcage data-k=x2>전부 ×2</button><button data-a=mcage data-k=h2>전부 ÷2</button><button data-a=mcage data-k=clr>전부 기본값으로</button></div>
    <div class=mut style="font-size:11.5px;margin-top:6px">· 「노년」은 노인으로 지내는 날수(죽을 때까지)예요. · MCCC는 게임 수명 설정(짧게·보통·길게)에 맞는 줄을 써요.</div></div>`}
+const PETS=[['Cat','고양이'],['Dog','개'],['Horse','말']],PSTG={Child:'새끼',Adult:'성체',Elder:'노년'};
+function petTable(){const c=MC.cfg,sp=[['Short','짧게'],['Normal','보통'],['Long','길게']],rows=[];
+  PETS.forEach(([a,an])=>['Child','Adult','Elder'].forEach((s,i)=>{if(sp.some(([x])=>c['AgeSpan'+a+x]&&s in c['AgeSpan'+a+x]))rows.push([a,an,s,i])}));if(!rows.length)return'';
+  const cur={0:'짧게',1:'보통',2:'길게'}[MC.ini&&MC.ini.simssetagespeed];
+  return`<div class=mcbox><div class=mcbh><b>반려동물 수명 (날)</b><span class=mut>빈칸·0 = 게임 기본값</span></div>
+   <table class="mctb age"><tr><th></th><th></th>${sp.map(([,l])=>`<th class="${l==cur?'cur':''}">${l}</th>`).join('')}</tr>
+   ${rows.map(([a,an,s,i])=>`<tr class="${i==0?'pf':''}"><th>${i==0?an:''}</th><th>${PSTG[s]}</th>${sp.map(([x,l])=>{const k='AgeSpan'+a+x,o=c[k];return`<td class="${l==cur?'cur':''}${o&&J(o[s])!==J((MC.orig[k]||{})[s])?' chg':''}">${o&&s in o?`<input type=number min=0 max=4000 class=mcn data-mp="${k}.${s}" value="${o[s]||''}" placeholder="기본">`:''}</td>`}).join('')}</tr>`).join('')}</table>
+   <div class=bar><span class=mut style="font-size:12px">한꺼번에:</span><button data-a=mcage data-k=p:n2all>보통 → 짧게·길게에 복사</button><button data-a=mcage data-k=p:x2>전부 ×2</button><button data-a=mcage data-k=p:h2>전부 ÷2</button><button data-a=mcage data-k=p:clr>전부 기본값으로</button></div></div>`}
 function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.scriptmodsenabled=='1';
   return`<div class=mcbox><div class=mcbh><b>게임 모드 허용 (Options.ini)</b>${ini?`<span class=st style="color:${on?'var(--ac)':'var(--bad)'}">${on?'켜져 있어요 ✓':'꺼져 있어요'}</span>`:'<span class=mut>Options.ini를 못 찾았어요</span>'}</div>
    ${ini?`<div class=lkrow><label><input type=checkbox data-ini=modsdisabled ${ini.modsdisabled=='0'?'checked':''}> 사용자 지정 콘텐츠·모드 허용</label><label><input type=checkbox data-ini=scriptmodsenabled ${ini.scriptmodsenabled=='1'?'checked':''}> 스크립트 모드 허용</label>${on?'':'<button class=pri data-a=mcmodson>둘 다 켜기</button>'}</div>
    <div class=mut style="font-size:11.5px;margin-top:6px">게임 업데이트 뒤 꺼지면 여기서 켜고 저장한 다음 게임을 켜세요. (업데이트 직후엔 망가진 모드가 있을 수 있으니 MCCC 등 스크립트 모드가 새 버전인지 확인하세요)</div>`:''}</div>
    <div class=mcbox><div class=mcbh><b>자주 쓰는 것</b></div>${['Headline_Effects_Enabled','Hover_Effects_Enabled','Use_Random_Aging','AgeStopHuman','Sims_Are_Immortal'].filter(k=>k in c).map(field).join('')}
-   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}`}
+   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}`}
 
 /* ---------- 화면 ---------- */
+const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('smsm:mcfold')||'[]')}catch(e){return[]}})());const saveFold=()=>{try{localStorage.setItem('smsm:mcfold',JSON.stringify([...FOLD]))}catch(e){}};
 function renderMCTool(){const T=$('#mct');if(!T)return;T.innerHTML=`<input type=search id=mcq placeholder="설정 찾기" title="한국어·영어 이름·설명에서 찾아요" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
-  <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=mccnt></span><span style="flex:1"></span><button data-a=mcreload>파일 다시 읽기</button>`}
+  <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=mccnt></span><span style="flex:1"></span><button data-a=mcfold data-k=all>모두 접기</button><button data-a=mcfold data-k=none>모두 펴기</button><button data-a=mcreload>파일 다시 읽기</button>`}
 async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   if(P&&MC.pid!=P.id||(!MC.cfg&&!MC.err)||MCP){if(P&&MC.pid!=P.id)MC.top=1;C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>';await mcLoad();if(!$('#mcc'))return;renderMCDet();renderMCTool()}
   const C2=$('#mcc');if(!C2)return;
@@ -475,9 +501,9 @@ async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   const showQuick=!q&&!MC.g&&!MC.chg&&!MC.a;
   const by={};keys.forEach(k=>{const gr=grpOf(k);(by[gr]=by[gr]||[]).push(k)});
   C2.innerHTML=`${MC.where&&!MC.path?`<div class=mcnote>${E(MC.where)}</div>`:''}<div class=mcp>${showQuick?quick():''}${GROUPS.filter(([k])=>by[k]).map(([gk,gl])=>{
-     let ks=by[gk];if(gk=='age'&&showQuick)ks=ks.filter(k=>!/^AgeSpan(Short|Normal|Long)$|^Use_Random_Aging$|^AgeStopHuman$|^Sims_Are_Immortal$/.test(k));
-     if(!ks.length)return'';const pet=ks.filter(k=>/^AgeSpan(Cat|Dog|Horse)/.test(k)),rest=ks.filter(k=>!pet.includes(k));
-     return`<div class=mcgh>${gl}<span class=mut>${by[gk].length}</span></div>${rest.map(field).join('')}${pet.length?`<details class=mcpet ${MC.pet||q?'open':''}><summary>반려동물 수명 (${pet.length})</summary>${pet.map(field).join('')}</details>`:''}`}).join('')||'<div class=empty>찾는 설정이 없어요</div>'}</div>`;
+     let ks=by[gk];if(gk=='age'&&showQuick)ks=ks.filter(k=>!/^AgeSpan(Short|Normal|Long|Cat|Dog|Horse)|^Use_Random_Aging$|^AgeStopHuman$|^Sims_Are_Immortal$/.test(k));
+     if(!ks.length)return'';const pet=ks.filter(k=>/^AgeSpan(Cat|Dog|Horse)/.test(k)),rest=ks.filter(k=>!pet.includes(k)),fold=!q&&FOLD.has(gk);
+     return`<div class="mcgh${fold?' fold':''}" data-a=mcfold data-k=${gk}><span class=fa>${fold?'▸':'▾'}</span><span class=hl>${gl}</span><span class=mut>${ks.length}</span></div>${fold?'':rest.map(field).join('')+(pet.length?`<details class=mcpet ${MC.pet||q?'open':''}><summary>반려동물 수명 (${pet.length})</summary>${pet.map(field).join('')}</details>`:'')}`}).join('')||'<div class=empty>찾는 설정이 없어요</div>'}</div>`;
   if(MC.top){g.scrollTop=0;MC.top=0}}
 function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniChanged();
   d.innerHTML=`<h3>플레이 설정 <span class=mut style="font-weight:400;font-size:12px">MCCC · 게임 설정</span></h3>
@@ -504,7 +530,7 @@ function touch(k){const f=document.querySelector(`.mcf[data-k="${CSS.escape(k)}"
   renderMCDet();renderSideN()}
 function onInput(e){const t=e.target;if(!t.closest||!t.closest('.mcwrap'))return;
   if(t.dataset.mp){const old=getPath(t.dataset.mp);let v;
-    if(t.type=='checkbox'){v=t.checked;const sp=t.nextElementSibling;if(sp)sp.textContent=v?'켬':'끔'}
+    if(t.type=='checkbox'){v=t.checked;const l=t.closest('.tg2');if(l)l.title=v?'켬':'끔'}
     else if(t.type=='number'){if(t.value===''&&/^AgeSpan/.test(t.dataset.mp))v=0;else{v=parseFloat(t.value);if(isNaN(v))return}}
     else v=typeof old=='number'?parseFloat(t.value):t.value;
     const k=setPath(t.dataset.mp,v);if(t.closest('td'))t.closest('td').classList.toggle('chg',J(getPath(t.dataset.mp))!==J(pathOrig(t.dataset.mp)));
@@ -527,10 +553,15 @@ async function onClick(a,b){const k=b.dataset.k;
       cur=o.o.map(x=>x[0]).filter(x=>cur.includes(x)).concat(cur.filter(x=>!o.o.some(y=>y[0]==x)));v=cur.length?cur.join(','):(o.o.some(x=>x[0]=='0')?'0':'')}
     else v=c;MC.cfg[k]=v;const f=b.closest('.mcf');f.outerHTML=field(k);return touch(k)}
   case'mcundo':MC.cfg[k]=JSON.parse(J(MC.orig[k]));return rerender();
-  case'mcage':{const c=MC.cfg,K=['AgeSpanShort','AgeSpanNormal','AgeSpanLong'].filter(x=>c[x]);
-    if(k=='n2all'){for(const x of K)if(x!='AgeSpanNormal')for(const s in c[x])c[x][s]=c.AgeSpanNormal[s]}
-    else if(k=='clr'){for(const x of K)for(const s in c[x])c[x][s]=0}
-    else{const f=k=='x2'?2:.5,n=K.some(x=>Object.values(c[x]).some(v=>v>0));if(!n)return alert('먼저 날수를 넣어 주세요. (전부 기본값이면 배수를 곱할 수 없어요)');for(const x of K)for(const s in c[x])c[x][s]=Math.min(4000,Math.round(c[x][s]*f))}
+  case'mnum':{const n=b.dataset.n,s=numSpec(k)||{};MC.cfg[k]=n=='c'?(s.sp&&!s.sp.some(x=>x[0]==1)?1:Math.max(1,...(s.sp||[]).map(x=>x[0]+1))):+n;const f=b.closest('.mcf');f.outerHTML=field(k);touch(k);
+    if(n=='c'){const i=document.querySelector(`.mcf[data-k="${CSS.escape(k)}"] .mcv2 input`);if(i){i.focus();i.select()}}return}
+  case'mcfold':{if(k=='all')GROUPS.forEach(([g])=>FOLD.add(g));else if(k=='none')FOLD.clear();else FOLD.has(k)?FOLD.delete(k):FOLD.add(k);saveFold();return renderMC()}
+  case'mcage':{const c=MC.cfg,pet=k.startsWith('p:'),op=pet?k.slice(2):k,
+      sets=pet?PETS.map(([a])=>['AgeSpan'+a+'Short','AgeSpan'+a+'Normal','AgeSpan'+a+'Long']):[['AgeSpanShort','AgeSpanNormal','AgeSpanLong']];
+    const K=sets.flat().filter(x=>c[x]);
+    if(op=='n2all'){for(const [sh,no,lo] of sets)for(const x of [sh,lo])if(c[x]&&c[no])for(const s in c[x])c[x][s]=c[no][s]}
+    else if(op=='clr'){for(const x of K)for(const s in c[x])c[x][s]=0}
+    else{const f=op=='x2'?2:.5,n=K.some(x=>Object.values(c[x]).some(v=>v>0));if(!n)return alert('먼저 날수를 넣어 주세요. (전부 기본값이면 배수를 곱할 수 없어요)');for(const x of K)for(const s in c[x])c[x][s]=Math.min(4000,Math.round(c[x][s]*f))}
     return rerender()}
   case'mcmodson':MC.ini.modsdisabled='0';MC.ini.scriptmodsenabled='1';return rerender();
   case'mcrevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;MC.cfg=JSON.parse(J(MC.orig));if(MC.ini)MC.ini={...MC.iniOrig};return rerender();
