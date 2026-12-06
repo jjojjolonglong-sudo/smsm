@@ -71,6 +71,13 @@ dialog::backdrop{background:#0007}dialog img#vi{width:100%;display:block;max-hei
 .svf{margin:10px 0 0}.svf input{display:block;margin-top:4px;font-size:12px}
 .svt{display:flex;gap:8px}.svt label{flex:1;margin:8px 0 6px}.svt select,.svt input{display:block;width:100%;height:34px;margin-top:2px;box-sizing:border-box}
 .svd input[type=checkbox]{width:auto;margin:0;flex:none;padding:0}
+.edw{width:min(1400px,96vw)!important}.edtw{max-height:56vh;overflow:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.edt{border-collapse:collapse;font-size:12.5px;width:100%}.edt th,.edt td{padding:3px 6px;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}
+.edt thead th{position:sticky;top:0;background:var(--paper,#e9e6cf);z-index:1;font-size:11.5px;font-weight:600}.edt tbody th{text-align:left;font-weight:600}.edt tbody th .mut{font-weight:400;font-size:11px;margin-left:6px}
+.edt tr.edh th{text-align:left;padding-top:8px;color:var(--blue,#2a60c6)}.edt tr.off{opacity:.4}.edt tr.on{background:#ef7f8618}.edt td.chg{background:#ffe98a}.edt td .mut{margin-left:2px;font-size:11px}
+.edt select{font-size:12px;padding:1px 2px}.edt a{cursor:pointer}
+.edbulk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:8px 0;padding:8px;border:1px solid var(--ln)}.edbulk label{margin:0;display:flex;flex-direction:column;gap:2px;font-size:11px}.edbulk select{font-size:12px;width:auto;min-width:0}.edbulk>b{flex-basis:100%;font-size:12.5px}
+.edt td,.edt th{vertical-align:middle}.edt input[type=checkbox]{margin:0;vertical-align:middle}.edt select{width:auto}
 .svb{max-height:48vh;overflow:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 .svh{padding:6px 0;border-bottom:1px solid var(--ln)}.svh:last-child{border-bottom:0}.svh>label{display:flex;gap:6px;align-items:center;margin:0;color:var(--fg);font-size:13px}
 .svr{display:flex;gap:8px;align-items:center;margin:0;padding:3px 0 3px 22px;color:var(--fg);font-size:13px;cursor:pointer}
@@ -288,7 +295,7 @@ function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not(
 /* ---- 심즈4 세이브 불러오기: 고른 심을 넣고, 이미 있는 심(같은 심 번호, 없으면 같은 이름)은 세이브 값으로 덮어씀 ---- */
 const SV={files:[],r:null,sel:new Set(),play:''},AGK=['아기','영아','유아','어린이','청소년','청년','중년','노년'];
 const svDt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
-async function svOpen(w){SV.mode=w?'w':'r';const T=w?'게임에 쓰기':'세이브 불러오기',d=$('#dg');d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>`;d.showModal();
+async function svOpen(w){SV.mode=w==='e'?'e':w?'w':'r';const T=w==='e'?'일괄 편집':w?'게임에 쓰기':'세이브 불러오기',d=$('#dg');d.classList.toggle('edw',false);d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>`;d.showModal();
  const files=[];let msg='';
  try{const RT=await playRoot(),h=RT.h;
   if(!h)msg=RT.miss||'mnmn ‘원본 폴더’ 탭에서 smsm-s4(The Sims 4 폴더)를 정하면 여기에 세이브 목록이 나와요.';
@@ -302,7 +309,7 @@ async function svOpen(w){SV.mode=w?'w':'r';const T=w?'게임에 쓰기':'세이�
  <p id=er class=err></p><div class=bar><button type=button data-a=x>닫기</button></div></div>`;
  if($('#svfile'))$('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
 async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
- SV.file=f;if(SV.mode=='w'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';return wbList()}
+ SV.file=f;if(SV.mode=='e'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.ed=new Map();SV.esel=new Set();await edSync();return edList()}if(SV.mode=='w'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';return wbList()}
  SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.sel=new Set(SV.r.households.filter(h=>!h.npc).flatMap(h=>h.sims.map(s=>s.id)));svList()}
 /* 같은 심 찾기: 심 번호(s4_id)가 기준. 이름으로 찾는 건 그 이름이 세이브에도 플레이에도 하나뿐일 때만(같은 이름 심이 여럿이면 새로 만듦) */
 function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid),x=ss.find(q=>q.s4_id==s.id);if(x)return x;
@@ -392,6 +399,52 @@ async function wbRestore(n){if(!confirm(`${SV.fname}을(를) 백업 ${n}(으)로
  const dir=await SV.dir.getDirectoryHandle('smsm_원본'),src=await(await dir.getFileHandle(n)).getFile(),fh=await wbSlot(),cur=await fh.getFile();
  await wbBackup(cur);const w=await fh.createWritable();await w.write(src);await w.close();
  $('#dg').innerHTML=`<div class=svd><h3>되돌렸어요</h3><p>${E(SV.fname)} ← ${E(n)}</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
+/* ---- 일괄 편집: 세이브의 성별·연애 옵션(특성 쌍)을 표 한 장에서. 바꾼 칸은 SV.ed(id → {repro?, opt:{k:bool}}) ----
+   쓰기는 「게임에 쓰기」와 같은 길(백업 → S4SAVE.write → 다시 읽어 확인), 읽은 값·바꾼 값은 smsm_sim.opts·repro에도 기록 */
+const EDC=[['lact','모유 수유'],['stand','서서 소변'],['attrM','끌림 남'],['attrF','끌림 여'],['explore','지향 알아가는 중'],['wooM','우후 남'],['wooF','우후 여'],['jEmo','정서 질투'],['jPhy','신체 질투'],['jWoo','우후 질투'],['bound','경계선 알아가는 중']];
+const edVal=(s,k)=>{const e=SV.ed.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;return e&&e.opt&&k in e.opt?e.opt[k]:(s.opt?s.opt[k]:null)};
+const edCh=(s,k)=>{const e=SV.ed.get(s.id);return !!e&&(k=='repro'?e.repro!==undefined:!!(e.opt&&k in e.opt))};
+function edSet(s,k,v){let e=SV.ed.get(s.id)||{};if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}else{e.opt=e.opt||{};if(v===(s.opt?s.opt[k]:null))delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
+ if(e.repro===undefined&&!e.opt)SV.ed.delete(s.id);else SV.ed.set(s.id,e)}
+/* 플레이의 심(s4_id로 이어진)에 세이브에서 읽은 값을 기록 */
+async function edSync(extra){const r=SV.r,rows=[];for(const q of D.sim.filter(z=>z.s4_id)){const s=r.sims.find(z=>z.id==q.s4_id);if(!s||!s.tl)continue;
+ const o={...(s.opt||{})},rp=s.repro;if(extra&&extra.has(s.id)){const e=extra.get(s.id);if(e.opt)Object.assign(o,e.opt)}
+ const rp2=extra&&extra.has(s.id)&&extra.get(s.id).repro!==undefined?extra.get(s.id).repro:rp;
+ if(JSON.stringify(q.opts||null)!==JSON.stringify(o)||(rp2&&q.repro!==rp2))rows.push({...q,opts:o,...(rp2?{repro:rp2,sex:(rp2=='preg'||rp2=='both')?'womb':'testis'}:{})})}
+ if(rows.length)try{await put('sim',rows)}catch(e){console.warn('opts 기록',e)}return rows.length}
+function edList(){const r=SV.r,d=$('#dg');d.classList.add('edw');const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
+ const cell=(s,k)=>{const v=edVal(s,k),c=edCh(s,k)?' chg':'',dis=s.tl?'':'disabled';
+  if(k=='repro')return`<td class="${c}"><select data-ek=repro data-es=${s.id} ${dis}>${s.repro==null&&!edCh(s,k)?'<option value="">—</option>':''}${['preg','impreg','none'].map(x=>`<option value=${x} ${v==x?'selected':''}>${RL[x]}</option>`).join('')}</select></td>`;
+  return`<td class="${c}"><input type=checkbox data-ek=${k} data-es=${s.id} ${v?'checked':''} ${dis||(v==null?'':'')}>${v==null&&!edCh(s,k)?'<span class=mut>?</span>':''}</td>`};
+ const row=s=>`<tr class="${s.tl?'':'off'}${SV.esel.has(s.id)?' on':''}"><td><input type=checkbox data-esel=${s.id} ${s.tl?'':'disabled'} ${SV.esel.has(s.id)?'checked':''}></td><th>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}<span class=mut>${s.male?'남':'여'}${s.stage!=null?' · '+AGK[s.stage]:''}</span></th>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`;
+ const grp=h=>`<tbody><tr class=edh><td><input type=checkbox data-eh=${h.id} ${h.sims.filter(s=>s.tl).length&&h.sims.filter(s=>s.tl).every(s=>SV.esel.has(s.id))?'checked':''}></td><th colspan=${EDC.length+2}>${E(h.name||'(이름 없음)')} <span class=mut>${h.sims.length}명</span></th></tr>${h.sims.map(row).join('')}</tbody>`;
+ const n=SV.ed.size,ns=SV.esel.size;
+ d.innerHTML=`<div class=svd><h3>일괄 편집</h3><p class=mut>${E(SV.fname||'')} · ${E(r.name)} · 체크 = 켬, <b>?</b> = 세이브에 값 없음 · 회색 줄은 게임에서 한 번도 불러온 적 없는 심이라 고칠 수 없어요</p>
+ <div class=edbulk><b>고른 ${ns}명에게</b><label><span>임신</span><select id=eb_repro><option value="">그대로</option>${['preg','impreg','none'].map(x=>`<option value=${x}>${RL[x]}</option>`).join('')}</select></label>
+  ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=eb_${k}><option value="">그대로</option><option value=1>켬</option><option value=0>끔</option></select></label>`).join('')}
+  <button type=button data-a=edapply ${ns?'':'disabled'}>고른 심에 적용</button></div>
+ <div class=edtw><table class=edt><thead><tr><th></th><th>심</th><th>임신</th>${EDC.map(([k,l])=>`<th>${l}</th>`).join('')}</tr></thead>
+ ${my.map(grp).join('')}${npc.length?`<tbody class=ednpc><tr class=edh><td></td><th colspan=${EDC.length+2}><a data-a=ednpc>${SV.enpc?'▾':'▸'} 다른 가구 (NPC) ${npc.length}</a></th></tr></tbody>${SV.enpc?npc.map(grp).join(''):''}`:''}</table></div>
+ <p class=mut style="font-size:12px">바꾼 칸은 노랗게 보여요. 저장하기 전에 원래 세이브를 <b>The Sims 4 › smsm_원본</b>에 백업해요. <b>게임을 끈 상태</b>에서 하세요. 바꾼 값은 smsm 심 정보에도 기록돼요.</p>
+ <p id=er class=err></p><div class=bar><button type=button data-a=edopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=edclr ${n?'':'disabled'}>바꾼 것 모두 취소</button><button type=button data-a=x>닫기</button><button type=button class=pri data-a=edgo ${n?'':'disabled'}>백업하고 ${n}명 쓰기</button></div></div>`;
+ const tw=d.querySelector('.edtw');if(SV.est)tw.scrollTop=SV.est;tw.onscroll=()=>SV.est=tw.scrollTop;
+ d.querySelector('.svd').onchange=e=>{const t=e.target,S2=id=>r.sims.find(z=>z.id==id);
+  if(t.dataset.esel){t.checked?SV.esel.add(t.dataset.esel):SV.esel.delete(t.dataset.esel)}
+  else if(t.dataset.eh){const h=r.households.find(z=>z.id==t.dataset.eh);h.sims.filter(s=>s.tl).forEach(s=>t.checked?SV.esel.add(s.id):SV.esel.delete(s.id))}
+  else if(t.dataset.ek){const s=S2(t.dataset.es),k=t.dataset.ek;edSet(s,k,k=='repro'?t.value:t.checked)}
+  else return;edList()}}
+function edApply(){const r=SV.r,v={};const rp=$('#eb_repro').value;EDC.forEach(([k])=>{const x=$('#eb_'+k).value;if(x!=='')v[k]=x=='1'});
+ if(!rp&&!Object.keys(v).length)return alert('바꿀 값을 하나 이상 고르세요');
+ for(const id of SV.esel){const s=r.sims.find(z=>z.id==id);if(!s||!s.tl)continue;if(rp)edSet(s,'repro',rp);for(const k in v)edSet(s,k,v[k])}edList()}
+async function edGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile();
+ if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 다른 세이브로 다시 골라 주세요');
+ const ch=[...SV.ed].map(([id,e])=>({id,...(e.repro!==undefined?{repro:e.repro}:{}),...(e.opt?{opt:e.opt}:{})}));
+ if(!confirm(`${ch.length}명의 설정을 ${SV.fname}에 써요.\n게임은 꺼져 있나요? 원래 세이브는 먼저 백업해요.`))return;
+ er.textContent='새 세이브를 만드는 중…';const out=await S4SAVE.write(cur,ch);
+ er.textContent='백업하는 중…';const bn=await wbBackup(cur);
+ er.textContent='세이브에 쓰는 중…';const w=await fh.createWritable();await w.write(out);await w.close();
+ er.textContent='smsm에 기록하는 중…';const rec=await edSync(SV.ed);
+ $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}${rec?` · smsm 심 ${rec}명 기록`:''}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 확인해 주세요. 이상하면 「게임에 쓰기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;$('#dg').classList.remove('edw');render()}
 /* ---- 스크린샷: The Sims 4/Screenshots 폴더를 이 PC에서 바로 읽음(서버에 안 올림). 태그(가구·등장 심·메모)만 smsm_album에(플레이마다, file 이름으로) ----
    삭제 = The Sims 4/smsm_휴지통/ 으로 옮김(복원·비우기 가능) */
 const SS={root:null,dir:null,files:[],trash:[],url:new Map(),sel:new Set(),multi:false,view:'all',hh:'',sim:'',cur:null,need:null,err:'',loaded:false,busy:false};
@@ -734,9 +787,13 @@ ${P?`<nav>${[['sim','심'],['clan','가문'],['alb','스크린샷'],['play','플
  if(window.MCUI&&P){if(S.tab=='play')MCUI.mount();else if(MCUI.pid()!==P.id&&PF.st&&!PF.st.need)MCUI.load()}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
 const RL={preg:'임신 가능',impreg:'임신시킴',none:'임신 불가',both:'임신 가능·시킴'};
+/* 세이브에서 읽은 성별·연애 옵션(smsm_sim.opts) 한 줄 요약 */
+const optLine=s=>{const o=s.opts;if(!o)return'';const yn=(k,t)=>o[k]==null?'':t+(o[k]?' ○':' ✕'),j=(a,b,t)=>{const x=[a&&'남',b&&'여'].filter(Boolean);return a==null&&b==null?'':t+' '+(x.join('·')||'없음')};
+ const L=[yn('lact','수유'),yn('stand','서서 소변'),j(o.attrM,o.attrF,'끌림'),yn('explore','지향 탐색'),j(o.wooM,o.wooF,'우후'),[['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].some(([k])=>o[k]!=null)?'질투 '+([['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].filter(([k])=>o[k]).map(([,t])=>t).join('·')||'없음'):'',yn('bound','경계선 탐색')].filter(Boolean);
+ return L.length?`<p class=mut style="font-size:12px;margin-top:4px">${E(L.join(' · '))}</p>`:''};
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
 const WIDE=()=>matchMedia('(min-width:900px)').matches;
-function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button><button data-a=wbopen title="앱에서 고친 이름·나이(그 연령에서 지난 날)를 세이브에 써요. 원래 세이브는 먼저 백업해요">게임에 쓰기</button></div>
+function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button><button data-a=wbopen title="앱에서 고친 이름·나이(그 연령에서 지난 날)를 세이브에 써요. 원래 세이브는 먼저 백업해요">게임에 쓰기</button><button data-a=edopen title="세이브 속 심들의 임신·수유·소변·끌림·우후·질투 설정을 표 한 장에서 한꺼번에 고쳐요">일괄 편집</button></div>
 <div class=sl>${sims().map(s=>`<div class="sr${s.id==cur?' on':''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><div class=sn><b>${E(nm(s))}</b><span class=mut>${GL(s)}${s.birth_day==null?'':' · 생일 '+s.birth_day+'일'}</span></div></div>`).join('')||'<p class=mut style="padding:12px">심이 없어요</p>'}</div></div>`}
 function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);
  if(!WIDE())return s?simView(s):simList();
@@ -840,7 +897,7 @@ function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
 return`${WIDE()?'':'<div class=bar><button data-a=back>← BACK</button></div>'}
 <div class=sec>${sh('기본정보',ed?'<button type=button data-a=edx>취소</button><button type=button class=danger data-a=rmsim data-id=${s.id}>삭제</button><button class=pri form=fm>저장</button>':`<button data-a=editsim data-id=${s.id}>EDIT</button>`)}
-<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`<h2 style="margin:0">${E(nm(s))}</h2><div class=mut>${GL(s)} · 생일 ${s.birth_day==null?'미설정':s.birth_day+'일'}</div><p>아버지 ${L(s.father)}<br>어머니 ${L(s.mother)}<br>배우자 ${L(s.partner)}</p>`}</div></div></div>
+<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`<h2 style="margin:0">${E(nm(s))}</h2><div class=mut>${GL(s)} · 생일 ${s.birth_day==null?'미설정':s.birth_day+'일'}</div><p>아버지 ${L(s.father)}<br>어머니 ${L(s.mother)}<br>배우자 ${L(s.partner)}</p>${optLine(s)}`}</div></div></div>
 <div class=sec>${sh('증명사진',`<button data-a=addprof data-id=${s.id}>ADD</button>`)}
 <div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')||'<span class=mut>증명사진이 없어요</span>'}</div></div>
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
@@ -861,7 +918,7 @@ case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
-case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
+case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));

@@ -8,6 +8,11 @@
 (function(G){
 'use strict';
 const T_SGD=0xD;
+/* 성별·연애 옵션 특성 쌍 [켬, 끔] — 번호는 게임 파일(SimulationPreload) 특성 이름으로 확인(12-07):
+   trait_GenderOptions_Lactate_Can/CanNot · Toilet_Standing/Sitting · AttractedTo_Male/NotMale · AttractedTo_Female/NotFemale · Sexuality_Exploring/NotExploring
+   trait_SexualOrientation_WooHooInterests_Male/NotMale · _Female/NotFemale · trait_RelExpectations_EmotionalExclusivity·PhysicalExclusivity·WoohooExclusivity_Yes/No(질투함) · OpenToChange_Yes/No(경계선 알아가는 중) */
+const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824]};
+function optRead(tr){const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}return o}
 function refpack(b){const big=b[0]&0x80,n=big?4:3;let size=0;for(let i=0;i<n;i++)size=size*256+b[2+i];
   const o=new Uint8Array(size);let p=2+n,q=0;
   while(p<b.length){const c0=b[p];let pl,cl=0,off=0;
@@ -65,7 +70,7 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
       if(t1){s.tl=true;const tr=new Set();let p=t1.s;while(p<t1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}tr.add(r)}
         const P=tr.has(136875)?true:tr.has(137716)?false:null,I=tr.has(136874)?true:tr.has(137717)?false:null;
         if(P!==null||I!==null)s.repro=P&&I?'both':P?'preg':I?'impreg':'none';
-        s.frame=tr.has(136878)?'f':tr.has(136877)?'m':null}}}
+        s.frame=tr.has(136878)?'f':tr.has(136877)?'m':null;s.opt=optRead(tr)}}}
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
   const list=[...hh.values()].filter(h=>h.sims.length);const none=sims.filter(s=>!hh.has(s.hh));
@@ -124,11 +129,13 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   for(const x of top){if(x.f!=6||x.w!=2)continue;const L=scan(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
     const id=dv.getBigUint64(idF.a,true),c=C.get(id);if(!c)continue;done.add(id);
     if(c.first!==undefined)setStr(L,5,c.first,x.a,x.c,ed);if(c.last!==undefined)setStr(L,6,c.last,x.a,x.c,ed);
-    if(c.repro!==undefined){const at=L.find(z=>z.f==30&&z.w==2),t10=at&&scan(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&scan(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
+    if(c.repro!==undefined||c.opt){const at=L.find(z=>z.f==30&&z.w==2),t10=at&&scan(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&scan(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
       if(!t1)throw new Error('임신 설정을 쓸 수 없는 심이 있어요(게임에서 한 번도 불러온 적 없는 심)');
       const tr=[];let p=t1.a;while(p<t1.c){let r=0n,sh=0n;for(;;){const x=b[p++];r|=BigInt(x&127)<<sh;sh+=7n;if(x<128)break}tr.push(r)}
-      const RT=[136874n,136875n,137716n,137717n],nt=tr.filter(v=>!RT.includes(v)),r=c.repro;
-      nt.push((r=='preg'||r=='both')?136875n:137716n,(r=='impreg'||r=='both')?136874n:137717n);ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))})}
+      let nt=tr;
+      if(c.repro!==undefined){const RT=[136874n,136875n,137716n,137717n],r=c.repro;nt=nt.filter(v=>!RT.includes(v));nt.push((r=='preg'||r=='both')?136875n:137716n,(r=='impreg'||r=='both')?136874n:137717n)}
+      if(c.opt)for(const k in c.opt){const P=OPT[k];if(!P||typeof c.opt[k]!=='boolean')continue;const pr=P.map(BigInt);nt=nt.filter(v=>!pr.includes(v));nt.push(c.opt[k]?pr[0]:pr[1])}
+      ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))})}
     if(c.prog!==undefined){const p=L.find(z=>z.f==13&&z.w==5);if(p)ed.push({lo:p.a,hi:p.c,b:f32(c.prog)});else ed.push({lo:x.a,hi:x.c,ins:true,b:cat([key(13,5),f32(c.prog)])})}}
   if(done.size!==C.size)throw new Error('세이브에서 못 찾은 심이 있어요 (세이브가 바뀌었을 수 있어요)');
   /* 이름 모음 */
@@ -142,7 +149,7 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   const r=await parse(new Blob([out]));const old=await parse(new Blob([u]));
   if(r.sims.length!==old.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
   for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s)throw new Error('확인 실패 — 저장하지 않았어요');
-    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.repro!==undefined&&s.repro!==c.repro)throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>!s.opt||s.opt[k]!==c.opt[k]))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
   return out}
-G.S4SAVE={parse,write};
+G.S4SAVE={parse,write,OPT};
 })(window);
