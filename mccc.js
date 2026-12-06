@@ -414,7 +414,7 @@ function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)retu
     const h=await liveCfg();if(!h){MC.err='지금 게임의 MCCC 설정 파일을 못 찾아서 시작할 설정이 없어요.';return}
     await readCfg(h,'');MC.h=null;MC.where='아직 이 플레이만의 설정이 없어서 지금 게임 플레이의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.'}
   catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')';dg('읽기',false,en(e))}
-  finally{MC.busy=false;MCP=null;say('');try{ltSync()}catch(e){}}})();return MCP}
+  finally{MC.busy=false;MCP=null;say('');try{ltSync()}catch(e){}try{if(pgSync())say('지금 게임 수명에 맞춰 임신 기간을 '+MC.cfg.Pregnancy_Duration+'일로 바꿨어요 — 「저장」을 눌러야 반영돼요')}catch(e){}}})();return MCP}
 async function readCfg(h,where){const f=await h.getFile();const t=await f.text();let j;
   try{j=JSON.parse(t.replace(/^﻿/,''))}catch(e){throw new Error('파일 내용이 JSON이 아니에요 — '+e.message)}
   MC.txt=t;MC.mtime=f.lastModified;MC.path=where;MC.cfg=j;MC.orig=JSON.parse(J(j))}
@@ -505,12 +505,28 @@ function petTable(){const c=MC.cfg,sp=[['Short','짧게'],['Normal','보통'],['
    <table class="mctb age"><tr><th></th><th></th>${sp.map(([,l])=>`<th class="${l==cur?'cur':''}">${l}</th>`).join('')}</tr>
    ${rows.map(([a,an,s,i])=>`<tr class="${i==0?'pf':''}"><th>${i==0?an:''}</th><th>${PSTG[s]}</th>${sp.map(([x,l])=>{const k='AgeSpan'+a+x,o=c[k];return`<td class="${l==cur?'cur':''}${o&&J(o[s])!==J((MC.orig[k]||{})[s])?' chg':''}">${o&&s in o?`<input type=number min=0 max=4000 class=mcn data-mp="${k}.${s}" value="${o[s]||''}" placeholder="기본">`:''}</td>`}).join('')}</tr>`).join('')}</table>
    <div class=bar><span class=mut style="font-size:12px">한꺼번에:</span><button data-a=mcage data-k=p:n2all>보통 → 짧게·길게에 복사</button><button data-a=mcage data-k=p:x2>전부 ×2</button><button data-a=mcage data-k=p:h2>전부 ÷2</button><button data-a=mcage data-k=p:clr>전부 기본값으로</button></div></div>`}
+/* ---------- 임신 기간: 게임 수명(짧게·보통·길게)마다 미리 정해 두면, 지금 수명에 맞는 값을 MCCC에 자동으로 (smsm_play.preg = {"0":일,"1":일,"2":일}) ---------- */
+const pgSpd=()=>String(MC.ini&&MC.ini.simssetagespeed!=null?MC.ini.simssetagespeed:'1');
+function pgBox(){const P=curP(),pg=(P&&P.preg)||{},sp=pgSpd(),v=MC.cfg.Pregnancy_Duration,ch=J(v)!==J(MC.orig.Pregnancy_Duration);
+  const cols=[['0','짧게'],['1','보통'],['2','길게']];
+  return`<div class=mcbox id=pgbox><div class=mcbh><b>임신 기간</b><span class=mut>게임 수명마다 정해 두면 지금 수명에 맞춰 자동으로 바꿔요 · 비우면 자동으로 안 바꿈</span></div>
+   <table class="mctb age"><tr><th></th>${cols.map(([k,l])=>`<th class="${k==sp?'cur':''}">${l}</th>`).join('')}</tr>
+   <tr><th>임신 기간(일)</th>${cols.map(([k])=>`<td class="${k==sp?'cur':''}"><input type=number min=1 max=120 class=mcn data-pg=${k} value="${pg[k]??''}" placeholder="—"></td>`).join('')}</tr></table>
+   <div id=pgst class="mut" style="font-size:12px;margin-top:6px">${pgSt()}</div></div>`}
+function pgSt(){const P=curP(),pg=(P&&P.preg)||{},sp=pgSpd(),v=MC.cfg.Pregnancy_Duration,ch=J(v)!==J(MC.orig.Pregnancy_Duration);return`게임 수명 「${({0:'짧게',1:'보통',2:'길게'})[sp]}」 · MCCC에 들어갈 값: <b style="color:var(--ink)">${v}일</b>${ch?` <span style="color:var(--sel)">(바뀜 — 오른쪽 「저장」을 눌러야 게임에 반영)</span>`:''}${pg[sp]==null?` · 지금 수명 칸이 비어 있어서 자동으로 안 바꿔요`:''}`}
+function pgSync(){const P=curP();if(!P||MC.pid!=P.id||!MC.cfg||!('Pregnancy_Duration' in MC.cfg))return false;const w=P.preg&&P.preg[pgSpd()];
+  if(w==null||+w===+MC.cfg.Pregnancy_Duration)return false;MC.cfg.Pregnancy_Duration=+w;return true}
+G.pgSync=pgSync;
+let PGT=null;document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.pg==null)return;const P=curP();if(!P)return;
+  const pg={...(P.preg||{})},n=parseInt(t.value,10);if(t.value===''||isNaN(n))delete pg[t.dataset.pg];else pg[t.dataset.pg]=Math.max(1,Math.min(120,n));P.preg=pg;
+  clearTimeout(PGT);PGT=setTimeout(async()=>{try{await put('play',{...P,preg:Object.keys(pg).length?pg:null})}catch(er){alert('임신 기간 저장 실패: '+er.message)}
+    const was=MC.cfg.Pregnancy_Duration;pgSync();if(MC.cfg.Pregnancy_Duration!==was)touch('Pregnancy_Duration');const st=document.getElementById('pgst');if(st)st.innerHTML=pgSt()},600)});
 function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.scriptmodsenabled=='1';
   return`<div class=mcbox><div class=mcbh><b>게임 모드 허용 (Options.ini)</b>${ini?`<span class=st style="color:${on?'var(--ac)':'var(--bad)'}">${on?'켜져 있어요 ✓':'꺼져 있어요'}</span>`:'<span class=mut>Options.ini를 못 찾았어요</span>'}</div>
    ${ini?`<div class=lkrow><label><input type=checkbox data-ini=modsdisabled ${ini.modsdisabled=='0'?'checked':''}> 사용자 지정 콘텐츠·모드 허용</label><label><input type=checkbox data-ini=scriptmodsenabled ${ini.scriptmodsenabled=='1'?'checked':''}> 스크립트 모드 허용</label>${on?'':'<button class=pri data-a=mcmodson>둘 다 켜기</button>'}</div>
    <div class=mut style="font-size:11.5px;margin-top:6px">게임 업데이트 뒤 꺼지면 여기서 켜고 저장한 다음 게임을 켜세요. (업데이트 직후엔 망가진 모드가 있을 수 있으니 MCCC 등 스크립트 모드가 새 버전인지 확인하세요)</div>`:''}</div>
    <div class=mcbox><div class=mcbh><b>자주 쓰는 것</b></div>${['Headline_Effects_Enabled','Hover_Effects_Enabled','Use_Random_Aging','AgeStopHuman','Sims_Are_Immortal'].filter(k=>k in c).map(field).join('')}
-   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}${'Pregnancy_Duration' in c&&modOff('preg')!='q'?`<div class=mcbox><div class=mcbh><b>임신 기간</b><span class=mut>수명을 바꾸면 같이 맞춰 주세요</span></div>${field('Pregnancy_Duration')}</div>`:''}`}
+   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}${'Pregnancy_Duration' in c&&modOff('preg')!='q'?pgBox():''}`}
 
 /* ---------- 화면 ---------- */
 const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('smsm:mcfold')||'[]')}catch(e){return[]}})());const saveFold=()=>{try{localStorage.setItem('smsm:mcfold',JSON.stringify([...FOLD]))}catch(e){}};
