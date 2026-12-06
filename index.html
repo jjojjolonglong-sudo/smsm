@@ -150,6 +150,8 @@ button.lnk{border:0;background:none;padding:0;color:var(--blue);text-decoration:
 .ply1 .pfb{max-width:none}
 .mcdb .kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:8px 0;font-size:12px}.mcdb .kv b{font-weight:400;color:var(--mut)}.mcdb .kv span{word-break:break-all}
 .mcdb .dl{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:12px 0 4px}
+.psl{display:flex;flex-direction:column;gap:4px}.psr{border:1px solid var(--ln);background:var(--card,#f4f2e3);padding:6px 8px}
+.psn{display:flex;flex-direction:column;gap:1px;font-size:12.5px}.psn .mut{font-size:11px}.psb{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}.psb button{font-size:11.5px;padding:2px 8px}
 .lg2{font-size:12px;line-height:1.5}.lg2>div{padding:4px 0;border-bottom:1px dashed var(--ln)}.lg2 b{font-weight:600;color:var(--mut);font-size:11px}
 .mtl{display:flex;flex-direction:column;border-top:1px solid var(--ln)}.mt{display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--ln);cursor:pointer;font-size:13px}.mt input{margin:0;width:15px;height:15px}.mcdg{margin:8px 0;padding:8px 10px;border:1px dashed var(--sel);background:var(--paper);font-size:12px;line-height:1.7}.mcdg .ok{color:#1f8a4c;font-weight:800}.mcdg .ng{color:var(--sel);font-weight:800}.vnl{background:var(--pale);border-left:3px solid var(--sel);padding:6px 8px;font-size:12.5px}.mt.off{color:var(--mut);text-decoration:line-through}.mt.up{cursor:default}.mt .mut{margin-left:auto;font-size:11px;text-decoration:none}
 .split>.pd.mcwrap{padding:0}
@@ -211,7 +213,7 @@ const CFG=window.APP_CONFIG||{};
 const SB=CFG.SB||'https://rtvvajhsnwkkrmncyfbs.supabase.co',ANON=CFG.ANON||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0dnZhamhzbndra3JtbmN5ZmJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0NjkwMTEsImV4cCI6MjEwNzA0NTAxMX0.O2aLLeazv_FhUhbVAkp4vz3pw8GPb_683dUu7Et1Cwk';
 /* config.js 를 못 불러와도 한국시간 날짜는 계산되게 */
 if(typeof window.todayKST!=='function'){window.kstDate=d=>new Date((d instanceof Date?d.getTime():+d)+32400000).toISOString().slice(0,10);window.todayKST=()=>window.kstDate(Date.now())}
-const TB={play:'smsm_play',lifetime:'smsm_lifetime',sim:'smsm_sim',rel:'smsm_relation',profile:'smsm_profile',album:'smsm_album'};
+const TB={play:'smsm_play',lifetime:'smsm_lifetime',sim:'smsm_sim',rel:'smsm_relation',profile:'smsm_profile',album:'smsm_album',preset:'smsm_mcpreset'};
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* media.js 를 못 불러와도 앱이 죽지 않게 */
 if(!window.Media){const f=async()=>{throw new Error('media.js를 불러오지 못했어요')};window.Media={init(){},url:()=>'',img:()=>'',newId:()=>crypto.randomUUID(),folder:{supported:false,name:async()=>''},save:f,sync:f}}
@@ -858,7 +860,7 @@ case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id)
 case'newplay':return playForm();case'editplay':return playForm(curP());
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
-case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':return MCUI.onClick(a,t);
+case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));

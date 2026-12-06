@@ -550,6 +550,29 @@ async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
      const mb=MODF[gk]&&off!='none'?`<button class=lk data-a=mcmod data-k=${gk} data-m=out title="${MODF[gk]} 파일을 Mods에서 sscc_격리로 옮겨요">모듈 빼기</button>`:CORE.has(gk)?`<button class=lk data-a=mcmod data-k=${gk} data-m=hide title="본체(mc_cmd_center)에 들어 있어 파일로는 못 빼요. 화면에서만 숨겨요">숨기기</button>`:'';
      return`<div class="mcgh${fold?' fold':''}" data-a=mcfold data-k=${gk}><span class=fa>${fold?'▸':'▾'}</span><span class=hl>${gl}</span><span class=mut>${ks.length}</span><span style="flex:1"></span>${mb}</div>${fold?'':rest.map(field).join('')+(pet.length?`<details class=mcpet ${MC.pet||q?'open':''}><summary>반려동물 수명 (${pet.length})</summary>${pet.map(field).join('')}</details>`:'')}`}).join('')||'<div class=empty>찾는 설정이 없어요</div>'}</div>`;
   if(MC.top){g.scrollTop=0;MC.top=0}}
+/* ---------- MCCC 프리셋: 설정 통째 + 임신 기간 표 + 뺀 모듈 (smsm_mcpreset) ---------- */
+const PRE=()=>(D.preset||[]).slice().sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+function presetBox(){const L=PRE(),pn=id=>{const p=D.play.find(x=>x.id==id);return p?pfLabel(p):''};
+  return`<div class=dl style="margin-top:18px">MCCC 프리셋</div>
+   <div class=bar style="margin:4px 0 6px"><button data-a=mcpsave ${MC.cfg?'':'disabled'}>지금 설정을 프리셋으로 저장</button></div>
+   <div class=psl>${L.map(r=>`<div class=psr><div class=psn><b>${E(r.name)}</b><span class=mut>${new Date(r.updated_at||r.created_at).toLocaleDateString('ko-KR')}${pn(r.from_play)?' · '+E(pn(r.from_play))+'에서':''}${r.mods&&r.mods.length?' · 모듈 뺌 '+r.mods.length:''}${r.preg&&Object.keys(r.preg).length?' · 임신 기간 표':''}</span></div>
+     <div class=psb><button data-a=mcpload data-k="${r.id}" ${MC.cfg?'':'disabled'}>불러오기</button><button data-a=mcpover data-k="${r.id}" title="지금 설정으로 덮어쓰기" ${MC.cfg?'':'disabled'}>덮어쓰기</button><button data-a=mcpren data-k="${r.id}" title="이름 바꾸기">✎</button><button data-a=mcpdel data-k="${r.id}" title="지우기">×</button></div></div>`).join('')||'<div class=mut style="font-size:12px">아직 없어요. 마음에 드는 설정을 만든 뒤 저장해 두면 다른 플레이에서 불러올 수 있어요.</div>'}</div>`}
+async function presetSnap(){await modState();const P=curP();return{cfg:JSON.parse(J(MC.cfg)),preg:(P&&P.preg&&Object.keys(P.preg).length)?P.preg:null,mods:Object.keys(MODF).filter(k=>modOff(k)=='q'),from_play:P?P.id:null,updated_at:new Date().toISOString()}}
+async function presetAct(a,id){const r=id&&(D.preset||[]).find(x=>x.id==id);
+  if(a=='mcpsave'){const n=(prompt('프리셋 이름 (예: 느긋한 플레이)')||'').trim();if(!n)return;
+    if((D.preset||[]).some(x=>x.name==n)&&!confirm(`「${n}」 프리셋이 이미 있어요. 하나 더 만들까요?`))return;
+    await put('preset',{id:nid(),name:n,...(await presetSnap())});say(`프리셋 「${n}」을 저장했어요`);return renderMCDet()}
+  if(!r)return;
+  if(a=='mcpren'){const n=(prompt('새 이름',r.name)||'').trim();if(!n||n==r.name)return;await put('preset',{...r,name:n});return renderMCDet()}
+  if(a=='mcpdel'){if(!confirm(`프리셋 「${r.name}」을 지울까요? (플레이 설정은 그대로예요)`))return;await rest(`smsm_mcpreset?id=eq.${r.id}`,{method:'DELETE'});D.preset=D.preset.filter(x=>x.id!=r.id);return renderMCDet()}
+  if(a=='mcpover'){if(!confirm(`프리셋 「${r.name}」을 지금 설정으로 덮어쓸까요?\n(MCCC 설정 · 임신 기간 표 · 뺀 모듈 목록)`))return;await put('preset',{...r,...(await presetSnap())});say(`프리셋 「${r.name}」을 지금 설정으로 바꿨어요`);return renderMCDet()}
+  if(a=='mcpload'){const P=curP();if(!P||P.id!=MC.pid)return alert('플레이가 바뀌었어요. 다시 읽어 주세요.');await modState();
+    const mv=Object.keys(MODF).filter(k=>modOff(k)!='none'&&((r.mods||[]).includes(k))!==(modOff(k)=='q'));
+    if(!confirm(`프리셋 「${r.name}」을 이 플레이(${pfLabel(P)})에 불러올까요?\n\n· MCCC 설정을 통째로 바꿔요 — 바뀐 칸은 노랗게 보이고, 오른쪽 「저장」을 눌러야 게임에 들어가요.\n· 임신 기간 표도 프리셋 것으로 바꿔요.${mv.length?`\n· 모듈 ${mv.length}개를 지금 바로 ${mv.map(k=>((r.mods||[]).includes(k)?'빼기':'넣기')+'('+MODF[k]+')').join(', ')} — 모듈은 모든 플레이가 같이 쓰는 Mods 폴더라 다른 플레이에도 똑같이 적용돼요. 게임을 끈 상태에서 해 주세요.`:''}`))return;
+    for(const k in r.cfg)if(!HIDE(k))MC.cfg[k]=JSON.parse(J(r.cfg[k]));
+    P.preg=r.preg||null;try{await put('play',{...P,preg:P.preg})}catch(e){}pgSync();
+    for(const k of mv)await modMove(k,(r.mods||[]).includes(k));
+    rerender();say(`프리셋 「${r.name}」을 불러왔어요 — 「저장」을 눌러야 게임에 반영돼요`)}}
 function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniChanged();
   d.innerHTML=`<h3>플레이 설정 <span class=mut style="font-weight:400;font-size:12px">MCCC · 게임 설정</span></h3>
    <div class=kv><b>MCCC</b><span>${MC.cfg?(MC.path?`${E(MC.path)}<br><span class=mut style="font-size:11px">${new Date(MC.mtime).toLocaleString('ko-KR')} 파일</span>`:'<span class=mut>지금 게임 플레이 설정에서 시작 (저장하면 이 플레이 것으로)</span>'):'<span class=mut>못 찾음</span>'}</span>
@@ -558,7 +581,7 @@ function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniC
    <p id=ltl style="font-size:12px;margin:8px 0">${curP()?ltLine(curP()):''}</p><span id=mcsay class=mut style="font-size:12px"></span>
    <div class=dl>바꾼 것 ${ch.length+ic.length}개</div>
    <div class=lg2>${ic.map(k=>`<div><b>Options.ini</b><br>${k=='modsdisabled'?'모드 허용':'스크립트 모드 허용'}: ${(k=='modsdisabled'?MC.ini[k]=='0':MC.ini[k]=='1')?'끔 → 켬':'켬 → 끔'}</div>`).join('')}${ch.map(k=>`<div><b>${E(lab(k))}</b> <span class=mut style="font-size:10.5px">${E(k)}</span><br>${diffTxt(k)}</div>`).join('')||(ic.length?'':'<div class=mut>아직 없어요</div>')}</div>
-   <div class=bar style="flex-direction:column;align-items:stretch;gap:6px;margin-top:12px"><button class=pri data-a=mcsave ${ch.length+ic.length?'':'disabled'}>저장</button><button data-a=mcrevert ${ch.length+ic.length?'':'disabled'}>바꾼 것 모두 취소</button></div>
+   <div class=bar style="flex-direction:column;align-items:stretch;gap:6px;margin-top:12px"><button class=pri data-a=mcsave ${ch.length+ic.length?'':'disabled'}>저장</button><button data-a=mcrevert ${ch.length+ic.length?'':'disabled'}>바꾼 것 모두 취소</button></div>${presetBox()}
    <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">${MC.live?'· 지금 게임 플레이라 Mods 안 설정 파일을 바로 고쳐요. <b>게임을 끈 상태에서</b> 저장하세요. 게임이 켜져 있으면 MCCC가 끌 때 자기 설정으로 다시 덮어쓸 수 있어요.<br>· 처음 저장할 때 원래 파일을 <b>smsm_공용/플레이설정/플레이/mc_settings_원본.txt</b>에 한 번 보관해요.<br>':'· 쉬고 있는 플레이라 이 플레이 보관함(smsm_공용/플레이설정)에 저장하고, <b>이 플레이로 전환할 때</b> 게임에 들어가요.<br>'}· 이름은 앱이 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
    · 회색 글씨 약자(A·N·YA 등)는 MCCC 파일에 실제로 적히는 값이에요.</p>`}
 const short=v=>{const s=typeof v=='object'?JSON.stringify(v):String(v);return s===''?'(비움)':v===true?'켬':v===false?'끔':s.length>60?s.slice(0,60)+'…':s};
@@ -622,7 +645,8 @@ async function onClick(a,b){const k=b.dataset.k;
     if(!ini&&!/^mc_settings\.cfg$/i.test(h.name)&&!confirm(`고른 파일이 「${h.name}」이에요. 이 파일을 MCCC 설정으로 쓸까요?`))return;
     if(await h.requestPermission({mode:'readwrite'})!=='granted')return alert('파일을 고칠 허용이 필요해요.');
     await eaIdb('put',ini?'fh:ini':'fh:mc',h);MC.pid=null;await mcLoad(1);if(typeof render=='function')render();return rerender()}
-  case'mcsave':return mcSave()}}
+  case'mcsave':return mcSave()
+  case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return presetAct(a,k)}}
 function rerender(){renderMCTool();renderMC();renderMCDet()}
 async function backup(name,txt){const d=await playDir(MC.pid,true);if(!d)return;try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}
 async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.length)return;const P=curP();if(!P||P.id!=MC.pid)return alert('플레이가 바뀌었어요. 다시 읽어 주세요.');
