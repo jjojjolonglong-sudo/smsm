@@ -303,24 +303,26 @@ function s4Url(k){if(S4.url.has(k))return S4.url.get(k);const o=S4.idx&&S4.idx.g
  pr.then(u=>{if(u)S4.done.set(k,u)});S4.url.set(k,pr);return pr}
 function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not([data-done])').forEach(async im=>{im.dataset.done=1;const u=await s4Url(im.dataset.s4);if(u){im.src=u;im.hidden=false;im.title='심즈4 갤러리 사진 (증명사진을 올리면 그 사진으로 바뀌어요)'}})}
 /* ---- 특성·야망 이름: sscc가 이 PC에 저장해 둔 게임 목록(같은 주소라 IndexedDB 'sscc'를 같이 씀, sscc 「게임 폴더 읽기」로 생김) ---- */
-const TU={tab:null,cc:null,ko:{}};
-async function tuLoad(){try{const db=await new Promise((ok,no)=>{const r=indexedDB.open('sscc',1);r.onupgradeneeded=()=>r.result.createObjectStore('th');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const TU={tab:null,cc:null,ko:{},g:null};
+async function tuLoad(){if(!TU.g)try{TU.g=await(await fetch('game.json',{cache:'no-cache'})).json()}catch(e){}try{const db=await new Promise((ok,no)=>{const r=indexedDB.open('sscc',1);r.onupgradeneeded=()=>r.result.createObjectStore('th');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
  const g=k=>new Promise(ok=>{try{const q=db.transaction('th').objectStore('th').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
- TU.tab=await g('ea:tune')||null;TU.cc=await g('cc:tr2')||null;TU.ko=await g('tr:ko')||{};db.close()}catch(e){}return TU.tab}
+ TU.tab=await g('ea:tune')||null;TU.cc=await g('cc:tr2')||null;TU.ko=await g('tr:ko')||{};db.close()}catch(e){}return TU.g||TU.tab}
 const gtx=(t,male,first)=>String(t||'').replace(/\{M(\d)\.([^}]*)\}\{F\1\.([^}]*)\}|\{F(\d)\.([^}]*)\}\{M\4\.([^}]*)\}/g,(m,a,m1,f1,b,f2,m2)=>{const M=a!==undefined?m1:m2,F=a!==undefined?f1:f2;return male?M:F})
  .replace(/\{[MF]\d+\.([^}]*)\}/g,'$1').replace(/\{\d+\.SimFirstName\}/g,first||'').replace(/\{[^}]*\}/g,'').replace(/\s{2,}/g,' ').trim();
 /* CAS에서 고를 수 있는 성격 특성만 (숨은·NPC 전용·사람 아닌 것 빼고) */
-function tuTr(id){id=String(id);const t=TU.tab&&TU.tab.traits[id],c=!t&&TU.cc&&TU.cc.tr&&TU.cc.tr[id],r=t||c;if(!r)return null;const S2=(t?TU.tab.str:TU.cc.str)||{};
+function tuTr(id){id=String(id);const G=TU.g&&TU.g.traits[id];if(G)return{ty:G[1]=='P'?'PERSONALITY':G[1],fl:G[2],ko:G[0]||'',raw:G[3]||''};const t=TU.tab&&TU.tab.traits[id],c=!t&&TU.cc&&TU.cc.tr&&TU.cc.tr[id],r=t||c;if(!r)return null;const S2=(t?TU.tab.str:TU.cc.str)||{};
  let ko=(r[4]&&S2[r[4]])||'';if(ko&&!/[가-힣]/.test(ko)&&TU.ko[ko])ko=TU.ko[ko];return{ty:r[1]=='DEFAULT'?'PERSONALITY':r[1],fl:r[8]||0,ko:ko||String(r[0]||id).replace(/^trait_/i,'')}}
-const tuAsp=id=>{const a=TU.tab&&TU.tab.asp&&TU.tab.asp.trk[String(id)];return a?{ko:(TU.tab.str||{})[a[3]]||String(a[0]).replace(/^Track_|^Aspiration_/,''),ms:a[7]||null,hid:a[6]}:null};
+const tuAsp=id=>{const G=TU.g&&TU.g.asp[String(id)];if(G)return{ko:G[0],ms:G[1].map(String)};const a=TU.tab&&TU.tab.asp&&TU.tab.asp.trk[String(id)];return a?{ko:(TU.tab.str||{})[a[3]]||String(a[0]).replace(/^Track_|^Aspiration_/,''),ms:a[7]||null,hid:a[6]}:null};
 /* 세이브 심 → {tr 성격 특성 이름, asp 지금 야망, done 달성한 야망, miss 이름을 못 푼 이유} */
 function s4Names(x,male,first){const o={tr:[],asp:'',done:[],miss:''};if(!x)return o;
- if(!TU.tab){o.tr=x.tn||[];o.asp=x.an||'';o.done=x.dn||[];if(!x.tn)o.miss='nt';return o}
- o.tr=(x.tr||[]).map(tuTr).filter(t=>t&&t.ty=='PERSONALITY'&&!(t.fl&7)).map(t=>gtx(t.ko,male,first));
+ if(!TU.g&&!TU.tab){o.tr=x.tn||[];o.asp=x.an||'';o.done=x.dn||[];if(!x.tn)o.miss='nt';return o}
+ o.tr=(x.tr||[]).map(tuTr).filter(t=>t&&t.ty=='PERSONALITY'&&!(t.fl&7)&&t.ko).map(t=>gtx(t.ko,male,first));
  const a=x.asp&&tuAsp(x.asp);o.asp=a?gtx(a.ko,male,first):'';
- const M=new Set((x.ms||[]).map(String)),trk=TU.tab.asp&&TU.tab.asp.trk||{};let any=false;
- for(const id in trk){const ms=trk[id][7];if(!ms)continue;any=true;if(String(id)!=String(x.asp)&&ms.length&&ms.every(m=>M.has(m))){const t=tuAsp(id);o.done.push(gtx(t.ko,male,first))}}
- if(!any){o.done=x.dn||[];if(!x.dn&&(x.ms||[]).length)o.miss='v4'}return o}
+ /* 세이브 30→6→1 = 이룬 목표 번호 묶음(야망 단계·직업 과제 등 섞임) — 야망 트랙의 단계가 모두 있으면 달성 */
+ const M=new Set((x.ms||[]).map(String)),ids=TU.g?Object.keys(TU.g.asp):Object.keys(TU.tab.asp&&TU.tab.asp.trk||{});
+ for(const id of ids){const t=tuAsp(id);if(!t||!t.ms||!t.ms.length)continue;const c=t.ms.filter(m=>M.has(m)).length;
+  if(String(id)==String(x.asp)){if(c)o.lv=`${c}/${t.ms.length}단계`}else if(c==t.ms.length)o.done.push(gtx(t.ko,male,first))}
+ return o}
 /* ---- 심즈4 세이브 불러오기: 고른 심을 넣고, 이미 있는 심(같은 심 번호, 없으면 같은 이름)은 세이브 값으로 덮어씀 ---- */
 const SV={files:[],r:null,sel:new Set(),play:''},AGK=['아기','영아','유아','어린이','청소년','청년','중년','노년'];
 const svDt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
@@ -332,8 +334,8 @@ async function svOpen(w){SV.mode=w==='e'?'e':w?'w':'r';const T=w==='e'?'일괄�
    else{SV.dir=h;const sv=await h.getDirectoryHandle('saves');for await(const[n,f]of sv.entries())if(f.kind=='file'&&/^Slot_[0-9a-f]+\.save$/i.test(n))files.push({n,h:f,f:await f.getFile()})}}}
  catch(e){msg='세이브 폴더를 못 읽었어요 ('+e.message+')'}
  files.sort((a,b)=>b.f.lastModified-a.f.lastModified);SV.files=files;
- d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>${w?'고친 내용을 쓸 세이브를 고르세요. <b>게임을 끈 상태</b>에서 하세요.':'불러올 세이브를 고르세요. 게임에서 저장한 뒤에 고르면 가장 최근 상태가 들어와요.'}</p>
- <div class=svl>${files.map((x,i)=>`<button type=button data-a=svpick data-id=${i}><b>${/^Slot_ffffffff/i.test(x.n)?'임시 슬롯 (지금 플레이 중인 게임)':'슬롯 '+parseInt(x.n.slice(5),16)}</b><span class=mut>${svDt(x.f.lastModified)} 저장</span></button>`).join('')}</div>
+ d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>${w?'가장 최근에 저장한 세이브예요. <b>게임을 끈 상태</b>에서 하세요.':'가장 최근에 저장한 세이브예요. 게임에서 저장한 뒤에 누르세요.'}</p>
+ <div class=svl>${files.slice(0,1).map((x,i)=>`<button type=button data-a=svpick data-id=${i}><b>${/^Slot_ffffffff/i.test(x.n)?'임시 슬롯 (지금 플레이 중인 게임)':'슬롯 '+parseInt(x.n.slice(5),16)}</b><span class=mut>${svDt(x.f.lastModified)} 저장</span></button>`).join('')}</div>
  ${msg?`<p class=mut>${E(msg)}</p>`:''}${w?'':`<label class=svf>파일 직접 고르기 (The Sims 4 › saves › Slot_….save)<input type=file accept=".save" id=svfile></label>`}
  <p id=er class=err></p><div class=bar><button type=button data-a=x>닫기</button></div></div>`;
  if($('#svfile'))$('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
@@ -349,27 +351,26 @@ function svList(){const r=SV.r,d=$('#dg'),pid=SV.play,ag=s=>s.stage==null?'':`${
  const hh=h=>`<div class=svh><label><input type=checkbox data-svh=${h.id} ${h.sims.every(s=>SV.sel.has(s.id))?'checked':''}><b>${E(h.name||'(이름 없음)')}</b> <span class=mut>${h.sims.length}명</span></label>${h.sims.map(row).join('')}</div>`;
  const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
  d.innerHTML=`<div class=svd><h3>가져오기</h3><p class=mut>${E(r.name)} · 게임 ${r.today}일째</p>
- <div class=svt><label>넣을 플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
- <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
+ <div class=svt><label>넣을 플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label></div>
  <div class=svb>${my.map(hh).join('')||'<p class=mut>플레이한 가구가 없어요.</p>'}${npc.length?`<details><summary>다른 가구 (NPC) ${npc.length}</summary>${npc.map(hh).join('')}</details>`:''}</div>
  <p class=mut style="font-size:12px">‘덮어씀’은 이미 있는 심이에요 — 이름·성별·생일·부모·배우자를 세이브 값으로 바꿔요(세이브에 없는 부모·배우자는 그대로 둬요). 사진·관계·앨범은 그대로예요.</p>
- <p id=er class=err></p><div class=bar><button type=button data-a=svopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=svgo ${SV.sel.size&&pid?'':'disabled'}>${SV.sel.size}명 불러오기</button></div></div>`;
+ <p id=er class=err></p><div class=bar><button type=button data-a=svopen>‹ 뒤로</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=svgo ${SV.sel.size&&pid?'':'disabled'}>${SV.sel.size}명 불러오기</button></div></div>`;
  if(!D.play.length)$('#er').textContent='플레이가 없어요. 먼저 ＋ 로 플레이를 만드세요.';
  const b=d.querySelector('.svb');if(SV.st)b.scrollTop=SV.st;b.onscroll=()=>SV.st=b.scrollTop;
  d.querySelector('.svd').onchange=e=>{const t=e.target;
   if(t.dataset.sv){t.checked?SV.sel.add(t.dataset.sv):SV.sel.delete(t.dataset.sv)}
   else if(t.dataset.svh){const h=r.households.find(z=>z.id==t.dataset.svh);h.sims.forEach(s=>t.checked?SV.sel.add(s.id):SV.sel.delete(s.id))}
-  else if(t.id=='svp')SV.play=t.value;else if(t.id=='svday'){SV.day=+t.value||null;return}else return;
+  else if(t.id=='svp')SV.play=t.value;else return;
   const o=d.querySelector('details');SV.npc=o&&o.open;svList()};
  const o=d.querySelector('details');if(o&&SV.npc)o.open=true;s4Fill()}
-async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=D.lifetime.find(l=>l.play==pid)||{};
+async function svGo(){const r=SV.r,pid=SV.play,T=r.today,lt=D.lifetime.find(l=>l.play==pid)||{};
  if(!pid)throw new Error('넣을 플레이를 고르세요');
  const ss=D.sim.filter(q=>q.play==pid),map=new Map();ss.forEach(q=>{if(q.s4_id)map.set(q.s4_id,q.id)});
  const pick=r.sims.filter(s=>SV.sel.has(s.id)).map(s=>{const x=svMatch(s,pid),id=x?x.id:nid();map.set(s.id,id);return{s,x,id}});
  const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
   const L=k=>s[k]&&map.get(s[k]),v=x||{};
   return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.repro?((s.repro=='preg'||s.repro=='both')?'womb':'testis'):(v.sex||(s.male?'testis':'womb')),repro:s.repro??v.repro??null,s4_id:s.id,gender:s.male?'m':'f',household:(()=>{const h=r.households.find(z=>z.id==s.hh);return h&&h.id!='0'?h.name:(v.household??null)})(),
-   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.tab){x.tn=n.tr;x.an=n.asp;if(!n.miss)x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
+   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.g||TU.tab){x.tn=n.tr;x.an=n.asp;x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
  /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
  const ids=new Set(rows.map(o=>o.id));
  for(const o of rows)if(o.partner&&!ids.has(o.partner)){const q=byId('sim',o.partner);if(q&&q.partner!=o.id){await put('sim',{...q,partner:o.id});}}
@@ -379,7 +380,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=
 /* ---- 게임에 쓰기: 이름·나이(그 연령에서 지난 날)만. 원래 세이브는 The Sims 4/smsm_원본/에 먼저 백업 ---- */
 function svStage(s,pid,T){const lt=D.lifetime.find(l=>l.play==pid)||{};if(s.birth_day==null)return null;let a=T-s.birth_day;if(a<0)return null;
  for(let i=0;i<8;i++){const n=lt[ST[i]]??DEF[ST[i]];if(i==7||a<n)return{i,d:a};a-=n}}
-function wbDiff(){const r=SV.r,pid=SV.play,T=SV.day||r.today,out=[];
+function wbDiff(){const r=SV.r,pid=SV.play,T=r.today,out=[];
  for(const q of D.sim.filter(z=>z.play==pid&&z.s4_id)){const s=r.sims.find(z=>z.id==q.s4_id);if(!s)continue;
   const o={q,s,id:s.id,nm:false,age:null,repro:undefined,warn:''};
   if((q.first_name||'')!==s.first||(q.family_name||'')!==s.last)o.nm=true;
@@ -401,15 +402,14 @@ async function wbList(){const r=SV.r,d=$('#dg'),pid=SV.play,L=wbDiff();SV.wl=L;i
   ${o.repro!==undefined?`<span>임신: ${o.s.repro?RL[o.s.repro]:'설정 없음'} → <b>${RL[o.repro]}</b></span>`:''}
   ${o.warn?`<span class=wbw>${E(o.warn)}</span>`:''}</span></label>`};
  d.innerHTML=`<div class=svd><h3>내보내기</h3><p class=mut>${E(SV.fname)} · ${E(r.name)} · 게임 ${r.today}일째</p>
- <div class=svt><label>플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
- <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
+ <div class=svt><label>플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label></div>
  <div class=svb>${L.length?`<div class=svh>${L.map(row).join('')}</div>`:'<p class=mut style="padding:10px 0">게임과 다른 곳이 없어요. (앱에 세이브에서 불러온 심만 비교해요)</p>'}</div>
  <p class=mut style="font-size:12px">이름·그 연령에서 지난 날·임신 설정만 써요. 저장하기 전에 원래 세이브를 <b>The Sims 4 › smsm_원본</b>에 백업해요. <b>게임을 끈 상태</b>에서 하세요.</p>
  ${bk.length?`<details class=wbk><summary>백업에서 되돌리기 (${bk.length})</summary>${bk.slice(0,10).map(n=>`<div class=wbr><span>${E(n)}</span><button type=button data-a=wbrest data-id="${E(n)}">되돌리기</button></div>`).join('')}</details>`:''}
- <p id=er class=err></p><div class=bar><button type=button data-a=wbopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=x>닫기</button><button type=button class=pri data-a=wbgo ${SV.wsel.size?'':'disabled'}>백업하고 ${SV.wsel.size}명 쓰기</button></div></div>`;
+ <p id=er class=err></p><div class=bar><button type=button data-a=wbopen>‹ 뒤로</button><span style="flex:1"></span><button type=button data-a=x>닫기</button><button type=button class=pri data-a=wbgo ${SV.wsel.size?'':'disabled'}>백업하고 ${SV.wsel.size}명 쓰기</button></div></div>`;
  d.querySelector('.svd').onchange=e=>{const t=e.target;
   if(t.dataset.wb){SV.wun=SV.wun||new Set();t.checked?SV.wun.delete(t.dataset.wb):SV.wun.add(t.dataset.wb);t.checked?SV.wsel.add(t.dataset.wb):SV.wsel.delete(t.dataset.wb);const b=d.querySelector('[data-a=wbgo]');b.textContent=`백업하고 ${SV.wsel.size}명 쓰기`;b.disabled=!SV.wsel.size;return}
-  if(t.id=='svp')SV.play=t.value;else if(t.id=='svday')SV.day=+t.value||null;else return;wbList()};
+  if(t.id=='svp')SV.play=t.value;else return;wbList()};
  s4Fill()}
 const wbStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
 async function wbBackup(file){const dir=await SV.dir.getDirectoryHandle('smsm_원본',{create:true}),base=SV.fname.replace(/\.save$/i,'')+'_'+wbStamp();let fh;
@@ -417,7 +417,7 @@ async function wbBackup(file){const dir=await SV.dir.getDirectoryHandle('smsm_�
  const w=await fh.createWritable();await w.write(file);await w.close();return fh.name}
 async function wbSlot(){const sv=await SV.dir.getDirectoryHandle('saves');return sv.getFileHandle(SV.fname)}
 async function wbGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile();
- if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 다른 세이브로 다시 골라 주세요');
+ if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 뒤로 갔다가 다시 해 주세요');
  const ch=SV.wl.filter(o=>SV.wsel.has(o.id)).map(o=>({id:o.id,...(o.nm?{first:o.q.first_name||'',last:o.q.family_name||''}:{}),...(o.age?{prog:o.age.prog}:{}),...(o.repro!==undefined?{repro:o.repro}:{})}));
  if(!confirm(`${ch.length}명의 이름·나이를 ${SV.fname}에 써요.\n게임은 꺼져 있나요? 원래 세이브는 먼저 백업해요.`))return;
  er.textContent='새 세이브를 만드는 중…';const out=await S4SAVE.write(cur,ch);
@@ -456,7 +456,7 @@ function edList(){const r=SV.r,d=$('#dg');d.classList.add('edw');const my=r.hous
  <div class=edtw><table class=edt><thead><tr><th></th><th>심</th><th>임신</th>${EDC.map(([k,l])=>`<th>${l}</th>`).join('')}</tr></thead>
  ${my.map(grp).join('')}${npc.length?`<tbody class=ednpc><tr class=edh><td></td><th colspan=${EDC.length+2}><a data-a=ednpc>${SV.enpc?'▾':'▸'} 다른 가구 (NPC) ${npc.length}</a></th></tr></tbody>${SV.enpc?npc.map(grp).join(''):''}`:''}</table></div>
  <p class=mut style="font-size:12px">바꾼 칸은 노랗게 보여요. 저장하기 전에 원래 세이브를 <b>The Sims 4 › smsm_원본</b>에 백업해요. <b>게임을 끈 상태</b>에서 하세요. 바꾼 값은 smsm 심 정보에도 기록돼요.</p>
- <p id=er class=err></p><div class=bar><button type=button data-a=edopen>‹ 다른 세이브</button><span style="flex:1"></span><button type=button data-a=edclr ${n?'':'disabled'}>바꾼 것 모두 취소</button><button type=button data-a=x>닫기</button><button type=button class=pri data-a=edgo ${n?'':'disabled'}>백업하고 ${n}명 쓰기</button></div></div>`;
+ <p id=er class=err></p><div class=bar><button type=button data-a=edopen>‹ 뒤로</button><span style="flex:1"></span><button type=button data-a=edclr ${n?'':'disabled'}>바꾼 것 모두 취소</button><button type=button data-a=x>닫기</button><button type=button class=pri data-a=edgo ${n?'':'disabled'}>백업하고 ${n}명 쓰기</button></div></div>`;
  const tw=d.querySelector('.edtw');if(SV.est)tw.scrollTop=SV.est;tw.onscroll=()=>SV.est=tw.scrollTop;
  d.querySelector('.svd').onchange=e=>{const t=e.target,S2=id=>r.sims.find(z=>z.id==id);
   if(t.dataset.esel){t.checked?SV.esel.add(t.dataset.esel):SV.esel.delete(t.dataset.esel)}
@@ -467,7 +467,7 @@ function edApply(){const r=SV.r,v={};const rp=$('#eb_repro').value;EDC.forEach((
  if(!rp&&!Object.keys(v).length)return alert('바꿀 값을 하나 이상 고르세요');
  for(const id of SV.esel){const s=r.sims.find(z=>z.id==id);if(!s||!s.tl)continue;if(rp)edSet(s,'repro',rp);for(const k in v)edSet(s,k,v[k])}edList()}
 async function edGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile();
- if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 다른 세이브로 다시 골라 주세요');
+ if(cur.lastModified!==SV.file.lastModified||cur.size!==SV.file.size)throw new Error('세이브가 그사이 바뀌었어요(게임에서 저장했나요?). ‹ 뒤로 갔다가 다시 해 주세요');
  const ch=[...SV.ed].map(([id,e])=>({id,...(e.repro!==undefined?{repro:e.repro}:{}),...(e.opt?{opt:e.opt}:{})}));
  if(!confirm(`${ch.length}명의 설정을 ${SV.fname}에 써요.\n게임은 꺼져 있나요? 원래 세이브는 먼저 백업해요.`))return;
  er.textContent='새 세이브를 만드는 중…';const out=await S4SAVE.write(cur,ch);
@@ -982,10 +982,10 @@ return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><
 function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
  const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,s.birth_day==null?'':'생일 '+s.birth_day+'일'].filter(Boolean);
  const fam=[['아버지',s.father],['어머니',s.mother],['배우자',s.partner]].filter(([,id])=>id&&byId('sim',id)).map(([t,id])=>`<span class=mut>${t}</span> ${L(id)}`);
- const hint=!x?'<span class=mut>「가져오기」를 하면 특성·야망이 나와요</span>':n.miss=='nt'?'<span class=mut>특성·야망 이름은 이 PC의 sscc에서 「게임 폴더 읽기」를 한 번 하면 나와요</span>':'';
+ const hint=!x?'<span class=mut>「가져오기」를 하면 특성·야망이 나와요</span>':'';
  return`<div class=sih><h2>${E(nm(s))}</h2>${a.length?`<span class=mut>${E(a.join(' · '))}</span>`:''}</div>
  ${hint?`<p class=sil>${hint}</p>`:`<p class=sil>${n.tr.length?E(n.tr.join(' · ')):'<span class=mut>성격 특성 없음</span>'}</p>
- <p class=sil>${n.done.length?`<span class=mut>${E(n.done.join(' / '))}</span>${n.asp?' · ':''}`:''}${n.asp?E(n.asp):n.done.length?'':'<span class=mut>야망 없음</span>'}${n.miss=='v4'?' <span class=mut style="font-size:11px">(달성한 야망은 sscc 「게임 폴더 읽기」를 다시 하면 나와요)</span>':''}</p>`}
+ <p class=sil>${n.done.length?`<span class=mut>${E(n.done.join(' / '))}</span>${n.asp?' · ':''}`:''}${n.asp?E(n.asp)+(n.lv?` <span class=mut style="font-size:12px">${n.lv}</span>`:''):n.done.length?'':'<span class=mut>야망 없음</span>'}</p>`}
  ${fam.length?`<p class=sil>${fam.join(' · ')}</p>`:''}`}
 /* 인물 화면: 기본정보 · 증명사진 · 관계 · 가계도 · 앨범 을 위에서부터 쌓아요 */
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id),ed=S.ed==s.id,
