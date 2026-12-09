@@ -79,9 +79,23 @@ function Mods-On($root) {
   $f = Join-Path $root 'Options.ini'
   if (-not (Test-Path -LiteralPath $f)) { return }
   $t = [IO.File]::ReadAllText($f); $o = $t
+  # smsm 「게임 설정」(모든 플레이 공통) 값 맞추기 — smsm_공용\게임설정.txt
+  $gs = Join-Path $share '게임설정.txt'
+  if (Test-Path -LiteralPath $gs) {
+    try {
+      $m = [IO.File]::ReadAllText($gs, $U8) | ConvertFrom-Json
+      foreach ($p in $m.PSObject.Properties) {
+        $k = [regex]::Escape($p.Name); $v = [string]$p.Value
+        if ($t -match "(?m)^\s*$k\s*=") { $t = [regex]::Replace($t, "(?m)^(\s*$k\s*=\s*)[^\r\n]*", ('${1}' + $v.Replace('$', '$$'))) }
+        else { $t = [regex]::Replace($t, '(?i)(\[options\][^\r\n]*\r?\n)', ('$1' + $p.Name + ' = ' + $v.Replace('$', '$$') + "`r`n")) }
+      }
+      if ($t -ne $o) { L '게임 설정(Options.ini)을 smsm 「게임 설정」 값으로 맞췄어요' }
+    } catch { L ('게임 설정 맞추기를 건너뛰었어요: ' + $_.Exception.Message) }
+  }
+  $o2 = $t
   $t = [regex]::Replace($t, '(?m)^(\s*modsdisabled\s*=\s*)\d+', '${1}0')
   $t = [regex]::Replace($t, '(?m)^(\s*scriptmodsenabled\s*=\s*)\d+', '${1}1')
-  if ($t -ne $o) { [IO.File]::WriteAllText($f, $t, $U8); L '게임 설정(Options.ini)에서 모드를 켰어요' }
+  if ($t -ne $o) { [IO.File]::WriteAllText($f, $t, $U8); if ($t -ne $o2) { L '게임 설정(Options.ini)에서 모드를 켰어요' } }
 }
 # 이 플레이에서 끌 모드 (.smsm-off) 맞추기
 function Apply-Off($list) {

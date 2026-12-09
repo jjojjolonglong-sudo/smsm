@@ -371,7 +371,7 @@ Bypass_Sim_Menus:['숨길 심 메뉴'],Maximum_Rename_Length:['이름 최대 글
 Pause_on_Zone:['화면 이동 때 일시정지']};
 
 /* ---------- 상태 ---------- */
-const MC={a:'',cfg:null,orig:null,txt:'',path:null,mtime:0,ini:null,iniOrig:null,iniTxt:'',iniM:0,q:'',g:'',chg:false,err:'',busy:false,pet:false};
+const MC={diag:[],src:'me',oth:{},a:'',cfg:null,orig:null,txt:'',path:null,mtime:0,ini:null,iniOrig:null,iniTxt:'',iniM:0,q:'',g:'',chg:false,err:'',busy:false,pet:false};
 const J=v=>JSON.stringify(v);
 const isNumObj=v=>v&&typeof v=='object'&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=='number');
 async function findCfg(dir,pre,dep){for await(const[n,h]of dir.entries()){if(h.kind==='file'&&n.toLowerCase()==='mc_settings.cfg')return h;}
@@ -390,7 +390,7 @@ async function remembered(key,ask){try{const h=await eaIdb('get',key);if(!h)retu
 async function seeNames(dir,re){try{let n=0,hit=[];for await(const[k]of dir.entries()){n++;if(re.test(k))hit.push(k)}return n+'개 중 '+(hit.length?hit.join(', '):'안 보임')}catch(e){return en(e)}}
 let MCP=null;const dg=(t,ok,x)=>MC.diag.push([t,ok,x||'']);const en=e=>(e&&(e.name+': '+e.message))||'';
 function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)return MCP;if(!force&&MC.pid==P.id&&(MC.cfg||MC.err))return Promise.resolve();
-  MCP=(async()=>{MC.busy=true;MC.err='';MC.cfg=null;MC.ini=null;MC.h=null;MC.pid=P.id;MC.live=false;MC.where='';MC.iniWhere='';MC.diag=[];
+  const pr=(async()=>{await 0;MC.busy=true;MC.err='';MC.cfg=null;MC.ini=null;MC.h=null;MC.pid=P.id;MC.live=false;MC.where='';MC.iniWhere='';MC.diag=[];
   try{const st=PF.st,cur=st&&st.cur,live=!cur||cur.id==P.id;MC.live=live;
     dg('Electronic Arts 폴더',!!(st&&st.ea),st?(st.need?'허용 필요('+st.need+')':st.ea.name):'아직 안 읽음');
     dg('지금 게임 플레이',true,cur?(live?'이 플레이':(byId('play',cur.id)?'다른 플레이: '+pfLabel(byId('play',cur.id)):'앱에 없는 플레이(지운 플레이)')):'첫 준비 전');
@@ -414,7 +414,7 @@ function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)retu
     const h=await liveCfg();if(!h){MC.err='지금 게임의 MCCC 설정 파일을 못 찾아서 시작할 설정이 없어요.';return}
     await readCfg(h,'');MC.h=null;MC.where='아직 이 플레이만의 설정이 없어서 지금 게임 플레이의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.'}
   catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')';dg('읽기',false,en(e))}
-  finally{MC.busy=false;MCP=null;say('');try{ltSync()}catch(e){}try{if(pgSync())say('지금 게임 수명에 맞춰 임신 기간을 '+MC.cfg.Pregnancy_Duration+'일로 바꿨어요 — 「저장」을 눌러야 반영돼요')}catch(e){}}})();return MCP}
+  finally{MC.busy=false;say('');try{ltSync()}catch(e){}try{if(pgSync())say('지금 게임 수명에 맞춰 임신 기간을 '+MC.cfg.Pregnancy_Duration+'일로 바꿨어요 — 「저장」을 눌러야 반영돼요')}catch(e){}}})();MCP=pr;pr.finally(()=>{if(MCP===pr)MCP=null});return pr}
 async function readCfg(h,where){const f=await h.getFile();const t=await f.text();let j;
   try{j=JSON.parse(t.replace(/^﻿/,''))}catch(e){throw new Error('파일 내용이 JSON이 아니에요 — '+e.message)}
   MC.txt=t;MC.mtime=f.lastModified;MC.path=where;MC.cfg=j;MC.orig=JSON.parse(J(j))}
@@ -422,11 +422,12 @@ async function readCfg(h,where){const f=await h.getFile();const t=await f.text()
    MCCC 값이 0(게임 기본)인 연령은 게임 기본 날수(보통 1·5·7·14·21·28·42·14, 짧게 ½, 길게 ×4 — 2023 영아 업데이트 뒤 값) */
 const GDEF={Baby:1,Infant:5,Toddler:7,Child:14,Teen:21,YoungAdult:28,Adult:42,Elder:14},SPD={0:['AgeSpanShort',.5],1:['AgeSpanNormal',1],2:['AgeSpanLong',4]};
 const SMST={Baby:'baby',Infant:'infant',Toddler:'toddler',Child:'child',Teen:'teen',YoungAdult:'young_adult',Adult:'adult',Elder:'elder'};
-function ltCalc(){if(!MC.cfg)return null;const sp=SPD[MC.ini&&MC.ini.simssetagespeed]||SPD[1],row=MC.cfg[sp[0]]||{},o={};
+const spdV=()=>{const v=OI.ini&&OI.ini.simssetagespeed!=null?OI.orig.simssetagespeed:MC.ini&&MC.ini.simssetagespeed;return v==null?'1':String(v)};   /* 게임 수명 속도 — 게임 설정(모든 플레이 공통)이 기준 */
+function ltCalc(){if(!MC.cfg)return null;const sp=SPD[spdV()]||SPD[1],row=MC.cfg[sp[0]]||{},o={};
   STGO.forEach(s=>{const v=+row[s]||0;o[SMST[s]]=v>0?v:Math.max(1,Math.round(GDEF[s]*sp[1]))});o.ghost=null;return o}
 async function ltSync(){const P=curP();if(!P||MC.pid!=P.id)return;const o=ltCalc();if(!o)return;const l=D.lifetime.find(x=>x.play==P.id);
   if(l&&Object.keys(o).every(k=>(l[k]??null)===(o[k]??null)))return;await put('lifetime',{id:l?l.id:nid(),play:P.id,...o});if(S.tab=='play'){const e=$('#ltl');if(e)e.innerHTML=ltLine(P)}}
-G.ltLine=P=>{const l=D.lifetime.find(x=>x.play==P.id);if(!l)return'<span class=mut>수명: MCCC 설정을 읽으면 채워져요</span>';const sp={0:'짧게',1:'보통',2:'길게'}[MC.pid==P.id&&MC.ini?MC.ini.simssetagespeed:1]||'보통';
+G.ltLine=P=>{const l=D.lifetime.find(x=>x.play==P.id);if(!l)return'<span class=mut>수명: MCCC 설정을 읽으면 채워져요</span>';const sp={0:'짧게',1:'보통',2:'길게'}[spdV()]||'보통';
   return`<span class=mut>수명(날) · 게임 「${sp}」 + MCCC 기준 — </span>${STGO.map(s=>`${STG[s]} ${l[SMST[s]]??'-'}`).join(' · ')}`};
 const ltLine=G.ltLine;
 function iniParse(t){const o={};t.split(/\r?\n/).forEach(l=>{const x=l.match(/^\s*([^=\[\s][^=]*?)\s*=\s*(.*?)\s*$/);if(x)o[x[1]]=x[2]});return o}
@@ -434,7 +435,7 @@ function iniWrite(t,o){const nl=t.includes('\r\n')?'\r\n':'\n';const done=new Se
   let r=t.split(/\r?\n/).map(l=>{const x=l.match(/^(\s*)([^=\[\s][^=]*?)(\s*=\s*)(.*?)\s*$/);if(x&&x[2] in o){done.add(x[2]);return x[1]+x[2]+x[3]+o[x[2]]}return l}).join(nl);
   for(const k in o)if(!done.has(k))r=r.replace(/(\[options\][^\n]*\n)/i,`$1${k} = ${o[k]}${nl}${nl}`);return r}
 const changed=()=>MC.cfg?Object.keys(MC.cfg).filter(k=>J(MC.cfg[k])!==J(MC.orig[k])):[];
-const iniChanged=()=>MC.ini?['modsdisabled','scriptmodsenabled'].filter(k=>MC.ini[k]!==MC.iniOrig[k]):[];
+const iniChanged=()=>[];   /* 게임 설정(Options.ini)은 ④ 게임 설정 칸에서 따로 저장 */
 const grpOf=k=>GROUPS.find(g=>g[2](k))[0];
 /* ---------- 누구에게 영향? me 내 심 / npc NPC만 / all 모두 / game 게임 전체 / q 애매 ---------- */
 const WHO={me:['내 심','플레이하는 심(가구)에만 영향'],npc:['NPC만','플레이하지 않는 심에게만 — 게임이 알아서 굴리는 이야기 진행'],all:['모두','내 심과 NPC 모두'],game:['게임 전체','심과 상관없는 게임·화면 설정'],q:['?','어느 쪽인지 확실하지 않음']};
@@ -491,8 +492,8 @@ function field(k){const v=MC.cfg[k],ch=J(v)!==J(MC.orig[k]);let body;
 
 /* ---------- 수명 한눈에 표 ---------- */
 function ageTable(){const c=MC.cfg,cols=[['AgeSpanShort','짧게'],['AgeSpanNormal','보통'],['AgeSpanLong','길게']].filter(x=>c[x[0]]);if(!cols.length)return'';
-  const cur={0:'짧게',1:'보통',2:'길게'}[MC.ini&&MC.ini.simssetagespeed];
-  return`<div class=mcbox><div class=mcbh><b>사람 수명 (날)</b><span class=mut>빈칸·0 = 게임 기본값${cur?` · 게임 수명 설정은 지금 <b style="color:var(--ac)">${cur}</b>(Options.ini 기준)`:''}</span></div>
+  const cur={0:'짧게',1:'보통',2:'길게'}[spdV()];
+  return`<div class=mcbox><div class=mcbh><b>사람 수명 (날)</b><span class=mut>빈칸·0 = 게임 기본값${cur?` · 게임 수명 설정은 지금 <b style="color:var(--ac)">${cur}</b>(게임 설정 기준)`:''}</span></div>
    <table class="mctb age"><tr><th></th>${cols.map(([k,l])=>`<th class="${l==cur?'cur':''}">${l}</th>`).join('')}</tr>
    ${STGO.map(s=>`<tr><th>${STG[s]}</th>${cols.map(([k,l])=>`<td class="${l==cur?'cur':''}${J(c[k][s])!==J(MC.orig[k][s])?' chg':''}">${s in c[k]?`<input type=number min=0 max=4000 class=mcn data-mp="${k}.${s}" value="${c[k][s]||''}" placeholder="기본">`:''}</td>`).join('')}</tr>`).join('')}</table>
    <div class=bar><span class=mut style="font-size:12px">한꺼번에:</span><button data-a=mcage data-k=n2all>보통 → 짧게·길게에 복사</button><button data-a=mcage data-k=x2>전부 ×2</button><button data-a=mcage data-k=h2>전부 ÷2</button><button data-a=mcage data-k=clr>전부 기본값으로</button></div>
@@ -500,20 +501,21 @@ function ageTable(){const c=MC.cfg,cols=[['AgeSpanShort','짧게'],['AgeSpanNorm
 const PETS=[['Cat','고양이'],['Dog','개'],['Horse','말']],PSTG={Child:'새끼',Adult:'성체',Elder:'노년'};
 function petTable(){const c=MC.cfg,sp=[['Short','짧게'],['Normal','보통'],['Long','길게']],rows=[];
   PETS.forEach(([a,an])=>['Child','Adult','Elder'].forEach((s,i)=>{if(sp.some(([x])=>c['AgeSpan'+a+x]&&s in c['AgeSpan'+a+x]))rows.push([a,an,s,i])}));if(!rows.length)return'';
-  const cur={0:'짧게',1:'보통',2:'길게'}[MC.ini&&MC.ini.simssetagespeed];
+  const cur={0:'짧게',1:'보통',2:'길게'}[spdV()];
   return`<div class=mcbox><div class=mcbh><b>반려동물 수명 (날)</b><span class=mut>빈칸·0 = 게임 기본값</span></div>
    <table class="mctb age"><tr><th></th><th></th>${sp.map(([,l])=>`<th class="${l==cur?'cur':''}">${l}</th>`).join('')}</tr>
    ${rows.map(([a,an,s,i])=>`<tr class="${i==0?'pf':''}"><th>${i==0?an:''}</th><th>${PSTG[s]}</th>${sp.map(([x,l])=>{const k='AgeSpan'+a+x,o=c[k];return`<td class="${l==cur?'cur':''}${o&&J(o[s])!==J((MC.orig[k]||{})[s])?' chg':''}">${o&&s in o?`<input type=number min=0 max=4000 class=mcn data-mp="${k}.${s}" value="${o[s]||''}" placeholder="기본">`:''}</td>`}).join('')}</tr>`).join('')}</table>
    <div class=bar><span class=mut style="font-size:12px">한꺼번에:</span><button data-a=mcage data-k=p:n2all>보통 → 짧게·길게에 복사</button><button data-a=mcage data-k=p:x2>전부 ×2</button><button data-a=mcage data-k=p:h2>전부 ÷2</button><button data-a=mcage data-k=p:clr>전부 기본값으로</button></div></div>`}
 /* ---------- 임신 기간: 게임 수명(짧게·보통·길게)마다 미리 정해 두면, 지금 수명에 맞는 값을 MCCC에 자동으로 (smsm_play.preg = {"0":일,"1":일,"2":일}) ---------- */
-const pgSpd=()=>String(MC.ini&&MC.ini.simssetagespeed!=null?MC.ini.simssetagespeed:'1');
+const pgSpd=()=>spdV();
 function pgBox(){const P=curP(),pg=(P&&P.preg)||{},sp=pgSpd(),v=MC.cfg.Pregnancy_Duration,ch=J(v)!==J(MC.orig.Pregnancy_Duration);
   const cols=[['0','짧게'],['1','보통'],['2','길게']];
   return`<div class=mcbox id=pgbox><div class=mcbh><b>임신 기간</b><span class=mut>게임 수명마다 정해 두면 지금 수명에 맞춰 자동으로 바꿔요 · 비우면 자동으로 안 바꿈</span></div>
    <table class="mctb age"><tr><th></th>${cols.map(([k,l])=>`<th class="${k==sp?'cur':''}">${l}</th>`).join('')}</tr>
    <tr><th>임신 기간(일)</th>${cols.map(([k])=>`<td class="${k==sp?'cur':''}"><input type=number min=1 max=120 class=mcn data-pg=${k} value="${pg[k]??''}" placeholder="—"></td>`).join('')}</tr></table>
    <div id=pgst class="mut" style="font-size:12px;margin-top:6px">${pgSt()}</div></div>`}
-function pgSt(){const P=curP(),pg=(P&&P.preg)||{},sp=pgSpd(),v=MC.cfg.Pregnancy_Duration,ch=J(v)!==J(MC.orig.Pregnancy_Duration);return`게임 수명 「${({0:'짧게',1:'보통',2:'길게'})[sp]}」 · MCCC에 들어갈 값: <b style="color:var(--ink)">${v}일</b>${ch?` <span style="color:var(--sel)">(바뀜 — 오른쪽 「저장」을 눌러야 게임에 반영)</span>`:''}${pg[sp]==null?` · 지금 수명 칸이 비어 있어서 자동으로 안 바꿔요`:''}`}
+G.pgBox=()=>MC.cfg&&'Pregnancy_Duration' in MC.cfg&&modOff('preg')!='q'?pgBox():'';
+function pgSt(){const P=curP(),pg=(P&&P.preg)||{},sp=pgSpd(),v=MC.cfg.Pregnancy_Duration,ch=J(v)!==J(MC.orig.Pregnancy_Duration);return`게임 수명 「${({0:'짧게',1:'보통',2:'길게'})[sp]}」 · MCCC에 들어갈 값: <b style="color:var(--ink)">${v}일</b>${ch?` <span style="color:var(--sel)">(바뀜 — ③ MCCC 설정에서 「저장」을 눌러야 게임에 반영)</span>`:''}${pg[sp]==null?` · 지금 수명 칸이 비어 있어서 자동으로 안 바꿔요`:''}`}
 function pgSync(){const P=curP();if(!P||MC.pid!=P.id||!MC.cfg||!('Pregnancy_Duration' in MC.cfg))return false;const w=P.preg&&P.preg[pgSpd()];
   if(w==null||+w===+MC.cfg.Pregnancy_Duration)return false;MC.cfg.Pregnancy_Duration=+w;return true}
 G.pgSync=pgSync;
@@ -521,18 +523,15 @@ let PGT=null;document.addEventListener('input',e=>{const t=e.target;if(!t.datase
   const pg={...(P.preg||{})},n=parseInt(t.value,10);if(t.value===''||isNaN(n))delete pg[t.dataset.pg];else pg[t.dataset.pg]=Math.max(1,Math.min(120,n));P.preg=pg;
   clearTimeout(PGT);PGT=setTimeout(async()=>{try{await put('play',{...P,preg:Object.keys(pg).length?pg:null})}catch(er){alert('임신 기간 저장 실패: '+er.message)}
     const was=MC.cfg.Pregnancy_Duration;pgSync();if(MC.cfg.Pregnancy_Duration!==was)touch('Pregnancy_Duration');const st=document.getElementById('pgst');if(st)st.innerHTML=pgSt()},600)});
-function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.scriptmodsenabled=='1';
-  return`<div class=mcbox><div class=mcbh><b>게임 모드 허용 (Options.ini)</b>${ini?`<span class=st style="color:${on?'var(--ac)':'var(--bad)'}">${on?'켜져 있어요 ✓':'꺼져 있어요'}</span>`:'<span class=mut>Options.ini를 못 찾았어요</span>'}</div>
-   ${ini?`<div class=lkrow><label><input type=checkbox data-ini=modsdisabled ${ini.modsdisabled=='0'?'checked':''}> 사용자 지정 콘텐츠·모드 허용</label><label><input type=checkbox data-ini=scriptmodsenabled ${ini.scriptmodsenabled=='1'?'checked':''}> 스크립트 모드 허용</label>${on?'':'<button class=pri data-a=mcmodson>둘 다 켜기</button>'}</div>
-   <div class=mut style="font-size:11.5px;margin-top:6px">게임 업데이트 뒤 꺼지면 여기서 켜고 저장한 다음 게임을 켜세요. (업데이트 직후엔 망가진 모드가 있을 수 있으니 MCCC 등 스크립트 모드가 새 버전인지 확인하세요)</div>`:''}</div>
-   <div class=mcbox><div class=mcbh><b>자주 쓰는 것</b></div>${['Headline_Effects_Enabled','Hover_Effects_Enabled','Use_Random_Aging','AgeStopHuman','Sims_Are_Immortal'].filter(k=>k in c).map(field).join('')}
-   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}${'Pregnancy_Duration' in c&&modOff('preg')!='q'?pgBox():''}`}
+function quick(){const c=MC.cfg;
+  return`   <div class=mcbox><div class=mcbh><b>자주 쓰는 것</b></div>${['Headline_Effects_Enabled','Hover_Effects_Enabled','Use_Random_Aging','AgeStopHuman','Sims_Are_Immortal'].filter(k=>k in c).map(field).join('')}
+   <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}${petTable()}`}
 
 /* ---------- 화면 ---------- */
 const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('smsm:mcfold')||'[]')}catch(e){return[]}})());const saveFold=()=>{try{localStorage.setItem('smsm:mcfold',JSON.stringify([...FOLD]))}catch(e){}};
-function renderMCTool(){const T=$('#mct');if(!T)return;T.innerHTML=`<input type=search id=mcq placeholder="설정 찾기" title="한국어·영어 이름·설명에서 찾아요" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
-  <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=mccnt></span><span style="flex:1"></span><button data-a=mcfold data-k=all>모두 접기</button><button data-a=mcfold data-k=none>모두 펴기</button><button data-a=mcreload>파일 다시 읽기</button>`}
-async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
+function renderMCTool(){const T=$('#mct');if(!T)return;if(MC.src&&MC.src!='me'){T.innerHTML='';T.hidden=true;return}T.hidden=false;T.innerHTML=`<input type=search id=mcq placeholder="설정 찾기" title="한국어·영어 이름·설명에서 찾아요" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
+  <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=mccnt></span><span style="flex:1"></span><button data-a=mcfold data-k=all>모두 접기</button><button data-a=mcfold data-k=none>모두 펴기</button>`}
+async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();if(MC.src&&MC.src!='me')return renderSrc();
   if(P&&MC.pid!=P.id||(!MC.cfg&&!MC.err)||MCP){if(P&&MC.pid!=P.id)MC.top=1;C.innerHTML='<div class=mcempty>MCCC 설정 파일을 읽는 중…</div>';await mcLoad();if(!$('#mcc'))return;renderMCDet();renderMCTool()}
   if(!MC.mst&&MC.cfg){await modState();if(!$('#mcc'))return}
   const C2=$('#mcc');if(!C2)return;
@@ -544,7 +543,7 @@ async function renderMC(){const C=$('#mcc');if(!C)return;const P=curP();
   const by={};keys.forEach(k=>{const gr=grpOf(k);(by[gr]=by[gr]||[]).push(k)});
   C2.innerHTML=`${MC.where&&!MC.path?`<div class=mcnote>${E(MC.where)}</div>`:''}<div class=mcp>${showQuick?quick():''}${GROUPS.filter(([k])=>by[k]).map(([gk,gl])=>{
      let ks=by[gk];if(gk=='age'&&showQuick)ks=ks.filter(k=>!/^AgeSpan(Short|Normal|Long|Cat|Dog|Horse)|^Use_Random_Aging$|^AgeStopHuman$|^Sims_Are_Immortal$/.test(k));
-     if(gk=='preg'&&showQuick)ks=ks.filter(k=>k!='Pregnancy_Duration');
+     if(gk=='preg')ks=ks.filter(k=>k!='Pregnancy_Duration');   /* 임신 기간은 ② 현재 플레이의 표로 */
      if(!ks.length)return'';const off=modOff(gk);
      if(off=='q'||off=='hide')return`<div class="mcgh off"><span class=fa>▸</span><span class=hl>${gl}</span><span class=mut>${off=='q'?`모듈 뺌 · ${MODF[gk]} → sscc_격리`:'숨김 · MCCC 본체에 들어 있어 파일로는 못 빼요'}</span><span style="flex:1"></span><button class=lk data-a=mcmod data-k=${gk} data-m=${off=='q'?'back':'show'}>${off=='q'?'다시 넣기':'다시 보이기'}</button></div>`;const pet=ks.filter(k=>/^AgeSpan(Cat|Dog|Horse)/.test(k)),rest=ks.filter(k=>!pet.includes(k)),fold=!q&&FOLD.has(gk);
      const mb=MODF[gk]&&off!='none'?`<button class=lk data-a=mcmod data-k=${gk} data-m=out title="${MODF[gk]} 파일을 Mods에서 sscc_격리로 옮겨요">모듈 빼기</button>`:CORE.has(gk)?`<button class=lk data-a=mcmod data-k=${gk} data-m=hide title="본체(mc_cmd_center)에 들어 있어 파일로는 못 빼요. 화면에서만 숨겨요">숨기기</button>`:'';
@@ -564,26 +563,55 @@ async function presetAct(a,id){const r=id&&(D.preset||[]).find(x=>x.id==id);
     await put('preset',{id:nid(),name:n,...(await presetSnap())});say(`프리셋 「${n}」을 저장했어요`);return renderMCDet()}
   if(!r)return;
   if(a=='mcpren'){const n=(prompt('새 이름',r.name)||'').trim();if(!n||n==r.name)return;await put('preset',{...r,name:n});return renderMCDet()}
-  if(a=='mcpdel'){if(!confirm(`프리셋 「${r.name}」을 지울까요? (플레이 설정은 그대로예요)`))return;await rest(`smsm_mcpreset?id=eq.${r.id}`,{method:'DELETE'});D.preset=D.preset.filter(x=>x.id!=r.id);return renderMCDet()}
-  if(a=='mcpover'){if(!confirm(`프리셋 「${r.name}」을 업데이트할까요?\n\n지금 이 플레이(${pfLabel(curP())})의 설정으로 프리셋 내용을 바꿔요.\n· 바뀌는 것: MCCC 설정 · 임신 기간 표 · 뺀 모듈 목록\n· 프리셋에 들어 있던 예전 값은 없어지고 되돌릴 수 없어요.\n· 이 플레이의 게임 설정은 아무것도 안 바뀌어요.`))return;await put('preset',{...r,...(await presetSnap())});say(`프리셋 「${r.name}」을 업데이트했어요`);return renderMCDet()}
+  if(a=='mcpdel'){if(!confirm(`프리셋 「${r.name}」을 지울까요? (플레이 설정은 그대로예요)`))return;await rest(`smsm_mcpreset?id=eq.${r.id}`,{method:'DELETE'});D.preset=D.preset.filter(x=>x.id!=r.id);if(MC.src=='r:'+r.id)MC.src='me';return rerender()}
+  if(a=='mcpover'){if(!confirm(`프리셋 「${r.name}」을 업데이트할까요?\n\n지금 이 플레이(${pfLabel(curP())})의 설정으로 프리셋 내용을 바꿔요.\n· 바뀌는 것: MCCC 설정 · 임신 기간 표 · 뺀 모듈 목록\n· 프리셋에 들어 있던 예전 값은 없어지고 되돌릴 수 없어요.\n· 이 플레이의 게임 설정은 아무것도 안 바뀌어요.`))return;delete MC.oth['r:'+r.id];await put('preset',{...r,...(await presetSnap())});say(`프리셋 「${r.name}」을 업데이트했어요`);return renderMCDet()}
   if(a=='mcpload'){const P=curP();if(!P||P.id!=MC.pid)return alert('플레이가 바뀌었어요. 다시 읽어 주세요.');await modState();
     const mv=Object.keys(MODF).filter(k=>modOff(k)!='none'&&((r.mods||[]).includes(k))!==(modOff(k)=='q'));
     if(!confirm(`프리셋 「${r.name}」을 이 플레이(${pfLabel(P)})에 불러올까요?\n\n· MCCC 설정을 통째로 바꿔요 — 바뀐 칸은 노랗게 보이고, 오른쪽 「저장」을 눌러야 게임에 들어가요.\n· 임신 기간 표도 프리셋 것으로 바꿔요.${mv.length?`\n· 모듈 ${mv.length}개를 지금 바로 ${mv.map(k=>((r.mods||[]).includes(k)?'빼기':'넣기')+'('+MODF[k]+')').join(', ')} — 모듈은 모든 플레이가 같이 쓰는 Mods 폴더라 다른 플레이에도 똑같이 적용돼요. 게임을 끈 상태에서 해 주세요.`:''}`))return;
-    for(const k in r.cfg)if(!HIDE(k))MC.cfg[k]=JSON.parse(J(r.cfg[k]));
+    for(const k in r.cfg)if(!HIDE(k))MC.cfg[k]=JSON.parse(J(r.cfg[k]));MC.src='me';
     P.preg=r.preg||null;try{await put('play',{...P,preg:P.preg})}catch(e){}pgSync();
     for(const k of mv)await modMove(k,(r.mods||[]).includes(k));
     rerender();say(`프리셋 「${r.name}」을 불러왔어요 — 「저장」을 눌러야 게임에 반영돼요`)}}
-function renderMCDet(){const d=$('#mcd');if(!d)return;const ch=changed(),ic=iniChanged();
-  d.innerHTML=`<h3>플레이 설정 <span class=mut style="font-weight:400;font-size:12px">MCCC · 게임 설정</span></h3>
-   <div class=kv><b>MCCC</b><span>${MC.cfg?(MC.path?`${E(MC.path)}<br><span class=mut style="font-size:11px">${new Date(MC.mtime).toLocaleString('ko-KR')} 파일</span>`:'<span class=mut>지금 게임 플레이 설정에서 시작 (저장하면 이 플레이 것으로)</span>'):'<span class=mut>못 찾음</span>'}</span>
-   <b>게임 설정</b><span>${MC.ini?E(MC.iniWhere):`<span class=mut>${MC.live?'못 찾음':'아직 폴더가 없어요 — 전환할 때 지금 게임 설정을 가져와요'}</span>`}</span></div>
-   ${(!MC.cfg||(MC.live&&!MC.ini))&&MC.diag&&MC.diag.length?`<div class=mcdg><b>확인한 순서</b>${MC.diag.map(([t,ok,x])=>`<div><span class="${ok?'ok':'ng'}">${ok?'✓':'✗'}</span> ${E(t)}${x?` <span class=mut>${E(x)}</span>`:''}</div>`).join('')}<div class=bar style="margin:6px 0 0"><button data-a=mcreload>다시 찾기</button>${MC.live&&!MC.cfg?'<button data-a=mcpick>mc_settings.cfg 직접 고르기</button>':''}${MC.live&&!MC.ini?'<button data-a=mcpicki>Options.ini 직접 고르기</button>':''}</div>${MC.live?'<p class=mut style="margin:6px 0 0">크롬이 폴더 안의 .cfg·.ini 파일을 막을 때가 있어요. 「직접 고르기」로 한 번 고르면 이 PC가 기억해요 (Mods 폴더·The Sims 4 폴더에서 열려요).</p>':''}</div>`:''}
-   <p id=ltl style="font-size:12px;margin:8px 0">${curP()?ltLine(curP()):''}</p><span id=mcsay class=mut style="font-size:12px"></span>
-   <div class=dl>바꾼 것 ${ch.length+ic.length}개</div>
-   <div class=lg2>${ic.map(k=>`<div><b>Options.ini</b><br>${k=='modsdisabled'?'모드 허용':'스크립트 모드 허용'}: ${(k=='modsdisabled'?MC.ini[k]=='0':MC.ini[k]=='1')?'끔 → 켬':'켬 → 끔'}</div>`).join('')}${ch.map(k=>`<div><b>${E(lab(k))}</b> <span class=mut style="font-size:10.5px">${E(k)}</span><br>${diffTxt(k)}</div>`).join('')||(ic.length?'':'<div class=mut>아직 없어요</div>')}</div>
-   <div class=bar style="flex-direction:column;align-items:stretch;gap:6px;margin-top:12px"><button class=pri data-a=mcsave ${ch.length+ic.length?'':'disabled'}>저장</button><button data-a=mcrevert ${ch.length+ic.length?'':'disabled'}>바꾼 것 모두 취소</button></div>${presetBox()}
-   <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">${MC.live?'· 지금 게임 플레이라 Mods 안 설정 파일을 바로 고쳐요. <b>게임을 끈 상태에서</b> 저장하세요. 게임이 켜져 있으면 MCCC가 끌 때 자기 설정으로 다시 덮어쓸 수 있어요.<br>· 처음 저장할 때 원래 파일을 <b>smsm_공용/플레이설정/플레이/mc_settings_원본.txt</b>에 한 번 보관해요.<br>':'· 쉬고 있는 플레이라 이 플레이 보관함(smsm_공용/플레이설정)에 저장하고, <b>이 플레이로 전환할 때</b> 게임에 들어가요.<br>'}· 이름은 앱이 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
-   · 회색 글씨 약자(A·N·YA 등)는 MCCC 파일에 실제로 적히는 값이에요.</p>`}
+/* ③ 오른쪽 위: 어떤 설정을 볼지(이 플레이·다른 플레이·프리셋) + 저장 줄 */
+function srcName(src){if(src=='me')return'이 플레이';if(src.startsWith('p:')){const p=D.play.find(x=>x.id==src.slice(2));return p?pfLabel(p):'(지운 플레이)'}const r=(D.preset||[]).find(x=>x.id==src.slice(2));return r?r.name:'(지운 프리셋)'}
+function renderMCDet(){const d=$('#mcd');if(!d)return;const P=curP(),ch=changed(),src=MC.src||'me',r=src.startsWith('r:')&&(D.preset||[]).find(x=>x.id==src.slice(2));
+  const chip=(k,l,t)=>`<button class="${src==k?'on':''}" data-a=mcsrc data-k="${E(k)}"${t?` title="${E(t)}"`:''}>${E(l)}</button>`;
+  const others=D.play.filter(x=>!P||x.id!=P.id),pres=PRE();
+  let h=`<div class=mcsrc><span class=sl2>보기</span>${chip('me','이 플레이'+(ch.length?` · 바꾼 것 ${ch.length}`:''))}
+   ${others.length?`<span class=sl2>다른 플레이</span>${others.map(x=>chip('p:'+x.id,pfLabel(x))).join('')}`:''}
+   <span class=sl2>프리셋</span>${pres.map(x=>chip('r:'+x.id,(x.is_default?'★ ':'')+x.name,x.is_default?'새 플레이를 만들면 이 설정으로 시작해요':'')).join('')}<button class=lk data-a=mcpsave ${MC.cfg?'':'disabled'} title="이 플레이의 지금 설정(저장 안 한 것 포함)을 이름 붙여 보관">＋ 지금 설정을 프리셋으로</button></div>`;
+  if(src=='me'){
+    h+=`<div class=mcsv><span class="mut mcpath">${MC.cfg?(MC.path?E(MC.path)+' · '+new Date(MC.mtime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'아직 이 플레이만의 설정 파일이 없어요'):'설정 파일을 못 찾았어요'}</span><span style="flex:1"></span>
+     ${ch.length?`<details class=mcchl><summary>바꾼 것 ${ch.length}개</summary><div class=lg2>${ch.map(k=>`<div><b>${E(lab(k))}</b><br>${diffTxt(k)}</div>`).join('')}</div></details>`:''}
+     <button data-a=mcrevert ${ch.length?'':'disabled'}>취소</button><button class=pri data-a=mcsave ${ch.length?'':'disabled'}>저장</button><button class=rl data-a=mcreload title="파일 다시 읽기 (게임에서 바꾼 걸 바로 보고 싶을 때)">↻</button></div>
+     <div class=mcsay><span id=mcsay></span>${MC.cfg?`<span class=mut>${MC.live?'게임에 들어 있는 플레이라 Mods 안 설정 파일을 바로 고쳐요. <b>게임을 끈 상태에서</b> 저장하세요.':'쉬고 있는 플레이라 보관함에 저장하고, 이 플레이로 전환할 때 게임에 들어가요.'}</span>`:''}</div>
+     ${(!MC.cfg||(MC.live&&!MC.ini))&&MC.diag&&MC.diag.length?`<div class=mcdg><b>확인한 순서</b>${MC.diag.map(([t,ok,x])=>`<div><span class="${ok?'ok':'ng'}">${ok?'✓':'✗'}</span> ${E(t)}${x?` <span class=mut>${E(x)}</span>`:''}</div>`).join('')}<div class=bar style="margin:6px 0 0"><button data-a=mcreload>다시 찾기</button>${MC.live&&!MC.cfg?'<button data-a=mcpick>mc_settings.cfg 직접 고르기</button>':''}</div></div>`:''}`}
+  else{const o=MC.oth[src];
+    h+=`<div class=mcsv><b>${E(srcName(src))}</b><span class=mut>${o&&o.cfg?` · 이 플레이와 다른 칸 ${MC.srcN??'…'}개 · 보기만 해요`:''}</span><span style="flex:1"></span>
+     ${r?`<button data-a=mcpdef data-k="${r.id}" title="새 플레이를 만들면 이 프리셋으로 시작">${r.is_default?'★ 기본 해제':'☆ 새 플레이 기본으로'}</button><button data-a=mcpren data-k="${r.id}" title="이름 바꾸기">✎</button><button data-a=mcpover data-k="${r.id}" title="이 프리셋을 이 플레이의 지금 설정으로 바꾸기" ${MC.cfg?'':'disabled'}>지금 설정으로 업데이트</button><button class=danger data-a=mcpdel data-k="${r.id}" title="지우기">×</button>`:''}
+     <button class=pri data-a=mcpimp data-k="${E(src)}" ${o&&o.cfg&&MC.cfg&&MC.srcN?'':'disabled'}>이 플레이로 가져오기</button></div><div class=mcsay><span id=mcsay></span></div>`}
+  d.innerHTML=h;if(G.pbRefresh)pbRefresh()}
+/* 다른 플레이·프리셋의 설정 읽기 */
+async function srcCfg(src){if(MC.oth[src])return MC.oth[src];let o={};
+  try{if(src.startsWith('r:')){const r=(D.preset||[]).find(x=>x.id==src.slice(2));o=r?{cfg:r.cfg}:{err:'지운 프리셋이에요'}}
+    else{const pid=src.slice(2),st=PF.st;
+      if(st&&st.cur&&st.cur.id==pid){const h=await liveCfg();if(!h)throw new Error('지금 게임의 mc_settings.cfg를 못 찾았어요');o={cfg:JSON.parse((await(await h.getFile()).text()).replace(/^﻿/,''))}}
+      else{const d=await playDir(pid,false);let bf=null;if(d)for(const nm of['mc_settings.cfg','mc_settings.txt']){try{const f=await(await d.getFileHandle(nm)).getFile();if(!bf||f.lastModified>bf.lastModified)bf=f}catch(e){}}
+        o=bf?{cfg:JSON.parse((await bf.text()).replace(/^﻿/,''))}:{err:'이 플레이는 아직 따로 보관한 MCCC 설정이 없어요. (그 플레이로 전환하거나 그 플레이에서 저장하면 생겨요)'}}}}
+  catch(e){o={err:'설정을 못 읽었어요 — '+e.message}}
+  MC.oth[src]=o;return o}
+const fmtV=(k,v)=>{const o=opt(k);if(o&&typeof v=='string'){const lb=c=>{const x=o.o.find(y=>y[0]===c);return x?x[1]:c};return o.m?(v?v.split(',').map(x=>lb(x.trim())).join(', '):'없음'):lb(v)||'없음'}
+  if(isNumObj(v))return Object.keys(v).map(s=>`${STG[s]||({F:'여자',M:'남자'})[s]||s} ${/^AgeSpan/.test(k)&&!v[s]?'기본':v[s]}`).join(' · ');return short(v)};
+async function renderSrc(){const C=$('#mcc');if(!C)return;renderMCTool();const src=MC.src;C.innerHTML='<div class=mcempty>읽는 중…</div>';MC.srcN=null;renderMCDet();
+  if(!MC.cfg)await mcLoad();const o=await srcCfg(src);if(MC.src!==src||!$('#mcc'))return;
+  if(!MC.cfg){C.innerHTML=`<div class=mcempty>이 플레이의 MCCC 설정을 먼저 읽어야 비교할 수 있어요.</div>`;return}
+  if(o.err||!o.cfg){C.innerHTML=`<div class=mcempty>${E(o.err||'설정이 없어요')}</div>`;MC.srcN=0;return renderMCDet()}
+  const ks=Object.keys(o.cfg).filter(k=>!HIDE(k)&&k in MC.cfg&&J(o.cfg[k])!==J(MC.cfg[k]));MC.srcN=ks.length;const by={};ks.forEach(k=>{const g=grpOf(k);(by[g]=by[g]||[]).push(k)});
+  C.innerHTML=`<div class=mcp>${ks.length?GROUPS.filter(([g])=>by[g]).map(([g,gl])=>`<div class=mcgh><span class=hl>${gl}</span><span class=mut>${by[g].length}</span></div>${by[g].map(k=>`<div class=mcf><div class=mch><b>${E(lab(k))}</b>${audB(k)}</div><div class=mcdf><span class=mut>이 플레이</span> ${E(fmtV(k,MC.cfg[k]))} <span class=mut>→</span> <b>${E(fmtV(k,o.cfg[k]))}</b></div></div>`).join('')}`).join(''):'<div class=mcempty>이 플레이 설정과 똑같아요.</div>'}</div>`;renderMCDet()}
+/* 새 플레이: ★ 기본 프리셋을 그 플레이 보관함에 넣어 둠(전환하면 게임에 들어감) */
+G.mcDefault=async P=>{const r=(D.preset||[]).find(x=>x.is_default);if(!r||!r.cfg)return'';const d=await playDir(P.id,true);if(!d)return'';
+  const w=await(await d.getFileHandle('mc_settings.txt',{create:true})).createWritable();await w.write(JSON.stringify(r.cfg,null,4).replace(/\n/g,'\r\n'));await w.close();
+  if(r.preg&&Object.keys(r.preg).length)await put('play',{...P,preg:r.preg});return r.name};
 const short=v=>{const s=typeof v=='object'?JSON.stringify(v):String(v);return s===''?'(비움)':v===true?'켬':v===false?'끔':s.length>60?s.slice(0,60)+'…':s};
 function diffTxt(k){const a=MC.orig[k],b=MC.cfg[k];
   if(isNumObj(a)&&isNumObj(b))return Object.keys(b).filter(s=>a[s]!==b[s]).map(s=>`${STG[s]||({F:'여자',M:'남자'})[s]||s} ${/^AgeSpan/.test(k)&&!a[s]?'기본':a[s]} → ${/^AgeSpan/.test(k)&&!b[s]?'기본':b[s]}`).join(', ');
@@ -645,6 +673,11 @@ async function onClick(a,b){const k=b.dataset.k;
     if(!ini&&!/^mc_settings\.cfg$/i.test(h.name)&&!confirm(`고른 파일이 「${h.name}」이에요. 이 파일을 MCCC 설정으로 쓸까요?`))return;
     if(await h.requestPermission({mode:'readwrite'})!=='granted')return alert('파일을 고칠 허용이 필요해요.');
     await eaIdb('put',ini?'fh:ini':'fh:mc',h);MC.pid=null;await mcLoad(1);if(typeof render=='function')render();return rerender()}
+  case'mcsrc':MC.src=k;if(k=='me'){MC.oth={}}MC.top=1;return rerender();
+  case'mcpimp':{if(k.startsWith('r:'))return presetAct('mcpload',k.slice(2));const o=MC.oth[k];if(!o||!o.cfg||!MC.cfg)return;
+    if(!confirm(`「${srcName(k)}」의 MCCC 설정을 이 플레이로 가져올까요?\n\n다른 칸 ${MC.srcN}개를 바꿔 두고(노란 표시) 「이 플레이」로 돌아가요. 「저장」을 눌러야 반영돼요.`))return;
+    for(const x in o.cfg)if(!HIDE(x)&&x in MC.cfg)MC.cfg[x]=JSON.parse(J(o.cfg[x]));MC.src='me';rerender();return say(`「${srcName(k)}」 설정을 가져왔어요 — 「저장」을 눌러야 반영돼요`)}
+  case'mcpdef':{const r=(D.preset||[]).find(x=>x.id==k);if(!r)return;const on=!r.is_default;for(const x of D.preset)if(x.is_default&&x.id!=r.id)await put('preset',{...x,is_default:false});await put('preset',{...r,is_default:on});return renderMCDet()}
   case'mcsave':return mcSave()
   case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return presetAct(a,k)}}
 function rerender(){renderMCTool();renderMC();renderMCDet()}
@@ -662,6 +695,66 @@ async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.le
       const txt=iniWrite(MC.iniTxt,o);const w=await h.createWritable();await w.write(txt);await w.close();MC.iniTxt=txt;MC.iniOrig={...MC.ini}}
     await ltSync();say(`저장했어요 (MCCC ${ch.length}개${ic.length?' · 게임 설정':''})`);rerender();say(`저장했어요 (MCCC ${ch.length}개${ic.length?' · 게임 설정':''})`)}
   catch(e){alert('저장하지 못했어요: '+e.message)}}
-G.MCUI={mount(){renderMCTool();renderMC();renderMCDet()},load:mcLoad,onClick,count:()=>MC.cfg?changed().length+iniChanged().length:0,pid:()=>MC.pid,_:MC,_L:L,_G:GROUPS,_iniWrite:iniWrite,_iniParse:iniParse};
+
+/* ---------- ④ 게임 설정(Options.ini) — 모든 플레이 공통(사용자 결정 A, 12-09) ----------
+   지금 게임 폴더(The Sims 4)의 Options.ini를 고치고, smsm_공용/게임설정.txt에 같은 값을 적어 두면
+   전환 도우미가 다른 플레이 폴더로 바꿀 때 그 값으로 맞춰 줌 */
+const OI={ini:null,orig:null,txt:'',h:null,m:0,err:'',busy:false};
+const GOPT=[['나이·수명',[['simssetagespeed','수명 길이','s',[['0','짧게'],['1','보통'],['2','길게']],'플레이마다 다른 날수는 ③ MCCC 설정의 수명 표에서 정해요.'],['simssetagingenabled','플레이하는 가구 나이 먹기','b'],['autoageunplayed','플레이 안 하는 심 나이 먹기','b']]],
+  ['동네',[['storyprogressioneffects','동네 이야기 진행','b','NPC가 스스로 결혼·이사·직업을 바꿔요.']]],
+  ['생활',[['lifestyleseffects','라이프스타일','b'],['selfdiscovery','성격 발견','b','지내면서 새 특성을 발견해요.'],['luckenabled','운','b'],['ailmentsenabled','질환','b'],['acne','여드름','b'],['whimsystem','바람(소원)','b'],['ecofootprintgameplay','생태 발자국','b'],['autonomydisabledforactivesim','조종 중인 심 자율 행동 끄기','b']]],
+  ['날씨',[['temperatureeffects','온도 효과','b'],['icyconditions','빙판길','b'],['thundersnowstorms','뇌우·눈보라','b']]],
+  ['모드',[['modsdisabled','사용자 지정 콘텐츠·모드 허용','n','게임 업데이트 뒤 꺼지면 여기서 켜세요.'],['scriptmodsenabled','스크립트 모드 허용','b'],['showmodliststartup','시작할 때 모드 목록 보이기','b']]]];
+const OIK=new Set(GOPT.flatMap(g=>g[1].map(x=>x[0]))),OIVOL=new Set(['numboots','lastdevice']);
+const oiChanged=()=>OI.ini?Object.keys(OI.ini).filter(k=>OI.ini[k]!==OI.orig[k]):[];
+async function shareDir(){const st=PF.st;return st&&st.share||null}
+async function oiLoad(force){if(OI.p)return OI.p;if(OI.ini&&!force)return;
+  const pr=(async()=>{await 0;OI.busy=true;OI.err='';try{const st=PF.st;if(!st||st.need||!st.ea){OI.err='「문서 › Electronic Arts」 폴더 허용이 필요해요.';OI.perm=1;return}OI.perm=0;
+    let h=await remembered('fh:ini',OI.ask);if(!h){const root=await st.ea.getDirectoryHandle('The Sims 4');h=await root.getFileHandle('Options.ini')}
+    const f=await h.getFile();OI.h=h;OI.txt=await f.text();OI.m=f.lastModified;OI.ini=iniParse(OI.txt);OI.orig={...OI.ini};try{await ltSync()}catch(e){}
+    try{const sh=await shareDir();if(sh){let has=true;try{await sh.getFileHandle('게임설정.txt')}catch(e){has=false}if(!has)await oiMaster()}}catch(e){}}
+   catch(e){OI.ini=null;OI.err='게임 폴더의 Options.ini를 못 읽었어요 ('+(e.name||'')+': '+e.message+')'}finally{OI.busy=false}})();OI.p=pr;pr.finally(()=>{if(OI.p===pr)OI.p=null});return pr}
+async function oiMaster(){const sh=await shareDir();if(!sh)return;const o={};for(const k in OI.orig)if(!OIVOL.has(k))o[k]=OI.orig[k];
+  const w=await(await sh.getFileHandle('게임설정.txt',{create:true})).createWritable();await w.write(JSON.stringify(o,null,1));await w.close()}
+async function oiSave(){const ch=oiChanged();if(!ch.length)return;try{
+  if(await OI.h.queryPermission({mode:'readwrite'})!=='granted'&&await OI.h.requestPermission({mode:'readwrite'})!=='granted')return alert('파일을 고칠 허용이 필요해요.');
+  const f=await OI.h.getFile();if(f.lastModified!==OI.m&&!confirm('그사이 Options.ini가 바뀌었어요(게임이 켜져 있었나요?).\n지금 내용으로 덮어쓸까요? 「취소」를 누르면 저장하지 않아요.'))return;
+  const sh=await shareDir();if(sh){let has=true;try{await sh.getFileHandle('게임설정_원본.txt')}catch(e){has=false}if(!has){const w=await(await sh.getFileHandle('게임설정_원본.txt',{create:true})).createWritable();await w.write(OI.txt);await w.close()}}
+  const o={};ch.forEach(k=>o[k]=OI.ini[k]);const txt=iniWrite(OI.txt,o);const w=await OI.h.createWritable();await w.write(txt);await w.close();
+  OI.txt=txt;OI.m=(await OI.h.getFile()).lastModified;OI.orig={...OI.ini};await oiMaster();if(MC.ini&&MC.live)Object.assign(MC.ini,o);
+  try{await ltSync()}catch(e){}renderOpt();oiSay(`저장했어요 (${ch.length}개) — 다른 플레이는 전환할 때 같은 값으로 맞춰져요`);if(typeof render=='function'&&!WIDEP())render()}
+  catch(e){alert('저장하지 못했어요: '+e.message)}}
+const WIDEP=()=>matchMedia('(min-width:900px)').matches;
+const oiSay=t=>{const e=document.getElementById('oisay');if(e)e.textContent=t||''};
+const oiTg=(k,on,inv)=>`<label class=tg2 title="${on?'켬':'끔'}"><input type=checkbox data-oi="${E(k)}" ${inv?'data-inv=1':''} ${on?'checked':''}><i></i></label>`;
+function oiField([k,l,t,o,d]){if(!(k in OI.ini))return'';const v=OI.ini[k],ch=v!==OI.orig[k];let c='';
+  if(t=='b'||t=='n'){const on=t=='n'?v=='0':v=='1';c=oiTg(k,on,t=='n')}
+  return`<div class="mcf${ch?' chg':''}${t=='s'?'':' bool'}"><div class=mch>${c}<b>${E(l)}</b>${t=='s'?`<span class=mcc>${o.map(([x,y])=>`<button class="${v==x?'on':''}" data-a=oiset data-k=${k} data-v="${x}">${y}</button>`).join('')}</span>`:''}${ch?'<span class=mut style="font-size:11px">바뀜</span>':''}</div>${d?`<div class=mcd>${E(d)}</div>`:''}</div>`}
+function renderOpt(){const C=document.getElementById('opc');if(G.pbRefresh)pbRefresh();if(!C)return;
+  if(OI.busy||(!OI.ini&&!OI.err)){C.innerHTML='<div class=mcempty>Options.ini를 읽는 중…</div>';oiLoad().then(renderOpt);return}
+  if(!OI.ini){C.innerHTML=`<div class=mcempty><p>${E(OI.err)}</p><div class=bar style="justify-content:center"><button data-a=oireload>${OI.perm?'폴더 허용':'다시 찾기'}</button><button data-a=oipick>Options.ini 직접 고르기</button></div></div>`;return}
+  const ch=oiChanged(),raw=Object.keys(OI.ini).filter(k=>!OIK.has(k));
+  C.innerHTML=`<div class=mcsv><b>게임 설정</b><span class=mut>모든 플레이 공통 · The Sims 4/Options.ini</span><span style="flex:1"></span><button data-a=oirevert ${ch.length?'':'disabled'}>취소</button><button class=pri data-a=oisave ${ch.length?'':'disabled'}>저장${ch.length?` (${ch.length})`:''}</button><button class=rl data-a=oireload title="파일 다시 읽기 (게임에서 바꾼 걸 바로 보고 싶을 때)">↻</button></div>
+   <div class=mcsay><span id=oisay></span><span class=mut>고치면 지금 게임 폴더에 바로 쓰고, 다른 플레이로 전환할 때 전환 도우미가 같은 값으로 맞춰요. <b>게임을 끈 상태에서</b> 저장하세요.</span></div>
+   <div class=mcp>${GOPT.map(([g,L])=>{const b=L.map(oiField).join('');return b?`<div class=mcgh><span class=hl>${g}</span></div>${b}`:''}).join('')}
+   <details class=oiraw><summary>그 밖의 설정 ${raw.length}개 (화면·소리·카메라 등 — 원래 이름 그대로)</summary><table class=mctb>${raw.map(k=>`<tr class="${OI.ini[k]!==OI.orig[k]?'chg':''}"><th>${E(k)}</th><td><input class=mct data-oir="${E(k)}" value="${E(OI.ini[k])}"${OIVOL.has(k)?' disabled title="게임이 스스로 바꾸는 값이라 공통으로 맞추지 않아요"':''}></td></tr>`).join('')}</table></details></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
+  if(t.dataset.oi){OI.ini[t.dataset.oi]=t.dataset.inv?(t.checked?'0':'1'):(t.checked?'1':'0');renderOpt()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.oir!=null){OI.ini[t.dataset.oir]=t.value;t.closest('tr').classList.toggle('chg',t.value!==OI.orig[t.dataset.oir]);const b=document.querySelector('[data-a=oisave]'),n=oiChanged().length;if(b){b.disabled=!n;b.textContent='저장'+(n?` (${n})`:'')}const r=document.querySelector('[data-a=oirevert]');if(r)r.disabled=!n}});
+async function oiClick(a,b){const k=b.dataset.k;switch(a){
+  case'oiset':OI.ini[k]=b.dataset.v;return renderOpt();
+  case'oisave':return oiSave();
+  case'oirevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;OI.ini={...OI.orig};return renderOpt();
+  case'oireload':if(oiChanged().length&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;OI.ask=1;await pfLoad(true);OI.ini=null;await oiLoad(1);OI.ask=0;return renderOpt();
+  case'oipick':{if(!window.showOpenFilePicker)return;let h;try{[h]=await showOpenFilePicker({startIn:'documents',multiple:false})}catch(e){return}if(!/\.ini$/i.test(h.name))return alert('Options.ini를 골라 주세요');
+    if(await h.requestPermission({mode:'readwrite'})!=='granted')return;await eaIdb('put','fh:ini',h);OI.ini=null;await oiLoad(1);return renderOpt()}}}
+/* 창으로 돌아오면: 저장 안 한 변경이 없을 때만, 파일이 바뀌었으면 다시 읽음 */
+addEventListener('focus',async()=>{if(typeof S=='undefined'||S.tab!='play')return;try{
+  if(MC.h&&MC.cfg&&!changed().length){const f=await MC.h.getFile();if(f.lastModified!==MC.mtime){MC.pid=null;await mcLoad(1);rerender()}}
+  if(OI.h&&OI.ini&&!oiChanged().length){const f=await OI.h.getFile();if(f.lastModified!==OI.m){OI.ini=null;await oiLoad(1);renderOpt()}}}catch(e){}});
+G.MCST=()=>({mcN:MC.cfg?changed().length:0,mcOk:!!MC.cfg,mcErr:MC.err,live:MC.live,path:MC.path,where:MC.where,def:(PRE().find(x=>x.is_default)||{}).name||'',
+  oiN:oiChanged().length,oi:OI.ini,oiErr:OI.err,spd:{0:'짧게',1:'보통',2:'길게'}[spdV()],mods:OI.ini?OI.ini.modsdisabled=='0'&&OI.ini.scriptmodsenabled=='1':null});
+G.OIUI={mount:renderOpt,load:oiLoad,onClick:oiClick,count:()=>oiChanged().length};
+G.MCUI={mount(){renderMCTool();renderMC();renderMCDet()},load:mcLoad,onClick,ltSync:()=>ltSync(),count:()=>MC.cfg?changed().length+iniChanged().length:0,pid:()=>MC.pid,_:MC,_L:L,_G:GROUPS,_iniWrite:iniWrite,_iniParse:iniParse};
 })(window);
-addEventListener('beforeunload',e=>{if(window.MCUI&&MCUI.count()){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(window.MCUI&&MCUI.count()||window.OIUI&&OIUI.count()){e.preventDefault();e.returnValue=''}});
