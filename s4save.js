@@ -3,7 +3,7 @@
    알아낸 칸(2026-11-29·12-06, 사용자 세이브로 확인):
      최상위 2=세이브 정보(9 이름) · 5=가구(2 번호[fixed64] · 3 이름 · 14 NPC 가구면 1) · 6=심 · 8 안 1 = 게임 시각(ms, 하루 86,400,000)
      심: 1 번호[fixed64] · 4 가구 번호[fixed64] · 5 이름 · 6 성 · 7 성별(4096 남·8192 여) · 30→10→1 특성 번호 묶음(성별 옵션 — 아래 repro 설명) · 8 연령(1 아기·128 영아·2 유아·4 어린이·8 청소년·16 청년·32 중년·64 노년)
-         13 그 연령에서 지난 날(float) · 15 배우자[fixed64] · 30→14→1 가계(1: 0 어머니·1 아버지, 2: 번호) · 60 종(1 사람)
+         13 그 연령에서 지난 날(float) · 15 배우자[fixed64] · 34 지금 야망 · 30→6→1 달성한 야망 단계 · 30→14→1 가계(1: 0 어머니·1 아버지, 2: 번호) · 60 종(1 사람)
    서버에 올리지 않고 이 PC에서만 읽음 */
 (function(G){
 'use strict';
@@ -67,10 +67,13 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
        repro: 'preg' 임신할 수 있음 · 'impreg' 임신시킬 수 있음 · 'none' 둘 다 못함 · 'both'(모드로만) · null 모름(특성 목록이 없는 심) */
     s.repro=null;s.frame=null;s.tl=false;const at=L.find(z=>z.f==30&&z.w==2);
     if(at){const t10=pb(b,at.s,at.e).find(z=>z.f==10&&z.w==2);if(t10){const t1=pb(b,t10.s,t10.e).find(z=>z.f==1&&z.w==2);
-      if(t1){s.tl=true;const tr=new Set();let p=t1.s;while(p<t1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}tr.add(r)}
+      if(t1){s.tl=true;const tr=new Set(),trs=[];let p=t1.s;while(p<t1.e){let r=0,sh=0,R=0n,q=p;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}if(r>2**53){let k=0n;for(let i=q;i<p;i++)R|=BigInt(b[i]&127)<<(7n*k++);trs.push(R.toString())}else trs.push(String(r));tr.add(r)}
         const P=tr.has(136875)?true:tr.has(137716)?false:null,I=tr.has(136874)?true:tr.has(137717)?false:null;
         if(P!==null||I!==null)s.repro=P&&I?'both':P?'preg':I?'impreg':'none';
-        s.frame=tr.has(136878)?'f':tr.has(136877)?'m':null;s.opt=optRead(tr)}}}
+        s.frame=tr.has(136878)?'f':tr.has(136877)?'m':null;s.opt=optRead(tr);s.trs=trs}}   /* trs = 글자 번호(CC 특성은 64비트라 BigInt로) */
+      /* 30→6→1 = 달성한 야망 단계(목표) 번호 묶음 — 트랙의 단계가 모두 있으면 그 야망 달성(12-09, 갤러리 원본으로 확인) */
+      const a6=pb(b,at.s,at.e).find(z=>z.f==6&&z.w==2);if(a6){const m1=pb(b,a6.s,a6.e).find(z=>z.f==1&&z.w==2);if(m1){const ms=[];let p=m1.s;while(p<m1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}ms.push(r)}s.ms=ms}}}
+    s.asp=R.int(L,34);   /* 지금 야망(트랙 번호). 10번은 목소리라 헷갈리지 말 것 */
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
   const list=[...hh.values()].filter(h=>h.sims.length);const none=sims.filter(s=>!hh.has(s.hh));

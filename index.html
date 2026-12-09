@@ -33,15 +33,15 @@ main{max-width:1400px;margin:auto;padding:14px}
 .sr .im{width:36px;flex:none}.sr .sn{flex:1;min-width:0;line-height:1.35}.sr .sn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.sr .sn span{font-size:12px}
 @media(max-width:899px){.sl{border:1px solid var(--ln);background:var(--card)}.pl>.bar{position:static;padding:0;border:0;background:none;margin:0 0 10px}}
 .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.bar.b3{display:grid;grid-template-columns:repeat(3,1fr)}.bar.b3 button{padding:6px 4px;white-space:nowrap}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
 .g.w{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .c{cursor:pointer}.im{aspect-ratio:3/4;background:var(--ln);overflow:hidden}.im.w{aspect-ratio:16/9}
 .im img{width:100%;height:100%;object-fit:cover;display:block}
 .row{padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}
 .big{display:flex;gap:16px;align-items:flex-start}.big .im{width:120px;flex:none}
-.split.ss{grid-template-columns:minmax(440px,46%) 1fr}
-.ssb{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--card);z-index:2;flex-wrap:wrap}.ssb select{width:auto;flex:1;min-width:0;padding:4px 6px}.ssb button{padding:4px 10px}.ssb button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.sst{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln);font-size:13px;background:var(--card)}#sstw{position:sticky;top:51px;z-index:2}.sst button{padding:3px 10px;font-size:12px}
+.ssb{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--card);z-index:2}.ssf{display:flex;gap:4px}.ssb select{width:auto;flex:1;min-width:0;padding:2px 3px;font-size:12px}.ssb button{padding:2px 10px;font-size:12px;align-self:flex-start}.ssb button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sst{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--ln);font-size:13px;background:var(--card)}#sstw{position:sticky;top:var(--ssbh,74px);z-index:2}.sst .sstl{display:flex;gap:4px;width:100%;align-items:center}.sst .sstl input{flex:1;min-width:0;width:auto;padding:3px 6px;font-size:12px}.sst .sstl .mut{font-size:11px;width:38px;flex:none}.sst button{padding:3px 10px;font-size:12px}
 .ssg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px}
 .ssc{cursor:pointer;position:relative}.ssc .sim{aspect-ratio:16/9;background:var(--ln);overflow:hidden}.ssc .sim img{width:100%;height:100%;object-fit:cover;display:block}
 .ssc.on .sim{outline:3px solid var(--fg);outline-offset:-3px}.ssc.sel .sim::after{content:'✓';position:absolute;top:4px;right:4px;width:20px;height:20px;line-height:20px;text-align:center;background:var(--ac);color:#fff;font-size:12px}
@@ -90,6 +90,14 @@ dialog::backdrop{background:#0007}dialog img#vi{width:100%;display:block;max-hei
 dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin:4px 0}.chk input{width:auto}
 .ms{display:flex;flex-wrap:wrap;gap:0 14px}.pv{width:120px;margin-top:6px}.pv.w{width:200px}.pv:empty{display:none}
+.ppw{width:min(980px,96vw)!important}.pptp{display:flex;gap:10px}.pptp label{flex:1;margin:6px 0}.pptp select{margin-top:2px}
+.ppbar{display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:12.5px}
+.ppg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:56vh;overflow:auto;padding:2px}
+.ppcw{display:flex;gap:14px;align-items:flex-start}.ppc{position:relative;flex:1;min-width:0;touch-action:none;user-select:none;line-height:0;background:#000}.ppc img{width:100%;height:auto;display:block;pointer-events:none}
+.ppbx{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move}.ppbx i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#fff;border:2px solid var(--sel);cursor:nwse-resize}
+.ppc{overflow:hidden}.ppv{width:150px;flex:none;display:flex;flex-direction:column;gap:4px;font-size:11px}.ppv canvas{width:150px;height:200px;background:rgba(42,96,198,.1)}
+@media(max-width:600px){.ppcw{flex-direction:column}.ppc{width:100%;flex:none}.ppv{width:auto;flex-direction:row;align-items:flex-end}.ppv canvas{width:75px;height:100px}}
+.ppcur{display:flex;gap:12px;align-items:center;margin:10px 0}.ppcur .im{width:120px}
 .lg{max-width:300px;margin:25vh auto;display:grid;gap:8px;padding:0 14px}
 .tr{overflow:auto;border:1px solid var(--ln);background:var(--card);max-height:75vh}.tr svg{position:absolute;left:0;top:0;color:var(--mut)}
 .tn{position:absolute;width:68px;text-align:center;cursor:pointer;font-size:11px}.tn.f{opacity:.35}.tn.me .im{outline:3px solid var(--ac)}
@@ -102,7 +110,7 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .nw{display:flex;gap:6px;margin-top:4px}.nw[hidden]{display:none}
 .sec{margin-top:22px}.sh{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--ln);padding-bottom:6px;margin-bottom:10px}
 .sh h3{margin:0;font-size:15px;flex:1}.sh button{padding:3px 12px;font-size:12px}
-.big .info{flex:1;min-width:0}.big .info label:first-child{margin-top:0}
+.big .info{flex:1;min-width:0}.sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
 .tg{display:inline-block;border:1px solid var(--ln);padding:0 5px;font-size:11px;line-height:16px;white-space:nowrap;vertical-align:1px}.tg.bad{color:#c0392b;border-color:#c0392b}
@@ -190,6 +198,7 @@ button.lnk{border:0;background:none;padding:0;color:var(--blue);text-decoration:
 .lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0;width:auto}
 .tb{background:var(--card);border:1px solid rgba(42,96,198,.45)}
 .tr{background:var(--card);border:1.5px solid var(--blue)}
+.tr.emb{background:none;border:0;max-height:60vh}
 .fc.root .im{outline:3px solid var(--sel)}.fc.sp .im{outline:1.5px dashed var(--blue)}
 .ft li::before,.ft li::after,.ft ul ul::before{border-color:var(--blue)!important}
 .tn.me .im{outline:3px solid var(--sel)}.tn.dp .im{outline-color:var(--sel)}
@@ -238,7 +247,8 @@ async function load(){const ks=Object.keys(TB),r=await Promise.all(ks.map(k=>all
 async function put(k,rows){rows=[].concat(rows).map(({created_at,user_id,...r})=>r);await rest(TB[k]+'?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});rows.forEach(r=>{const x=byId(k,r.id);x?Object.assign(x,r):D[k].push(r)})}
 async function rm(k,id){await rest(`${TB[k]}?id=eq.${id}`,{method:'DELETE'});await load()}
 const byId=(k,id)=>D[k].find(x=>x.id==id),curP=()=>byId('play',S.play),sims=()=>D.sim.filter(s=>s.play==S.play);
-const nm=s=>[s.first_name,s.family_name].filter(Boolean).join(' ')||'(이름 없음)';
+const nm=s=>[s.family_name,s.first_name].filter(Boolean).join(' ')||'(이름 없음)';   /* 성 이름 순서 (12-09) */
+const splitNm=q=>{const sp=q.trim().split(/\s+/);return sp.length>1?{family_name:sp[0],first_name:sp.slice(1).join(' ')}:{family_name:null,first_name:sp[0]||null}};   /* '임 두식' → 성 임·이름 두식 */
 const today=()=>todayKST();
 /* ---- 수명 단계 / 나이 ---- */
 const ST=['baby','infant','toddler','child','teen','young_adult','adult','elder','ghost'],KO=['아기','영아','유아','어린이','청소년','청년','중년','노년','유령'];
@@ -292,10 +302,29 @@ function s4Url(k){if(S4.url.has(k))return S4.url.get(k);const o=S4.idx&&S4.idx.g
   const bl=await new Promise(r=>out.toBlob(r,'image/png'));return bl?URL.createObjectURL(bl):null})().catch(()=>null);
  pr.then(u=>{if(u)S4.done.set(k,u)});S4.url.set(k,pr);return pr}
 function s4Fill(){if(!S4.idx)return;document.querySelectorAll('img[data-s4]:not([data-done])').forEach(async im=>{im.dataset.done=1;const u=await s4Url(im.dataset.s4);if(u){im.src=u;im.hidden=false;im.title='심즈4 갤러리 사진 (증명사진을 올리면 그 사진으로 바뀌어요)'}})}
+/* ---- 특성·야망 이름: sscc가 이 PC에 저장해 둔 게임 목록(같은 주소라 IndexedDB 'sscc'를 같이 씀, sscc 「게임 폴더 읽기」로 생김) ---- */
+const TU={tab:null,cc:null,ko:{}};
+async function tuLoad(){try{const db=await new Promise((ok,no)=>{const r=indexedDB.open('sscc',1);r.onupgradeneeded=()=>r.result.createObjectStore('th');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const g=k=>new Promise(ok=>{try{const q=db.transaction('th').objectStore('th').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
+ TU.tab=await g('ea:tune')||null;TU.cc=await g('cc:tr2')||null;TU.ko=await g('tr:ko')||{};db.close()}catch(e){}return TU.tab}
+const gtx=(t,male,first)=>String(t||'').replace(/\{M(\d)\.([^}]*)\}\{F\1\.([^}]*)\}|\{F(\d)\.([^}]*)\}\{M\4\.([^}]*)\}/g,(m,a,m1,f1,b,f2,m2)=>{const M=a!==undefined?m1:m2,F=a!==undefined?f1:f2;return male?M:F})
+ .replace(/\{[MF]\d+\.([^}]*)\}/g,'$1').replace(/\{\d+\.SimFirstName\}/g,first||'').replace(/\{[^}]*\}/g,'').replace(/\s{2,}/g,' ').trim();
+/* CAS에서 고를 수 있는 성격 특성만 (숨은·NPC 전용·사람 아닌 것 빼고) */
+function tuTr(id){id=String(id);const t=TU.tab&&TU.tab.traits[id],c=!t&&TU.cc&&TU.cc.tr&&TU.cc.tr[id],r=t||c;if(!r)return null;const S2=(t?TU.tab.str:TU.cc.str)||{};
+ let ko=(r[4]&&S2[r[4]])||'';if(ko&&!/[가-힣]/.test(ko)&&TU.ko[ko])ko=TU.ko[ko];return{ty:r[1]=='DEFAULT'?'PERSONALITY':r[1],fl:r[8]||0,ko:ko||String(r[0]||id).replace(/^trait_/i,'')}}
+const tuAsp=id=>{const a=TU.tab&&TU.tab.asp&&TU.tab.asp.trk[String(id)];return a?{ko:(TU.tab.str||{})[a[3]]||String(a[0]).replace(/^Track_|^Aspiration_/,''),ms:a[7]||null,hid:a[6]}:null};
+/* 세이브 심 → {tr 성격 특성 이름, asp 지금 야망, done 달성한 야망, miss 이름을 못 푼 이유} */
+function s4Names(x,male,first){const o={tr:[],asp:'',done:[],miss:''};if(!x)return o;
+ if(!TU.tab){o.tr=x.tn||[];o.asp=x.an||'';o.done=x.dn||[];if(!x.tn)o.miss='nt';return o}
+ o.tr=(x.tr||[]).map(tuTr).filter(t=>t&&t.ty=='PERSONALITY'&&!(t.fl&7)).map(t=>gtx(t.ko,male,first));
+ const a=x.asp&&tuAsp(x.asp);o.asp=a?gtx(a.ko,male,first):'';
+ const M=new Set((x.ms||[]).map(String)),trk=TU.tab.asp&&TU.tab.asp.trk||{};let any=false;
+ for(const id in trk){const ms=trk[id][7];if(!ms)continue;any=true;if(String(id)!=String(x.asp)&&ms.length&&ms.every(m=>M.has(m))){const t=tuAsp(id);o.done.push(gtx(t.ko,male,first))}}
+ if(!any){o.done=x.dn||[];if(!x.dn&&(x.ms||[]).length)o.miss='v4'}return o}
 /* ---- 심즈4 세이브 불러오기: 고른 심을 넣고, 이미 있는 심(같은 심 번호, 없으면 같은 이름)은 세이브 값으로 덮어씀 ---- */
 const SV={files:[],r:null,sel:new Set(),play:''},AGK=['아기','영아','유아','어린이','청소년','청년','중년','노년'];
 const svDt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
-async function svOpen(w){SV.mode=w==='e'?'e':w?'w':'r';const T=w==='e'?'일괄 편집':w?'게임에 쓰기':'세이브 불러오기',d=$('#dg');d.classList.toggle('edw',false);d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>`;d.showModal();
+async function svOpen(w){SV.mode=w==='e'?'e':w?'w':'r';const T=w==='e'?'일괄편집':w?'내보내기':'가져오기',d=$('#dg');d.classList.remove('edw','ppw');d.innerHTML=`<div class=svd><h3>${T}</h3><p class=mut>세이브 폴더를 읽는 중…</p></div>`;d.showModal();
  const files=[];let msg='';
  try{const RT=await playRoot(),h=RT.h;
   if(!h)msg=RT.miss||'mnmn ‘원본 폴더’ 탭에서 smsm-s4(The Sims 4 폴더)를 정하면 여기에 세이브 목록이 나와요.';
@@ -308,7 +337,7 @@ async function svOpen(w){SV.mode=w==='e'?'e':w?'w':'r';const T=w==='e'?'일괄 �
  ${msg?`<p class=mut>${E(msg)}</p>`:''}${w?'':`<label class=svf>파일 직접 고르기 (The Sims 4 › saves › Slot_….save)<input type=file accept=".save" id=svfile></label>`}
  <p id=er class=err></p><div class=bar><button type=button data-a=x>닫기</button></div></div>`;
  if($('#svfile'))$('#svfile').onchange=e=>{const f=e.target.files[0];if(f)svLoad(f)}}
-async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
+async function svLoad(f){$('#er').textContent='세이브를 읽는 중… (몇 초 걸려요)';await tuLoad();try{SV.r=await S4SAVE.parse(f)}catch(e){$('#er').textContent=e.message;return}
  SV.file=f;if(SV.mode=='e'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.ed=new Map();SV.esel=new Set();await edSync();return edList()}if(SV.mode=='w'){SV.play=S.play||(D.play[0]&&D.play[0].id)||'';return wbList()}
  SV.play=S.play||(D.play[0]&&D.play[0].id)||'';SV.sel=new Set(SV.r.households.filter(h=>!h.npc).flatMap(h=>h.sims.map(s=>s.id)));svList()}
 /* 같은 심 찾기: 심 번호(s4_id)가 기준. 이름으로 찾는 건 그 이름이 세이브에도 플레이에도 하나뿐일 때만(같은 이름 심이 여럿이면 새로 만듦) */
@@ -316,10 +345,10 @@ function svMatch(s,pid){const ss=D.sim.filter(q=>q.play==pid),x=ss.find(q=>q.s4_
  if(SV.r.sims.filter(z=>z.first==s.first&&z.last==s.last).length!=1)return null;
  const c=ss.filter(q=>(q.first_name||'')==s.first&&(q.family_name||'')==s.last);return c.length==1&&!c[0].s4_id?c[0]:null}
 function svList(){const r=SV.r,d=$('#dg'),pid=SV.play,ag=s=>s.stage==null?'':`${AGK[s.stage]} ${Math.floor(s.prog)+1}일째`;
- const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'}${s.repro?' · '+RL[s.repro]:''} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
+ const row=s=>{const x=pid&&svMatch(s,pid);return `<label class=svr><input type=checkbox data-sv=${s.id} ${SV.sel.has(s.id)?'checked':''}><span class=svi><img data-s4="${E(s.first+'|'+s.last)}" alt="" hidden></span><span class=svn><b>${E([s.last,s.first].filter(Boolean).join(' ')||'(이름 없음)')}</b><span class=mut>${s.male?'남':'여'}${s.repro?' · '+RL[s.repro]:''} · ${ag(s)}</span></span><em class="${x?'ov':''}">${x?'덮어씀':'새로'}</em></label>`};
  const hh=h=>`<div class=svh><label><input type=checkbox data-svh=${h.id} ${h.sims.every(s=>SV.sel.has(s.id))?'checked':''}><b>${E(h.name||'(이름 없음)')}</b> <span class=mut>${h.sims.length}명</span></label>${h.sims.map(row).join('')}</div>`;
  const my=r.households.filter(h=>!h.npc),npc=r.households.filter(h=>h.npc);
- d.innerHTML=`<div class=svd><h3>세이브 불러오기</h3><p class=mut>${E(r.name)} · 게임 ${r.today}일째</p>
+ d.innerHTML=`<div class=svd><h3>가져오기</h3><p class=mut>${E(r.name)} · 게임 ${r.today}일째</p>
  <div class=svt><label>넣을 플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
  <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
  <div class=svb>${my.map(hh).join('')||'<p class=mut>플레이한 가구가 없어요.</p>'}${npc.length?`<details><summary>다른 가구 (NPC) ${npc.length}</summary>${npc.map(hh).join('')}</details>`:''}</div>
@@ -340,7 +369,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=+$('#svday').value||r.today,lt=
  const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
   const L=k=>s[k]&&map.get(s[k]),v=x||{};
   return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.repro?((s.repro=='preg'||s.repro=='both')?'womb':'testis'):(v.sex||(s.male?'testis':'womb')),repro:s.repro??v.repro??null,s4_id:s.id,gender:s.male?'m':'f',household:(()=>{const h=r.households.find(z=>z.id==s.hh);return h&&h.id!='0'?h.name:(v.household??null)})(),
-   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
+   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.tab){x.tn=n.tr;x.an=n.asp;if(!n.miss)x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
  /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
  const ids=new Set(rows.map(o=>o.id));
  for(const o of rows)if(o.partner&&!ids.has(o.partner)){const q=byId('sim',o.partner);if(q&&q.partner!=o.id){await put('sim',{...q,partner:o.id});}}
@@ -365,13 +394,13 @@ async function wbBackups(){try{const dir=await SV.dir.getDirectoryHandle('smsm_�
 async function wbList(){const r=SV.r,d=$('#dg'),pid=SV.play,L=wbDiff();SV.wl=L;if(!SV.wsel)SV.wsel=new Set();
  SV.wsel=new Set(L.filter(o=>o.nm||o.age||o.repro!==undefined).map(o=>o.id).filter(id=>!SV.wun||!SV.wun.has(id)));
  const bk=await wbBackups();
- const row=o=>{const can=o.nm||o.age||o.repro!==undefined,nm=x=>[x.first_name,x.family_name].filter(Boolean).join(' ');
+ const row=o=>{const can=o.nm||o.age||o.repro!==undefined,nm=x=>[x.family_name,x.first_name].filter(Boolean).join(' ');
   return `<label class="svr wb"><input type=checkbox data-wb=${o.id} ${can?'':'disabled'} ${SV.wsel.has(o.id)?'checked':''}><span class=svi><img data-s4="${E(o.s.first+'|'+o.s.last)}" alt="" hidden></span><span class=svn><b>${E(nm(o.q)||'(이름 없음)')}</b>
-  ${o.nm?`<span>이름: ${E([o.s.first,o.s.last].filter(Boolean).join(' ')||'(없음)')} → <b>${E(nm(o.q))}</b></span>`:''}
+  ${o.nm?`<span>이름: ${E([o.s.last,o.s.first].filter(Boolean).join(' ')||'(없음)')} → <b>${E(nm(o.q))}</b></span>`:''}
   ${o.age?`<span>나이: ${AGK[o.age.st]} ${o.age.from}일째 → <b>${o.age.to}일째</b></span>`:''}
   ${o.repro!==undefined?`<span>임신: ${o.s.repro?RL[o.s.repro]:'설정 없음'} → <b>${RL[o.repro]}</b></span>`:''}
   ${o.warn?`<span class=wbw>${E(o.warn)}</span>`:''}</span></label>`};
- d.innerHTML=`<div class=svd><h3>게임에 쓰기</h3><p class=mut>${E(SV.fname)} · ${E(r.name)} · 게임 ${r.today}일째</p>
+ d.innerHTML=`<div class=svd><h3>내보내기</h3><p class=mut>${E(SV.fname)} · ${E(r.name)} · 게임 ${r.today}일째</p>
  <div class=svt><label>플레이<select id=svp>${D.play.map(p=>`<option value=${p.id} ${p.id==pid?'selected':''}>${E(p.goal||'(목표 없음)')}</option>`).join('')}</select></label>
  <label>오늘은 플레이 몇 일째<input type=number id=svday min=1 value=${SV.day||r.today}></label></div>
  <div class=svb>${L.length?`<div class=svh>${L.map(row).join('')}</div>`:'<p class=mut style="padding:10px 0">게임과 다른 곳이 없어요. (앱에 세이브에서 불러온 심만 비교해요)</p>'}</div>
@@ -394,7 +423,7 @@ async function wbGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile()
  er.textContent='새 세이브를 만드는 중…';const out=await S4SAVE.write(cur,ch);
  er.textContent='백업하는 중…';const bn=await wbBackup(cur);
  er.textContent='세이브에 쓰는 중…';const w=await fh.createWritable();await w.write(out);await w.close();
- $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 이름·나이를 확인해 주세요. 이상하면 다시 「게임에 쓰기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
+ $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 이름·나이를 확인해 주세요. 이상하면 다시 「내보내기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`}
 async function wbRestore(n){if(!confirm(`${SV.fname}을(를) 백업 ${n}(으)로 되돌릴까요?\n지금 세이브도 따로 백업해 둬요. 게임은 꺼 두세요.`))return;
  const dir=await SV.dir.getDirectoryHandle('smsm_원본'),src=await(await dir.getFileHandle(n)).getFile(),fh=await wbSlot(),cur=await fh.getFile();
  await wbBackup(cur);const w=await fh.createWritable();await w.write(src);await w.close();
@@ -417,10 +446,10 @@ function edList(){const r=SV.r,d=$('#dg');d.classList.add('edw');const my=r.hous
   if(k=='repro')return`<td class="${c}"><select data-ek=repro data-es=${s.id} ${dis}>${s.repro==null&&!edCh(s,k)?'<option value="">—</option>':''}${['preg','impreg','none'].map(x=>`<option value=${x} ${v==x?'selected':''}>${RL[x]}</option>`).join('')}</select></td>`;
   if(EDS[k])return`<td class="${c}"><select data-ek=${k} data-es=${s.id} ${dis}>${v==null?'<option value="">?</option>':''}<option value=1 ${v===true?'selected':''}>남</option><option value=0 ${v===false?'selected':''}>여</option></select></td>`;
   return`<td class="${c}"><input type=checkbox data-ek=${k} data-es=${s.id} ${v?'checked':''} ${dis||(v==null?'':'')}>${v==null&&!edCh(s,k)?'<span class=mut>?</span>':''}</td>`};
- const row=s=>`<tr class="${s.tl?'':'off'}${SV.esel.has(s.id)?' on':''}"><td><input type=checkbox data-esel=${s.id} ${s.tl?'':'disabled'} ${SV.esel.has(s.id)?'checked':''}></td><th>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}<span class=mut>${s.male?'남':'여'}${s.stage!=null?' · '+AGK[s.stage]:''}</span></th>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`;
+ const row=s=>`<tr class="${s.tl?'':'off'}${SV.esel.has(s.id)?' on':''}"><td><input type=checkbox data-esel=${s.id} ${s.tl?'':'disabled'} ${SV.esel.has(s.id)?'checked':''}></td><th>${E([s.last,s.first].filter(Boolean).join(' ')||'(이름 없음)')}<span class=mut>${s.male?'남':'여'}${s.stage!=null?' · '+AGK[s.stage]:''}</span></th>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`;
  const grp=h=>`<tbody><tr class=edh><td><input type=checkbox data-eh=${h.id} ${h.sims.filter(s=>s.tl).length&&h.sims.filter(s=>s.tl).every(s=>SV.esel.has(s.id))?'checked':''}></td><th colspan=${EDC.length+2}>${E(h.name||'(이름 없음)')} <span class=mut>${h.sims.length}명</span></th></tr>${h.sims.map(row).join('')}</tbody>`;
  const n=SV.ed.size,ns=SV.esel.size;
- d.innerHTML=`<div class=svd><h3>일괄 편집</h3><p class=mut>${E(SV.fname||'')} · ${E(r.name)} · 체크 = 켬, <b>?</b> = 세이브에 값 없음 · 회색 줄은 게임에서 한 번도 불러온 적 없는 심이라 고칠 수 없어요</p>
+ d.innerHTML=`<div class=svd><h3>일괄편집</h3><p class=mut>${E(SV.fname||'')} · ${E(r.name)} · 체크 = 켬, <b>?</b> = 세이브에 값 없음 · 회색 줄은 게임에서 한 번도 불러온 적 없는 심이라 고칠 수 없어요</p>
  <div class=edbulk><b>고른 ${ns}명에게</b><label><span>임신</span><select id=eb_repro><option value="">그대로</option>${['preg','impreg','none'].map(x=>`<option value=${x}>${RL[x]}</option>`).join('')}</select></label>
   ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=eb_${k}><option value="">그대로</option><option value=1>${EDS[k]?'남':'켬'}</option><option value=0>${EDS[k]?'여':'끔'}</option></select></label>`).join('')}
   <button type=button data-a=edapply ${ns?'':'disabled'}>고른 심에 적용</button></div>
@@ -445,7 +474,7 @@ async function edGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile()
  er.textContent='백업하는 중…';const bn=await wbBackup(cur);
  er.textContent='세이브에 쓰는 중…';const w=await fh.createWritable();await w.write(out);await w.close();
  er.textContent='smsm에 기록하는 중…';const rec=await edSync(SV.ed);
- $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}${rec?` · smsm 심 ${rec}명 기록`:''}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 확인해 주세요. 이상하면 「게임에 쓰기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;$('#dg').classList.remove('edw');render()}
+ $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}${rec?` · smsm 심 ${rec}명 기록`:''}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 확인해 주세요. 이상하면 「내보내기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;$('#dg').classList.remove('edw');render()}
 /* ---- 스크린샷: The Sims 4/Screenshots 폴더를 이 PC에서 바로 읽음(서버에 안 올림). 태그(가구·등장 심·메모)만 smsm_album에(플레이마다, file 이름으로) ----
    삭제 = The Sims 4/smsm_휴지통/ 으로 옮김(복원·비우기 가능) */
 const SS={root:null,dir:null,files:[],trash:[],url:new Map(),sel:new Set(),multi:false,view:'all',hh:'',sim:'',cur:null,need:null,err:'',loaded:false,busy:false};
@@ -461,10 +490,13 @@ async function ssOpen(h){SS.root=h;SS.dir=await h.getDirectoryHandle('Screenshot
 const ssT=()=>{try{return JSON.parse(localStorage.getItem('smsm:ssT')||'{}')}catch(e){return{}}};/* 휴지통 오갈 때 바뀌는 파일 날짜 대신 원래 찍은 시각을 기억 */
 async function ssRead(dir){const o=[],T=ssT();for await(const[n,f]of dir.entries())if(f.kind=='file'&&/\.(png|jpe?g)$/i.test(n)){const fi=await f.getFile();o.push({n,h:f,t:T[n]||fi.lastModified,z:fi.size})}return o.sort((a,b)=>b.t-a.t)}
 async function ssTrashDir(c){return SS.root.getDirectoryHandle('smsm_휴지통',{create:!!c})}
+/* 다시 읽어서 바뀐 게 있을 때만 다시 그림 */
+async function ssRefresh(){if(!SS.dir||SS.busy)return;SS.busy=true;try{const sig=()=>SS.files.map(f=>f.n+f.t).join()+'|'+SS.trash.length,a=sig();await ssScan();if(sig()!==a&&S.tab=='alb'){const k=document.activeElement;if(!k||!/^(INPUT|TEXTAREA)$/.test(k.tagName))render();else{const pl=$('.ssl');if(pl&&$('.split.ss')){const st=pl.scrollTop;pl.innerHTML=ssListH();pl.scrollTop=st;ssObserve()}}}}catch(e){}finally{SS.busy=false}}
+addEventListener('focus',()=>{if(S.tab=='alb')ssRefresh()});
 async function ssScan(){SS.files=await ssRead(SS.dir);try{SS.trash=await ssRead(await ssTrashDir())}catch(e){SS.trash=[]}}
 const ssSrc=f=>{const u=SS.url.get(f.n+'|'+f.t);return u?` src="${u}" data-o=1`:''};   /* 만든 썸네일은 바로 */
 const ssRow=n=>D.album.find(a=>a.play==S.play&&a.file==n);
-const ssDate=t=>{const d=new Date(t),p=x=>String(x).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const ssDate=t=>{const d=new Date(t),p=x=>String(x).padStart(2,'0');return `${d.getFullYear()}_${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};   /* 2026_1209_0349 */
 async function ssThumb(f){const k=f.n+'|'+f.t;if(SS.url.has(k))return SS.url.get(k);let b=await ssIdb('get',k);
  if(!b){const fi=await f.h.getFile(),bm=await createImageBitmap(fi,{resizeWidth:360,resizeQuality:'medium'}),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
   b=await new Promise(r=>c.toBlob(r,'image/webp',.8));ssIdb('put',k,b)}
@@ -475,23 +507,35 @@ function ssHouseholds(){const h=new Set();sims().forEach(s=>s.household&&h.add(s
 function ssShown(){const tr=SS.view=='trash',L=tr?SS.trash:SS.files;return L.filter(f=>{const r=ssRow(f.n);if(SS.view=='none'&&r&&(r.household||(r.sims||[]).length||r.memo))return false;
  if(SS.hh&&(!r||r.household!=SS.hh))return false;if(SS.sim&&(!r||!(r.sims||[]).includes(SS.sim)))return false;return true})}
 function ssCap(f){const r=ssRow(f.n),ss=r?(r.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm):[];return [r&&r.household,ss.join(', ')].filter(Boolean).join(' · ')}
-function sstH(){const tr=SS.view=='trash';return `${SS.sel.size?`<div class=sst><b>${SS.sel.size}개 고름</b><button data-a=ssall>보이는 것 모두</button><button data-a=ssnone>선택 해제</button><span style="flex:1"></span>${tr?`<button data-a=ssrestore>복원</button><button class=danger data-a=sskill>완전 삭제</button>`:`<button class=danger data-a=sstrash>휴지통으로</button>`}</div>`:tr&&SS.trash.length?`<div class=sst><span class=mut>휴지통의 스크린샷은 게임 폴더에서 빠져 있어요</span><span style="flex:1"></span><button class=danger data-a=ssempty>휴지통 비우기</button></div>`:''}`}
+function sstH(){const tr=SS.view=='trash';return `${SS.sel.size?`<div class=sst><div class=sstl><b>${SS.sel.size}개 고름</b><span style="flex:1"></span><button data-a=ssall>보이는 것 모두</button><button data-a=ssnone>선택 해제</button></div>
+ ${tr?'':`<div class=sstl><span class=mut>가구</span><input id=bhh list=dlhh placeholder="가구 이름 — 엔터로 바꾸기" autocomplete=off></div><div class=sstl><span class=mut>심</span><input id=bsm list=dlsm placeholder="심 이름 — 엔터로 더하기" autocomplete=off></div>
+ <datalist id=dlhh>${ssHouseholds().map(h=>`<option value="${E(h)}">`).join('')}</datalist><datalist id=dlsm>${sims().map(q=>`<option value="${E(nm(q))}">`).join('')}</datalist>`}
+ <div class=sstl><span style="flex:1"></span>${tr?`<button data-a=ssrestore>복원</button><button class=danger data-a=sskill>완전 삭제</button>`:`<button class=danger data-a=sstrash>버리기</button>`}</div></div>`:tr&&SS.trash.length?`<div class=sst><span class=mut>휴지통의 스크린샷은 게임 폴더에서 빠져 있어요</span><span style="flex:1"></span><button class=danger data-a=ssempty>휴지통 비우기</button></div>`:''}`}
 function ssListH(){if(SS.err)return`<p class="mut ssm">${E(SS.err)}</p>`;if(SS.need)return`<p class=ssm><button class=pri data-a=ssperm>심즈4 폴더 허용</button><br><span class=mut>스크린샷을 보고 휴지통으로 옮기려면 폴더 읽기·쓰기를 허용해야 해요</span></p>`;
  if(!SS.dir)return'<p class="mut ssm">스크린샷 폴더를 읽는 중…</p>';
  const tr=SS.view=='trash',L=ssShown(),hs=ssHouseholds();
- const bar=`<div class=ssb><select id=ssv><option value=all ${SS.view=='all'?'selected':''}>전체 ${SS.files.length}</option><option value=none ${SS.view=='none'?'selected':''}>정리 안 한 것</option><option value=trash ${tr?'selected':''}>휴지통 ${SS.trash.length}</option></select>
+ const bar=`<div class=ssb><div class=ssf><select id=ssv><option value=all ${SS.view=='all'?'selected':''}>전체 ${SS.files.length}</option><option value=none ${SS.view=='none'?'selected':''}>정리 안 한 것</option><option value=trash ${tr?'selected':''}>휴지통 ${SS.trash.length}</option></select>
  <select id=ssh><option value="">모든 가구</option>${hs.map(h=>`<option ${SS.hh==h?'selected':''}>${E(h)}</option>`).join('')}</select>
  <select id=sss><option value="">모든 심</option>${sims().map(q=>`<option value=${q.id} ${SS.sim==q.id?'selected':''}>${E(nm(q))}</option>`).join('')}</select>
- <button data-a=ssmulti class="${SS.multi?'on':''}" title="여러 개 고르기 (Ctrl·Shift 클릭도 돼요)">여러 개</button><button data-a=ssrescan title="폴더 다시 읽기">↻</button></div>
+</div><button data-a=ssmulti class="${SS.multi?'on':''}" title="여러 개 고르기 (Ctrl·Shift 클릭도 돼요)">다중선택</button></div>
  <div id=sstw>${sstH()}</div>`;
- return bar+`<div class=ssg>${L.map(f=>`<div class="ssc${SS.cur==f.n?' on':''}${SS.sel.has(f.n)?' sel':''}" data-a=ssc data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${tr?' data-tr=1':''}${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t).slice(2)}</span><span class=mut>${E(ssCap(f))}</span></div></div>`).join('')||'<p class="mut ssm">스크린샷이 없어요</p>'}</div>`}
+ return bar+`<div class=ssg>${L.map(f=>`<div class="ssc${SS.cur==f.n?' on':''}${SS.sel.has(f.n)?' sel':''}" data-a=ssc data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${tr?' data-tr=1':''}${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span><span class=mut>${E(ssCap(f))}</span></div></div>`).join('')||'<p class="mut ssm">스크린샷이 없어요</p>'}</div>`}
 function ssDetH(){const tr=SS.view=='trash',L=tr?SS.trash:SS.files,f=SS.cur&&L.find(x=>x.n==SS.cur);if(!f)return`<p class="mut emp">${SS.dir?'왼쪽에서 스크린샷을 고르세요':''}</p>`;
  const r=ssRow(f.n)||{},hs=ssHouseholds(),sm=(r.sims||[]).map(i=>byId('sim',i)).filter(Boolean);
  return`${WIDE()?'':'<div class=bar><button data-a=ssback>← BACK</button></div>'}<div class=ssv><img id=ssimg alt="" data-a=ssbig title="눌러서 크게 보기"${SS.full&&SS.full.n==f.n?` src="${SS.full.u}"`:''}></div>
- <div class=ssmeta><span class=mut>${E(f.n)} · ${ssDate(f.t)}</span><span style="flex:1"></span>${tr?`<button data-a=ssrestore1>복원</button><button class=danger data-a=sskill1>완전 삭제</button>`:`<button class=danger data-a=sstrash1>휴지통으로</button>`}</div>
+ <div class=ssmeta><span class=mut>${ssDate(f.t)}</span><span style="flex:1"></span>${tr?`<button data-a=ssrestore1>복원</button><button class=danger data-a=sskill1>완전 삭제</button>`:`<button class=danger data-a=sstrash1>버리기</button>`}</div>
  <label>가구</label><div class=tb data-k=hh><div class=chips>${r.household?`<span class=chip data-tx="${E(r.household)}">${E(r.household)} ×</span>`:''}</div><input class=tbi placeholder="${r.household?'바꾸려면 입력':'가구 이름 — 엔터로 새로'}" autocomplete=off><div class=cbl hidden></div></div>
  <label>등장 심 <span class=mut style="font-weight:400">— 눌러서 넣기·빼기</span></label><div class=rs><div class=chips>${sm.map(q=>`<span class=chip data-rs=${q.id} title="빼기">${E(nm(q))} ×</span>`).join('')}</div><input class=rsf placeholder="이름으로 찾기 — 엔터로 넣기(없으면 새 심)" autocomplete=off><div class=rsl data-keep=rsl>${sims().map(q=>`<div class="rc${(r.sims||[]).includes(q.id)?' on':''}" data-a=ssim data-id=${q.id} data-n="${E((nm(q)+' '+(q.family_name||'')+(q.first_name||'')+' '+(q.household||'')).toLowerCase())}"><div class=im>${TH(q)}</div><b>${E(nm(q))}</b><span>${E(q.household||'')}</span></div>`).join('')}</div></div>
  <label>메모</label><textarea id=ssmemo rows=3 placeholder="무슨 상황인지">${E(r.memo||'')}</textarea>`}
+async function ssSaveMany(names,fn){const rows=names.map(n=>{const r=ssRow(n);const b={id:r?r.id:nid(),play:S.play,file:n,photo:r?r.photo??null:null,sims:r?r.sims||[]:[],household:r?r.household??null:null,memo:r?r.memo??null:null};return{...b,...fn(b)}});if(rows.length)await put('album',rows)}
+async function ssBulk(k,v){v=v.trim();if(!v)return;const L=[...SS.sel];
+ if(k=='hh')await ssSaveMany(L,()=>({household:v}));
+ else{let q=sims().find(x=>nm(x)==v||(x.family_name||'')+(x.first_name||'')==v.replace(/\s/g,''));
+  if(!q){if(!confirm(`‘${v}’ 심이 없어요. 새 심으로 만들까요?`))return;q={id:nid(),play:S.play,...splitNm(v),sex:'womb',father:null,mother:null,partner:null,birth_day:null};await put('sim',q)}
+  await ssSaveMany(L,b=>({sims:b.sims.includes(q.id)?b.sims:[...b.sims,q.id]}))}
+ document.querySelectorAll('.ssc').forEach(c=>{const f=SS.files.find(x=>x.n==c.dataset.id),m=c.querySelector('.sscap .mut');if(f&&SS.sel.has(f.n)){if(m)m.textContent=ssCap(f);else c.querySelector('.sscap').insertAdjacentHTML('beforeend',`<span class=mut>${E(ssCap(f))}</span>`)}});
+ const w=$('#sstw');if(w){w.innerHTML=sstH();const i=$(k=='hh'?'#bhh':'#bsm');if(i)i.focus()}if(SS.cur&&SS.sel.has(SS.cur))pdSet(ssDetH())}
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!='Enter'||!(t.id=='bhh'||t.id=='bsm'))return;e.preventDefault();ssBulk(t.id=='bhh'?'hh':'sm',t.value).catch(x=>alert(x.message))});
 async function ssSave(n,patch){const r=ssRow(n);const row={id:r?r.id:nid(),play:S.play,file:n,photo:r?r.photo??null:null,sims:r?r.sims||[]:[],household:r?r.household??null:null,memo:r?r.memo??null:null,...patch};await put('album',row)}
 let ssMT=0;document.addEventListener('input',e=>{if(e.target.id=='ssmemo'){const n=SS.cur,v=e.target.value;clearTimeout(ssMT);ssMT=setTimeout(()=>ssSave(n,{memo:v||null}).catch(x=>alert(x.message)),600)}
  if(e.target.classList.contains('tbi'))tbList(e.target.closest('.tb'))});
@@ -502,7 +546,7 @@ function tbList(tb){const l=tb.querySelector('.cbl'),o=tbOpts(tb).slice(0,30),q=
  l.innerHTML=o.map(([v,t],i)=>`<div class="cbo${i==0?' hi':''}" data-v="${E(v)}">${E(t)}</div>`).join('')+(q&&!o.some(([,t])=>t==q)?`<div class="cbo nwo${o.length?'':' hi'}" data-new=1>＋ ‘${E(q)}’ ${tb.dataset.k=='hh'?'새 가구':'새 심으로 만들기'}</div>`:'');l.hidden=!l.innerHTML}
 async function tbPick(tb,el){const k=tb.dataset.k,n=SS.cur,r=ssRow(n)||{},q=tb.querySelector('.tbi').value.trim();let v=el&&el.dataset.v;
  if(k=='hh'){if(el&&el.dataset.new)v=q;if(!v)return;await ssSave(n,{household:v})}
- else{if(el&&el.dataset.new){if(!q)return;const sp=q.split(/\s+/),ns={id:nid(),play:S.play,first_name:sp[0]||null,family_name:sp.slice(1).join(' ')||null,sex:'womb',father:null,mother:null,partner:null,birth_day:null};await put('sim',ns);v=ns.id}
+ else{if(el&&el.dataset.new){if(!q)return;const ns={id:nid(),play:S.play,...splitNm(q),sex:'womb',father:null,mother:null,partner:null,birth_day:null};await put('sim',ns);v=ns.id}
   if(!v)return;await ssSave(n,{sims:[...(r.sims||[]),v]})}
  ssDetRefresh();const i=document.querySelector(`.tb[data-k=${k}] .tbi`);if(i)i.focus()}
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('tbi'))return;const tb=t.closest('.tb'),os=[...tb.querySelectorAll('.cbo')];
@@ -554,7 +598,7 @@ document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.
 document.addEventListener('keydown',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('rsf')||e.key!='Enter')return;e.preventDefault();const q=t.value.trim();if(!q)return;
  const vis=[...document.querySelectorAll('.rsl .rc:not([hidden])')];RSQ='';
  try{if(vis.length){const r=ssRow(SS.cur)||{};const c=vis.find(v=>!(r.sims||[]).includes(v.dataset.id))||vis[0];await ssSim(c.dataset.id)}
- else{const sp=q.split(/\s+/),ns={id:nid(),play:S.play,first_name:sp[0]||null,family_name:sp.slice(1).join(' ')||null,sex:'womb',father:null,mother:null,partner:null,birth_day:null};await put('sim',ns);await ssSim(ns.id)}
+ else{const ns={id:nid(),play:S.play,...splitNm(q),sex:'womb',father:null,mother:null,partner:null,birth_day:null};await put('sim',ns);await ssSim(ns.id)}
  const f=$('.rsf');if(f){f.value='';f.focus()}}catch(x){alert(x.message)}});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-rs]');if(c){const r=ssRow(SS.cur)||{};ssSave(SS.cur,{sims:(r.sims||[]).filter(i=>i!=c.dataset.rs)}).then(ssDetRefresh).catch(x=>alert(x.message))}});
 /* ---- 깜빡임 줄이기: 고를 때 화면 전체 대신 오른쪽 칸만 다시 그림 ---- */
@@ -698,7 +742,7 @@ l.innerHTML=r.slice(0,60).map(([a,b])=>`<div class=cbo data-v="${a}">${E(b)}</di
 function cbPick(cb,v){const k=cb.dataset.k,o=(CBO[k]||[]).find(x=>x[0]==v);if(!o)return;
 if(cb.dataset.m){if(v&&!cb.querySelector(`.chip[data-v="${v}"]`))cb.querySelector('.chips').insertAdjacentHTML('beforeend',chip(v,o[1]));cb.querySelector('.cbi').value='';cbList(cb)}
 else{cb.querySelector('[type=hidden]').value=v;cb.querySelector('.cbi').value=v?o[1]:'';cb.querySelector('.cbl').hidden=true;const n=cb.nextElementSibling;
-if(n&&n.classList.contains('nw')){n.hidden=v!='__new';if(k=='father'&&v=='__new'&&!n.children[1].value)n.children[1].value=$('#fm [name=family_name]').value}}}
+if(n&&n.classList.contains('nw')){n.hidden=v!='__new';if(k=='father'&&v=='__new'&&!n.children[0].value)n.children[0].value=$('#fm [name=family_name]').value}}}
 function cbClose(){document.querySelectorAll('.cb').forEach(cb=>{cb.querySelector('.cbl').hidden=true;const i=cb.querySelector('.cbi');if(cb.dataset.m)i.value='';else{const h=cb.querySelector('[type=hidden]').value,o=(CBO[cb.dataset.k]||[]).find(x=>x[0]==h);i.value=h&&o?o[1]:''}})}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('cbi')){const cb=t.closest('.cb');cb._a=1;t.select();cbList(cb)}else if(!t.closest('.cb')&&document.querySelector('.cbl:not([hidden])'))cbClose()});
 document.addEventListener('input',e=>{if(e.target.classList.contains('cbi')){const cb=e.target.closest('.cb');cb._a=0;cbList(cb)}});
@@ -708,13 +752,13 @@ document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)c.r
 const msH=(k,L,sel)=>L.map(([a,b])=>`<label class=chk><input type=checkbox name=${k} value=${a} ${sel.includes(a)?'checked':''}>${E(b)}</label>`).join('');
 function fld(f,v){const k=f.k,l=`<label>${f.l}</label>`,V=E(v??'');
 switch(f.t){case'c':return`<label class=chk><input type=checkbox name=${k} ${v?'checked':''}>${f.l}</label>`;
-case's':return l+`<select name=${k}>${f.o.map(([a,b])=>`<option value="${a}" ${a==(v??'')?'selected':''}>${E(b)}</option>`).join('')}</select>${f.nw?`<div class=nw hidden><input name=${k}_f placeholder="새 인물 이름"><input name=${k}_l placeholder="성"></div>`:''}`;
-case'm':return l+`<div class=ms id=ms_${k}>${msH(k,f.o||sims().map(s=>[s.id,nm(s)]),v||[])}</div>${f.nw?`<div class=nw><input name=${k}_f placeholder="＋ 새 인물 이름"><input name=${k}_l placeholder="성"></div>`:''}`;
+case's':return l+`<select name=${k}>${f.o.map(([a,b])=>`<option value="${a}" ${a==(v??'')?'selected':''}>${E(b)}</option>`).join('')}</select>${f.nw?`<div class=nw hidden><input name=${k}_l placeholder="성"><input name=${k}_f placeholder="새 인물 이름"></div>`:''}`;
+case'm':return l+`<div class=ms id=ms_${k}>${msH(k,f.o||sims().map(s=>[s.id,nm(s)]),v||[])}</div>${f.nw?`<div class=nw><input name=${k}_l placeholder="＋ 성"><input name=${k}_f placeholder="새 인물 이름"></div>`:''}`;
 case'p':return l+`<input type=file name=${k} accept="image/*"><div class="im pv${f.w?' w':''}">${IM(v)}</div>`;
 case'a':return l+`<textarea name=${k} rows=3>${V}</textarea>`;
 case'h':return f.h;
 case'sp':case'spm':{const m=f.t=='spm',L=Object.fromEntries(f.o);CBO[k]=f.o;
-return l+`<div class=cb data-k=${k}${m?' data-m=1':''}>${m?`<div class=chips>${(v||[]).filter(i=>L[i]).map(i=>chip(i,L[i])).join('')}</div>`:`<input type=hidden name=${k} value="${E(v??'')}">`}<input class=cbi placeholder="${m?'이름을 입력해 추가':'이름 검색'}" value="${m||!v?'':E(L[v]||'')}" autocomplete=off><div class=cbl hidden></div></div>`+(f.nw?`<div class=nw${m?'':' hidden'}><input name=${k}_f placeholder="＋ 새 인물 이름"><input name=${k}_l placeholder="성"></div>`:'')}
+return l+`<div class=cb data-k=${k}${m?' data-m=1':''}>${m?`<div class=chips>${(v||[]).filter(i=>L[i]).map(i=>chip(i,L[i])).join('')}</div>`:`<input type=hidden name=${k} value="${E(v??'')}">`}<input class=cbi placeholder="${m?'이름을 입력해 추가':'이름 검색'}" value="${m||!v?'':E(L[v]||'')}" autocomplete=off><div class=cbl hidden></div></div>`+(f.nw?`<div class=nw${m?'':' hidden'}><input name=${k}_l placeholder="＋ 성"><input name=${k}_f placeholder="새 인물 이름"></div>`:'')}
 default:return l+`<input name=${k} type=${{n:'number',d:'date'}[f.t]||'text'} value="${V}">`}}
 function collect(f,fs){const o={};for(const x of fs){if(x.t=='p'||x.t=='h')continue;const e=f.elements[x.k];o[x.k]=x.t=='c'?e.checked:x.t=='m'?[...f.querySelectorAll(`[name=${x.k}]:checked`)].map(i=>i.value):x.t=='spm'?[...f.querySelectorAll(`.cb[data-k=${x.k}] .chip`)].map(c=>c.dataset.v):x.t=='n'?(e.value===''?null:+e.value):(e.value===''?null:e.value)}return o}
 /* host를 주면 팝업 대신 그 자리(정보란)에 폼을 그려요. 버튼은 영역 제목줄에 있어요 */
@@ -722,7 +766,7 @@ function modal(title,fs,v,save,del,host){const d=$('#dg');RM=del;const body=fs.m
 if(host)host.innerHTML=`<form id=fm>${body}</form>`;
 else{d.innerHTML=`<form id=fm><h3>${title}</h3>${body}<div class=bar><button type=button data-a=x>취소</button>${del?'<button type=button class=danger data-a=rm>삭제</button>':''}<button class=pri>저장</button></div></form>`;d.showModal()}
 $('#fm').onsubmit=async e=>{e.preventDefault();$('#er').textContent='저장 중…';try{await save(collect($('#fm'),fs),$('#fm'));if(host)S.ed=null;else d.close();render()}catch(x){$('#er').textContent=x.message}}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#fm'))return;if(t.tagName=='SELECT'){const n=t.nextElementSibling;if(n&&n.classList.contains('nw')){n.hidden=t.value!='__new';if(t.name=='father'&&!n.children[1].value)n.children[1].value=$('#fm [name=family_name]').value}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#fm'))return;if(t.tagName=='SELECT'){const n=t.nextElementSibling;if(n&&n.classList.contains('nw')){n.hidden=t.value!='__new';if(t.name=='father'&&!n.children[0].value)n.children[0].value=$('#fm [name=family_name]').value}}
 if(t.name=='repro'&&SF)SF(t.value=='preg'||t.value=='both'?'womb':'testis');
 if(t.name=='bmode')document.querySelectorAll('#fm [data-g]').forEach(g=>g.hidden=!g.dataset.g.split(' ').includes(t.value));
 if(e.target.type=='file'){const f=e.target.files[0];e.target.nextElementSibling.innerHTML=f?`<img src="${URL.createObjectURL(f)}">`:''}});
@@ -755,7 +799,7 @@ const bh=`<label>생일 (플레이 일수 기준)</label><select name=bmode>${s?
 <div data-g="ref"${hid('ref')}><label>기준 심의 연령대 · 일차 (그 연령대의 몇 번째 날)</label><div class=nw>${sl('bb',6)}<input type=number name=bc min=1 value=1></div></div>
 <div data-g="first ref"${hid('first ref')}><label>이 심의 연령대 · 일차</label><div class=nw>${sl('be',0)}<input type=number name=bf min=1 value=1></div></div>
 <div data-g="gap"${hid('gap')}><label>기준 심의 생일로부터 며칠 뒤에 태어났나 (먼저 태어났으면 −)</label><input type=number name=bn value=2></div>`;
-modal(s?'심 수정':'새 심',[{k:'first_name',l:'이름',t:'t'},{k:'family_name',l:'성',t:'t'},{k:'gender',l:'성별',t:'s',o:[['','—'],['m','남'],['f','여']]},{k:'repro',l:'임신',t:'s',o:[['','—'],['preg','임신할 수 있음'],['impreg','임신시킬 수 있음'],['none','둘 다 못함']]},{k:'father',l:'아버지 (임신할 수 없는 심)',t:'sp',o:op('testis',v.father),nw:1},{k:'mother',l:'어머니 (임신 가능)',t:'sp',o:op('womb',v.mother),nw:1},{k:'partner',l:'배우자 (임신 설정이 반대인 심, 1명)',t:'sp',o:op(opp(v.sex),v.partner),nw:1},{k:'h',t:'h',h:bh}],v,async(x,f)=>{
+modal(s?'심 수정':'새 심',[{k:'family_name',l:'성',t:'t'},{k:'first_name',l:'이름',t:'t'},{k:'gender',l:'성별',t:'s',o:[['','—'],['m','남'],['f','여']]},{k:'repro',l:'임신',t:'s',o:[['','—'],['preg','임신할 수 있음'],['impreg','임신시킬 수 있음'],['none','둘 다 못함']]},{k:'father',l:'아버지 (임신할 수 없는 심)',t:'sp',o:op('testis',v.father),nw:1},{k:'mother',l:'어머니 (임신 가능)',t:'sp',o:op('womb',v.mother),nw:1},{k:'partner',l:'배우자 (임신 설정이 반대인 심, 1명)',t:'sp',o:op(opp(v.sex),v.partner),nw:1},{k:'h',t:'h',h:bh}],v,async(x,f)=>{
 const e=f.elements,md=e.bmode.value,bd=md=='keep'?s.birth_day:calcBirth(md,byId('sim',e.bref.value),{b:+e.bb.value,c:+e.bc.value,e:+e.be.value,f:+e.bf.value,n:+e.bn.value||0});
 const blank=(a,b,sx)=>({id:nid(),play:S.play,first_name:a||null,family_name:b||null,sex:sx,father:null,mother:null,partner:null,birth_day:null});
 const mk=async(k,sx)=>{if(x[k]!='__new')return;const a=e[k+'_f'].value.trim(),b=e[k+'_l'].value.trim();if(!a&&!b)throw new Error('새 인물의 이름을 입력하세요');const n=blank(a,b,sx);await put('sim',n);x[k]=n.id};
@@ -768,10 +812,50 @@ if(z&&confirm(`${nm(z)}을(를) 관계에 '전애인'으로 기록할까요?`))f
 if(x.partner){const q=byId('sim',x.partner);if(q&&q.partner!=id){const p2=q.partner&&byId('sim',q.partner);if(p2&&p2.partner==q.id)await put('sim',{...p2,partner:null});await put('sim',{...q,partner:id})}}
 S.sim=id;await sync()},s?async()=>{await rm('sim',id);S.sim=null;await sync()}:null,host);
 SF=sx=>{CBO.partner=op(opp(sx),$('#fm [name=partner]').value)}}
-function profForm(x,sim){const id=x?x.id:nid(),v=x||{type:'formal',stage:(D.profile.filter(p=>p.sim==sim.id).pop()||{}).stage||'baby'};
-modal(x?'증명사진 수정':'증명사진 추가',[{k:'profile',l:'사진',t:'p'},{k:'type',l:'종류',t:'s',o:[['formal','포멀 (대표 썸네일 후보)'],['informal','인포멀']]},{k:'stage',l:'수명 단계',t:'s',o:ST.map((k,i)=>[k,KO[i]])}],v,async(o,f)=>{
-const file=f.elements.profile.files[0];let h=x&&x.profile;if(file)h=await up(file);if(!h)throw new Error('사진을 선택하세요');
-await put('profile',{id,sim:sim.id,profile:h,type:o.type,stage:o.stage})},x?()=>rm('profile',id):null)}
+/* ---- 증명사진: 앨범(스크린샷)에서 골라 게임 갤러리 비율(3:4)로 자르기 — 브라우저 파일 창 없이 ---- */
+const PP={};
+async function profForm(x,sim){Object.assign(PP,{x,sim,type:x?x.type:'formal',stage:x?x.stage:(D.profile.filter(p=>p.sim==sim.id).pop()||{}).stage||(sim.s4info&&sim.s4info.stage!=null?ST[sim.s4info.stage]:'young_adult'),f:null,bm:null,c:null,all:false});
+ const d=$('#dg');d.classList.remove('edw');d.classList.add('ppw');d.addEventListener('close',()=>d.classList.remove('ppw'),{once:true});if(x)return ppEdit();d.innerHTML='<div class=svd><h3>증명사진 추가</h3><p class=mut>스크린샷을 읽는 중…</p></div>';if(!d.open)d.showModal();
+ if(!SS.loaded)await ssInit();else await ssScan().catch(()=>{});ppGrid()}
+const ppTop=()=>`<div class=pptp><label>종류<select id=ppty>${[['formal','포멀 (대표 썸네일 후보)'],['informal','인포멀']].map(([a,b])=>`<option value=${a} ${PP.type==a?'selected':''}>${b}</option>`).join('')}</select></label><label>수명 단계<select id=ppst>${ST.map((k,i)=>`<option value=${k} ${PP.stage==k?'selected':''}>${KO[i]}</option>`).join('')}</select></label></div>`;
+function ppGrid(){const d=$('#dg'),sim=PP.sim,mine=new Set(D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(sim.id)).map(a=>a.file));
+ const L=SS.files.filter(f=>PP.all||!mine.size||mine.has(f.n));
+ const body=SS.err?`<p class=mut>${E(SS.err)}</p>`:SS.need?'<p class=mut>앨범 탭에서 심즈4 폴더를 허용하면 스크린샷이 나와요.</p>':!SS.dir?'<p class=mut>PC 크롬·엣지에서 게임 폴더를 연결하면 스크린샷에서 고를 수 있어요.</p>':
+  `<div class=ppg data-keep=ppg>${L.map(f=>`<div class=ssc data-a=pppick data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')||'<p class=mut>스크린샷이 없어요</p>'}</div>`;
+ d.innerHTML=`<div class=svd><h3>${PP.x?'증명사진 바꾸기':'증명사진 추가'} <span class=mut style="font-size:13px;font-weight:400">${E(nm(sim))}</span></h3>${ppTop()}
+ <div class=ppbar><span class=mut>자를 스크린샷을 고르세요</span><span style="flex:1"></span>${mine.size?`<label class=chk style="margin:0;font-size:12px"><input type=checkbox id=ppall ${PP.all?'checked':''}> 모든 스크린샷 (끄면 이 심이 나온 것만)</label>`:''}</div>
+ ${body}<div class=bar><span style="flex:1"></span><button type=button data-a=ppx>${PP.x?'‹ 돌아가기':'취소'}</button></div></div>`;
+ ppBind();ssObserve()}
+function ppBind(){const ty=$('#ppty'),st=$('#ppst'),al=$('#ppall');if(ty)ty.onchange=()=>PP.type=ty.value;if(st)st.onchange=()=>PP.stage=st.value;if(al)al.onchange=()=>{PP.all=al.checked;ppGrid()}}
+function ppEdit(){const d=$('#dg'),x=PP.x;d.innerHTML=`<div class=svd><h3>증명사진 수정 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
+ <div class=ppcur><div class=im>${IM(x.profile)}</div><button type=button data-a=ppchg>스크린샷에서 다시 자르기</button></div>
+ <p id=er class=err></p><div class=bar><button type=button class=danger data-a=ppdel>삭제</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;if(!d.open)d.showModal();ppBind()}
+async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$('#dg');d.querySelector('.ppbar .mut').textContent='여는 중…';
+ PP.f=f;PP.bm=await createImageBitmap(await f.h.getFile());const W=PP.bm.width,H=PP.bm.height,h=H*.8,w=h*3/4;PP.c={x:(W-w)/2,y:(H-h)/2,w};
+ d.innerHTML=`<div class=svd><h3>증명사진 자르기 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
+ <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (가로:세로 = 3:4, 게임 갤러리 비율)</p>
+ <div class=ppcw><div class=ppc><img id=ppimg src="${SS.url.get(f.n+'|'+f.t)||''}" alt=""><div class=ppbx><i></i></div></div><div class=ppv><canvas id=ppcv width=150 height=200></canvas><span class=mut>미리보기</span></div></div>
+ <p id=er class=err></p><div class=bar><button type=button data-a=ppback>‹ 다른 스크린샷</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;
+ ppBind();const im=$('#ppimg');try{const u=URL.createObjectURL(await f.h.getFile());im.onload=()=>{ppDraw()};im.src=u;PP.u&&URL.revokeObjectURL(PP.u);PP.u=u}catch(e){}
+ const box=$('.ppc');let drag=null;
+ box.onpointerdown=e=>{const r=box.getBoundingClientRect(),k=W/r.width,c=PP.c,px=(e.clientX-r.left)*k,py=(e.clientY-r.top)*k,hh=c.w*4/3;
+  if(e.target.tagName=='I')drag={m:'r',px,py,c:{...c}};else if(px>=c.x&&px<=c.x+c.w&&py>=c.y&&py<=c.y+hh)drag={m:'m',px,py,c:{...c}};else{PP.c={...c,x:px-c.w/2,y:py-hh/2};ppClamp();drag={m:'m',px,py,c:{...PP.c}}}
+  box.setPointerCapture(e.pointerId);e.preventDefault()};
+ box.onpointermove=e=>{if(!drag)return;const r=box.getBoundingClientRect(),k=W/r.width,dx=(e.clientX-r.left)*k-drag.px,dy=(e.clientY-r.top)*k-drag.py;
+  if(drag.m=='m')PP.c={...drag.c,x:drag.c.x+dx,y:drag.c.y+dy};else PP.c={...drag.c,w:Math.max(40,drag.c.w+Math.max(dx,dy*3/4))};ppClamp()};
+ box.onpointerup=()=>drag=null;
+ box.onwheel=e=>{e.preventDefault();const c=PP.c,w=Math.max(40,c.w*(e.deltaY>0?1.06:1/1.06)),cx=c.x+c.w/2,cy=c.y+c.w*2/3;PP.c={x:cx-w/2,y:cy-w*2/3,w};ppClamp()}}
+function ppClamp(){const W=PP.bm.width,H=PP.bm.height,c=PP.c;c.w=Math.min(c.w,W,H*3/4);c.x=Math.min(Math.max(0,c.x),W-c.w);c.y=Math.min(Math.max(0,c.y),H-c.w*4/3);ppDraw()}
+function ppDraw(){const b=$('.ppbx'),c=PP.c,W=PP.bm.width,H=PP.bm.height;if(b){b.style.left=c.x/W*100+'%';b.style.top=c.y/H*100+'%';b.style.width=c.w/W*100+'%';b.style.height=c.w*4/3/H*100+'%'}
+ const cv=$('#ppcv');if(cv)cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,150,200)}
+async function ppSave(){const er=$('#er');let h=PP.x&&PP.x.profile;
+ if(PP.bm){er.textContent='저장 중…';const cv=document.createElement('canvas');cv.width=600;cv.height=800;const c=PP.c;cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,600,800);
+  const b=await new Promise(r=>cv.toBlob(r,'image/png'));h=await up(new File([b],'profile.png',{type:'image/png'}))}
+ if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});ppClose();render()}
+function ppClose(){const d=$('#dg');if(d.open)d.close();d.classList.remove('ppw');if(PP.u){URL.revokeObjectURL(PP.u);PP.u=null}PP.bm=null}
+async function ppAct(a,id){switch(a){case'pppick':return ppPick(id);case'ppback':PP.bm=null;return ppGrid();case'ppchg':if(!SS.loaded)await ssInit();return ppGrid();
+ case'ppx':if(PP.x){PP.bm=null;return ppEdit()}return ppClose();case'ppsave':return ppSave().catch(x=>$('#er')?$('#er').textContent=x.message:alert(x.message));
+ case'ppdel':if(!confirm('이 증명사진을 지울까요?'))return;await rm('profile',PP.x.id);ppClose();return render()}}
 function albForm(a,pre){const id=a?a.id:nid(),v=a||{sims:pre?[pre]:S.fs?[S.fs]:[]};
 modal(a?'스샷 수정':'스샷 추가',[{k:'photo',l:'사진 (원본은 연결된 폴더에 보관)',t:'p',w:1},{k:'sims',l:'관련 심',t:'spm',o:sims().map(q=>[q.id,nm(q)])}],v,async(o,f)=>{
 const file=f.elements.photo.files[0];let h=a&&a.photo;if(file)h=await up(file,id);if(!h)throw new Error('사진을 선택하세요');
@@ -781,9 +865,9 @@ modal(r?'관계 수정':'관계 추가',[{k:'sim1',l:'심 1 (생각하는 쪽)',
 if(!x.sim1||!x.sim2||x.sim1==x.sim2)throw new Error('서로 다른 두 심을 고르세요');
 await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim1,x.sim2),friendly:x.social!='enemy',social:x.social,comment:x.comment});await sync()},r?()=>rm('rel',id):null)}
 /* ---- 화면 ---- */
-function render(){const KP={},KL={};document.querySelectorAll('[data-keep]').forEach(e=>{KP[e.dataset.keep]=e.scrollTop;KL[e.dataset.keep]=e.scrollLeft});if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep];if(KL[e.dataset.keep])e.scrollLeft=KL[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
+function render(){const KP={},KL={};document.querySelectorAll('[data-keep]').forEach(e=>{KP[e.dataset.keep]=e.scrollTop;KL[e.dataset.keep]=e.scrollLeft});if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep];if(KL[e.dataset.keep])e.scrollLeft=KL[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');const sb=$('.ssb');if(sb)document.documentElement.style.setProperty('--ssbh',sb.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
 $('#app').innerHTML=`<header><div class=top><select id=ps>${D.play.map(p=>`<option value=${p.id} ${p.id==S.play?'selected':''}>${PF.st&&PF.st.cur&&PF.st.cur.id==p.id?'▶ ':''}${E(p.goal||'(목표 없음)')}${p.vanilla?' · 바닐라 틀':''}${p.end_date?' ✓':''}</option>`).join('')}</select><button data-a=newplay title="새 플레이">＋</button>${SA?'':'<button data-a=install title="앱 설치">⤓</button>'}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}<button data-a=reload title="새로고침">↻</button></div>
-${P?`<nav>${[['sim','심'],['clan','가문'],['alb','스크린샷'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
+${P?`<nav>${[['sim','심'],['clan','가문'],['alb','앨범'],['play','플레이']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<p class=mut>플레이가 없어요. ＋ 로 시작하세요.</p><p class=mut>플레이를 만든 뒤 「플레이」 탭에서 게임 폴더(The Sims 4)를 연결해요.</p>'}</main>`;if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}
  if(window.MCUI&&P){if(S.tab=='play')MCUI.mount();else if(MCUI.pid()!==P.id&&PF.st&&!PF.st.need)MCUI.load()}}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
@@ -794,7 +878,7 @@ const optLine=s=>{const o=s.opts;if(!o)return'';const yn=(k,t)=>o[k]==null?'':t+
  return L.length?`<p class=mut style="font-size:12px;margin-top:4px">${E(L.join(' · '))}</p>`:''};
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
 const WIDE=()=>matchMedia('(min-width:900px)').matches;
-function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class=bar><button class=pri data-a=addsim>＋ 심</button><button data-a=svopen title="심즈4 세이브에서 심 정보(이름·성별·나이·부모·배우자)를 가져와요">세이브 불러오기</button><button data-a=wbopen title="앱에서 고친 이름·나이(그 연령에서 지난 날)를 세이브에 써요. 원래 세이브는 먼저 백업해요">게임에 쓰기</button><button data-a=edopen title="세이브 속 심들의 임신·수유·소변·끌림·우후·질투 설정을 표 한 장에서 한꺼번에 고쳐요">일괄 편집</button></div>
+function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class="bar b3"><button data-a=svopen title="게임이 바뀔 때마다 — 세이브에서 이름·성별·나이·부모·배우자·특성·야망을 가져와요">가져오기</button><button data-a=wbopen title="앱에서 이름이나 나이를 고친 뒤에만 — 세이브에 써요(원래 세이브는 먼저 백업)">내보내기</button><button data-a=edopen title="세이브 속 심들의 임신·수유·소변·끌림·우후·질투 설정을 바로 세이브에 써요">일괄편집</button></div>
 <div class=sl>${sims().map(s=>`<div class="sr${s.id==cur?' on':''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><div class=sn><b>${E(nm(s))}</b><span class=mut>${GL(s)}${s.birth_day==null?'':' · 생일 '+s.birth_day+'일'}</span></div></div>`).join('')||'<p class=mut style="padding:12px">심이 없어요</p>'}</div></div>`}
 function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);
  if(!WIDE())return s?simView(s):simList();
@@ -826,16 +910,17 @@ function clanView(){const C=clans(),cur=C.find(c=>c.key==S.clan)||(WIDE()?[...C]
  const det=cur?clanTree(cur):'<p class="mut emp">왼쪽에서 가문을 고르세요</p>';
  if(!WIDE())return S.clan&&cur?`<div class=bar><button data-a=clanback>← BACK</button></div>${det}`:list;
  return`<div class=split>${list}<div class=pd data-keep=pd>${det}</div></div>`}
-function clanTree(c){const ids=new Set(c.g.map(s=>s.id)),seen=new Set(),K={};D.sim.forEach(s=>{if(s.play!=S.play)return;for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s)});
+function clanTree(c){const ids=new Set(c.g.map(s=>s.id)),seen=new Set(),K={};let gen=1;D.sim.forEach(s=>{if(s.play!=S.play)return;for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s)});
  const card=(s,cls)=>`<div class="fc${cls?' '+cls:''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><span class=mut>${s.birth_day==null?'':s.birth_day+'일생'}</span></div>`;
- const node=s=>{seen.add(s.id);const sp=s.partner&&byId('sim',s.partner);
+ const node=(s,d=1)=>{seen.add(s.id);if(d>gen)gen=d;const sp=s.partner&&byId('sim',s.partner);
   const ks=(K[s.id]||[]).filter(k=>!seen.has(k.id)).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9));
-  const kids=ks.map(k=>ids.has(k.id)?node(k):(seen.add(k.id),`<li>${card(k,'out')}</li>`));   /* 다른 성씨 자녀는 이름만, 더 내려가지 않음 */
+  const kids=ks.map(k=>ids.has(k.id)?node(k,d+1):(seen.add(k.id),`<li>${card(k,'out')}</li>`));   /* 다른 성씨 자녀는 이름만, 더 내려가지 않음 */
   if(sp)seen.add(sp.id);
   return`<li><div class=cp>${card(s,s.id==c.root.id?'root':'')}${sp?card(sp,'sp'):''}</div>${kids.length?`<ul>${kids.join('')}</ul>`:''}</li>`};
- let h=`<div class=ftw><div class=fth><b>${E(c.f)} 가문${c.n?' '+CIR[c.n-1]:''}</b><span class=mut>${c.g.length}명 · 시조 ${E(nm(c.root))} · 테두리 점선 = 배우자 · 흐린 칸 = 다른 성씨 자녀</span></div>`;
- for(const r of c.roots){if(seen.has(r.id))continue;h+=`<div class=ft><ul>${node(r)}</ul></div>`}
- return h+'</div>'}
+ let t='';for(const r of c.roots){if(seen.has(r.id))continue;t+=`<div class=ft><ul>${node(r)}</ul></div>`}
+ const sh=x=>`<div class=sh><h3>${x}</h3></div>`;
+ return`<div class=sec>${sh('가문 정보')}<div class=sih><h2>${E(c.f)} 가문${c.n?' '+CIR[c.n-1]:''}</h2></div><p class=sil>${c.g.length}명 · <span class=mut>시조</span> ${E(nm(c.root))} · ${gen}세대까지</p></div>
+ <div class=sec>${sh('가계도')}${t}</div>`}
 function treeView(emb){const ss=sims();if(!ss.length)return'<p class=mut>심이 없어요</p>';
 const f0=byId('sim',emb||S.tf),fid=f0&&f0.play==S.play?f0.id:ss[0].id,FK=fid+'|0';if(!emb)S.tf=fid;
 const K={};D.sim.forEach(s=>{for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s.id)});
@@ -882,7 +967,7 @@ const sn=new Set;I.forEach(a=>a.mt.forEach(m=>{if(sn.has(m+'/'+a.key))return;sn.
 sv+=`<path d="M${cx(l)+cw(l)/2} ${py(l)+45}H${cx(r)-cw(r)/2}" opacity="${I.get(l).f||I.get(r).f?.3:.8}"/>`}));
 const nd=[...I.values()].map(n=>{const s=byId('sim',n.id);return`<div class="tn${n.f?' f':''}${n.key==FK?' me':''}${n.id==fid&&n.key!=FK?' dp':''}" style="left:${cx(n.key)-cw(n.key)/2}px;top:${py(n.key)}px" data-a=${emb?'sim':'tree'} data-id=${n.id}><div class=im>${TH(s)}</div><div class=nm>${E(nm(s))}</div></div>`}).join('');
 const leg='<span class=mut>굵은 테두리: 중심 심 (점선은 그 심의 중복) · 흐림: 직계 3촌·방계 4촌 · 배우자는 중심 심만 표시</span>';
-return`<div class=bar>${emb?leg:`<select id=ts style="width:auto">${ss.map(s=>`<option value=${s.id} ${s.id==fid?'selected':''}>${E(nm(s))}</option>`).join('')}</select>${leg}`}</div><div class=tr${emb?' style="max-height:60vh"':''}><div style="position:relative;width:${w}px;height:${h}px"><svg width="${w}" height="${h}" fill="none" stroke="currentColor">${sv}</svg>${nd}</div></div>`}
+return`${emb?'':`<div class=bar><select id=ts style="width:auto">${ss.map(s=>`<option value=${s.id} ${s.id==fid?'selected':''}>${E(nm(s))}</option>`).join('')}</select>${leg}</div>`}<div class="tr${emb?' emb':''}"><div style="position:relative;width:${w}px;height:${h}px"><svg width="${w}" height="${h}" fill="none" stroke="currentColor">${sv}</svg>${nd}</div></div>`}
 /* 관계: 상대 심마다 한 블록. 윗줄 = 이름 + 결혼·촌수(자동), 아랫줄 = 양쪽 방향 (좁으면 오른쪽 방향만 아랫줄로) */
 function relSec(s){const G=new Map;
 D.rel.forEach(r=>{if(r.sim1!=s.id&&r.sim2!=s.id)return;const o=r.sim1==s.id?r.sim2:r.sim1;if(!byId('sim',o))return;const g=G.get(o)||{};g[r.sim1==s.id?'out':'in']=r;G.set(o,g)});
@@ -893,23 +978,32 @@ const rd=(r,a,b)=>`<div class=rd data-a=${r?'er':'addrel2'} data-id="${r?r.id:a.
 return ks.map(k=>{const o=byId('sim',k),g=G.get(k);
 return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><a data-a=sim data-id=${k}>${E(nm(o))}</a>${[wed(s.id,k)&&'결혼',bl(g)&&bl(g)+'촌'].filter(Boolean).map(t=>`<span class=tg>${t}</span>`).join('')}</div>
 <div class=rbb>${rd(g.out,s,o)}${rd(g.in,o,s)}</div></div></div>`}).join('')||'<p class=mut>관계가 없어요</p>'}
+/* 기본정보 네 줄: ① 이름 + 성별·임신·지금 연령대·생일 ② 성격 특성 ③ 달성한 야망 / … · 지금 야망 ④ 아버지·어머니·배우자 */
+function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
+ const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,s.birth_day==null?'':'생일 '+s.birth_day+'일'].filter(Boolean);
+ const fam=[['아버지',s.father],['어머니',s.mother],['배우자',s.partner]].filter(([,id])=>id&&byId('sim',id)).map(([t,id])=>`<span class=mut>${t}</span> ${L(id)}`);
+ const hint=!x?'<span class=mut>「가져오기」를 하면 특성·야망이 나와요</span>':n.miss=='nt'?'<span class=mut>특성·야망 이름은 이 PC의 sscc에서 「게임 폴더 읽기」를 한 번 하면 나와요</span>':'';
+ return`<div class=sih><h2>${E(nm(s))}</h2>${a.length?`<span class=mut>${E(a.join(' · '))}</span>`:''}</div>
+ ${hint?`<p class=sil>${hint}</p>`:`<p class=sil>${n.tr.length?E(n.tr.join(' · ')):'<span class=mut>성격 특성 없음</span>'}</p>
+ <p class=sil>${n.done.length?`<span class=mut>${E(n.done.join(' / '))}</span>${n.asp?' · ':''}`:''}${n.asp?E(n.asp):n.done.length?'':'<span class=mut>야망 없음</span>'}${n.miss=='v4'?' <span class=mut style="font-size:11px">(달성한 야망은 sscc 「게임 폴더 읽기」를 다시 하면 나와요)</span>':''}</p>`}
+ ${fam.length?`<p class=sil>${fam.join(' · ')}</p>`:''}`}
 /* 인물 화면: 기본정보 · 증명사진 · 관계 · 가계도 · 앨범 을 위에서부터 쌓아요 */
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id),ed=S.ed==s.id,
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
 return`${WIDE()?'':'<div class=bar><button data-a=back>← BACK</button></div>'}
 <div class=sec>${sh('기본정보',ed?'<button type=button data-a=edx>취소</button><button type=button class=danger data-a=rmsim data-id=${s.id}>삭제</button><button class=pri form=fm>저장</button>':`<button data-a=editsim data-id=${s.id}>EDIT</button>`)}
-<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`<h2 style="margin:0">${E(nm(s))}</h2><div class=mut>${GL(s)} · 생일 ${s.birth_day==null?'미설정':s.birth_day+'일'}</div><p>아버지 ${L(s.father)}<br>어머니 ${L(s.mother)}<br>배우자 ${L(s.partner)}</p>${optLine(s)}`}</div></div></div>
+<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`${simInfo(s,L)}`}</div></div></div>
 <div class=sec>${sh('증명사진',`<button data-a=addprof data-id=${s.id}>ADD</button>`)}
 <div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')||'<span class=mut>증명사진이 없어요</span>'}</div></div>
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
 <div class=sec>${sh('가계도')}${treeView(s.id)}</div>
-<div class=sec>${sh('스크린샷')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t).slice(2)}</span></div></div>`).join('')}</div>`:'<span class=mut>이 심을 태그한 스크린샷이 없어요 (스크린샷 탭에서 등장 심으로 넣어요)</span>'})()}</div>`}
+<div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<span class=mut>이 심을 태그한 스크린샷이 없어요 (앨범 탭에서 등장 심으로 넣어요)</span>'})()}</div>`}
 async function viewAlb(a){const v=$('#vw');v.innerHTML=`<img id=vi src="${Media.url(a.photo)}"><p class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</p><div class=bar><button data-a=vx>닫기</button><button data-a=ea data-id=${a.id}>수정</button></div>`;v.showModal();
 try{if(Media.folder.supported&&FN&&await Media.folder.ensure()){const u=await Media.folder.fileUrl(a.id);if(u)$('#vi').src=u}}catch(e){}}
 /* ---- 이벤트 ---- */
 document.addEventListener('change',e=>{if(e.target.id=='ps'){if(window.MCUI&&MCUI.count()&&!confirm('저장 안 한 플레이 설정(MCCC) 변경이 있어요. 버리고 다른 플레이로 갈까요?')){e.target.value=S.play;return}S.play=e.target.value;S.sim=null;S.fs='';SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';S.tf='';render()}if(e.target.id=='fs'){S.fs=e.target.value;render()}if(e.target.id=='ssv'){SS.view=e.target.value;SS.sel.clear();SS.cur=null;render()}if(e.target.id=='ssh'){SS.hh=e.target.value;render()}if(e.target.id=='sss'){SS.sim=e.target.value;render()}if(e.target.id=='ts'){S.tf=e.target.value;render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;try{switch(a){
-case'tab':S.tab=id;S.sim=null;S.ed=null;break;
+case'tab':S.tab=id;S.sim=null;S.ed=null;if(id=='alb'&&SS.dir)ssRefresh();break;
 case'sim':{if(S.tab=='sim'&&WIDE()&&$('.split .sl')){S.sim=id;S.ed=null;onRow('.sl .sr',id);pdSet(simView(byId('sim',id)),1);return}
  if(!S.sim&&S.tab=='sim'&&!WIDE())S.ly=scrollY;S.tab='sim';S.sim=id;S.ed=null;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return}
 case'back':S.sim=null;S.ed=null;render();scrollTo(0,S.ly||0);return;
@@ -920,20 +1014,20 @@ case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:to
 case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
-case'addprof':return profForm(null,byId('sim',id));case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
+case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
 case'va':return viewAlb(byId('album',id));case'vx':$('#vw').close();$('#vw').classList.remove('ssfull');return;
 
 case'tree':S.tf=id;break;case'clan':S.clan=id;if(WIDE()&&$('.split')){const c=clans().find(x=>x.key==id);if(c){onRow('.sl .sr',id);pdSet(clanTree(c),1);return}}S.resetPd=1;if(!WIDE())S.ly=scrollY;render();if(!WIDE())scrollTo(0,0);return;case'clanback':S.clan=null;render();scrollTo(0,S.ly||0);return;
-case'x':$('#dg').close();return;
+case'x':$('#dg').close();$('#dg').classList.remove('ppw','edw');return;
 case'rm':if(!confirm('삭제할까요?'))return;try{await RM();if($('#dg').open)$('#dg').close();S.ed=null;render()}catch(x){$('#er').textContent=x.message}return;
 case'logout':{const s=SES();setSES(null);try{s&&await fetch(`${SB}/auth/v1/logout`,{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}})}catch(x){}return boot()}}render()}catch(x){alert(x.message)}});
 /* ---- 시작 ---- */
 function loginView(){$('#app').innerHTML=`<form id=lf class=lg><h2 style="margin:0">smsm</h2><input id=em type=email placeholder="이메일" autocomplete=username><input id=pw type=password placeholder="비밀번호" autocomplete=current-password><button class=pri>로그인</button><p id=lm class=mut></p></form>`;
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lm').textContent='로그인 중…';try{await gotrue('password',{email:$('#em').value.trim(),password:$('#pw').value});boot()}catch(x){$('#lm').textContent=x.message}}}
 matchMedia('(min-width:900px)').addEventListener('change',()=>{if(D.sim)render()});
-async function boot(){if(!SES())return loginView();try{FN=await Media.folder.name().catch(()=>'');await load();S.play=LSget('smsm_play');render();await pfLoad(false);pfAfter(PF.st,true);s4Init().then(()=>{if(S4.idx||S4.need)render()})}catch(x){$('#app').innerHTML=`<main><p class=err>${E(x.message)}</p><button data-a=logout>로그아웃</button></main>`}}
+async function boot(){if(!SES())return loginView();try{FN=await Media.folder.name().catch(()=>'');await load();S.play=LSget('smsm_play');render();tuLoad().then(t=>{if(t)render()});await pfLoad(false);pfAfter(PF.st,true);s4Init().then(()=>{if(S4.idx||S4.need)render()})}catch(x){$('#app').innerHTML=`<main><p class=err>${E(x.message)}</p><button data-a=logout>로그아웃</button></main>`}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* 앱 설치: 크롬이 허락하면 설치 창, 이미 깔려 있으면 안내, 아이폰은 '공유 → 홈 화면에 추가' 안내 (설치된 앱으로 열면 버튼 숨김) */
 var DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
