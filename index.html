@@ -48,6 +48,9 @@ main{max-width:1400px;margin:auto;padding:14px}
 .ssc.sel .sim{outline:3px solid var(--ac);outline-offset:-3px}
 .sscap{display:flex;flex-direction:column;font-size:11px;line-height:1.35;margin-top:3px;min-height:2.7em}.sscap span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ssm{padding:16px 12px}.ssv{margin-top:16px;background:var(--ln);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;cursor:zoom-in}.ssv img{max-width:100%;max-height:100%;display:block}
+.ssgd{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;font-weight:800;font-size:13px;color:var(--ink);border-bottom:1px solid var(--ln);padding:6px 0 3px;margin-bottom:-4px}.ssgd:first-child{margin-top:0}.ssgd span{font-weight:400;font-size:11.5px;color:var(--mut)}
+.sssec{margin-top:14px}.sssh{display:flex;align-items:center;gap:6px;margin-bottom:5px}.sssh b{font-size:13px}.ssed{border:0!important;background:none!important;box-shadow:none!important;padding:0 4px!important;font-size:13px;color:var(--blue);cursor:pointer;line-height:1}.ssed.on{font-size:12px;font-weight:700}.ssed:hover{color:var(--sel)}
+.ssr{margin:0;font-size:13.5px;line-height:1.55}.ssmm{white-space:pre-wrap}.ssrs{display:flex;flex-wrap:wrap;gap:6px}.ssrq{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:2px 8px 2px 2px;border:1px solid var(--ln);background:var(--card)}.ssrq .im{width:24px;height:32px;display:block;overflow:hidden}.ssrq .im img{width:100%;height:100%;object-fit:cover}.ssrq:hover{border-color:var(--blue)}
 .ssmeta{display:flex;gap:6px;align-items:center;margin:8px 0 2px;font-size:12px}.ssmeta button{padding:3px 10px;font-size:12px}
 .tb{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:4px}.tb .chips{margin:0;display:contents}.tb .tbi{border:0;flex:1;min-width:120px;padding:3px 4px;outline:none}
 .tb .cbl{top:100%;margin-top:2px}.cbo.hi{background:var(--ln)}.cbo.nwo{color:var(--ac)}
@@ -110,7 +113,8 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .nw{display:flex;gap:6px;margin-top:4px}.nw[hidden]{display:none}
 .sec{margin-top:22px}.sh{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--ln);padding-bottom:6px;margin-bottom:10px}
 .sh h3{margin:0;font-size:15px;flex:1}.sh button{padding:3px 12px;font-size:12px}
-.big .info{flex:1;min-width:0}.sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
+.big .info{flex:1;min-width:0}.emp0{margin:2px 0 0;font-size:13px}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
+.sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
 .tg{display:inline-block;border:1px solid var(--ln);padding:0 5px;font-size:11px;line-height:16px;white-space:nowrap;vertical-align:1px}.tg.bad{color:#c0392b;border-color:#c0392b}
@@ -219,16 +223,18 @@ button.lnk{border:0;background:none;padding:0;color:var(--blue);text-decoration:
 
 /* ===== 12-09: 맨 위 로고 줄 · 플레이 탭 블록 ===== */
 header .top{align-items:center}
-.logo{font:900 27px/1 'Arial Black','Segoe UI Black',system-ui,sans-serif;letter-spacing:.05em;color:var(--paper);-webkit-text-stroke:1.6px var(--blue);text-shadow:3px 3px 0 var(--coral);cursor:pointer;user-select:none;padding:2px 6px 4px 2px}
-.curp{border:0!important;background:none!important;color:var(--ink)!important;font-weight:700;padding:4px 6px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none}.curp i{font-style:normal;color:var(--sel);margin-right:4px;font-size:11px}.curp:hover{text-decoration:underline}
-header .top .ib{width:34px;height:34px;padding:0;background:var(--card)}
+.logo{font:900 26px/30px 'Arial Black','Segoe UI Black',system-ui,sans-serif;letter-spacing:.04em;color:var(--paper);-webkit-text-stroke:1.5px var(--ink);cursor:pointer;user-select:none;height:30px}
+.curp{border:0!important;background:none!important;color:var(--ink)!important;font-weight:800;font-size:16px;line-height:30px;height:30px;padding:0 4px;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none}.curp i{font-style:normal;color:var(--mut);margin-right:5px;font-size:12px;vertical-align:1px}.curp i.on{color:var(--sel)}.curp:hover{text-decoration:underline}
+header .top .ib{width:30px;height:30px;padding:0;background:var(--card);font-size:15px;line-height:1}
+header .top,nav{max-width:1372px}header .top{gap:8px}
 .split.ply{grid-template-columns:320px 1fr}
 .pbl{display:flex;flex-direction:column}
 .pbk{padding:12px 14px 13px;border-bottom:1px solid var(--ln);cursor:pointer;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .pbk:hover{background:var(--card)}.pbk.on{background:var(--pale);box-shadow:inset 4px 0 0 var(--sel)}
 .pbk h4{margin:0 0 2px;font-size:11.5px;letter-spacing:.06em;color:var(--blue);font-weight:800}
 .pbk select{font-weight:700;padding:5px 8px}.pbk .pnm{font-size:15px}.pbk .mut{font-size:12px}
-.pnew{align-self:flex-start;padding:3px 12px;font-size:12px;margin-top:2px}
+.pbk0{cursor:default}.pbk0:hover{background:none}.pbk0.on{background:var(--pale)}
+.pbtn{display:flex;gap:6px;margin-top:2px}.pbtn button{padding:3px 12px;font-size:12px}
 .pwarn{margin:2px 0;padding:5px 8px;background:#fff1d6;border-left:3px solid var(--new);font-size:12px;line-height:1.45;color:var(--ink)}
 .pst{font-size:12px;color:var(--mut)}.pst.on{color:var(--sel);font-weight:700}
 .warn{color:var(--sel)}
@@ -514,7 +520,7 @@ async function edGo(){const er=$('#er'),fh=await wbSlot(),cur=await fh.getFile()
  $('#dg').innerHTML=`<div class=svd><h3>게임에 썼어요</h3><p>${ch.length}명 · ${E(SV.fname)}${rec?` · smsm 심 ${rec}명 기록`:''}</p><p class=mut style="font-size:12px">원래 세이브: The Sims 4 › smsm_원본 › ${E(bn)}<br>게임에서 이 세이브를 열어 확인해 주세요. 이상하면 「내보내기」 › 이 세이브 › ‘백업에서 되돌리기’.</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;$('#dg').classList.remove('edw');render()}
 /* ---- 스크린샷: The Sims 4/Screenshots 폴더를 이 PC에서 바로 읽음(서버에 안 올림). 태그(가구·등장 심·메모)만 smsm_album에(플레이마다, file 이름으로) ----
    삭제 = The Sims 4/smsm_휴지통/ 으로 옮김(복원·비우기 가능) */
-const SS={root:null,dir:null,files:[],trash:[],url:new Map(),sel:new Set(),multi:false,view:'all',hh:'',sim:'',cur:null,need:null,err:'',loaded:false,busy:false};
+const SS={root:null,dir:null,files:[],trash:[],url:new Map(),sel:new Set(),multi:false,view:'all',hh:'',sim:'',cur:null,need:null,err:'',loaded:false,busy:false,asc:localStorage.getItem('smsm:ssasc')=='1',edf:new Set()};
 const SSDB=new Promise(r=>{try{const q=indexedDB.open('smsm-ss',1);q.onupgradeneeded=()=>q.result.createObjectStore('th');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const ssIdb=async(m,k,v)=>{const db=await SSDB;if(!db)return null;return new Promise(r=>{try{const t=db.transaction('th',m=='get'?'readonly':'readwrite').objectStore('th'),q=m=='get'?t.get(k):t.put(v,k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})};
 async function ssInit(force){if(SS.loaded&&!force)return;SS.loaded=true;SS.err='';SS.need=null;
@@ -542,7 +548,8 @@ const ssIO=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersectin
 function ssObserve(){document.querySelectorAll('img[data-ss]:not([data-o])').forEach(im=>{im.dataset.o=1;ssIO.observe(im)})}
 function ssHouseholds(){const h=new Set();sims().forEach(s=>s.household&&h.add(s.household));D.album.filter(a=>a.play==S.play&&a.household).forEach(a=>h.add(a.household));return[...h].sort((a,b)=>a.localeCompare(b,'ko'))}
 function ssShown(){const tr=SS.view=='trash',L=tr?SS.trash:SS.files;return L.filter(f=>{const r=ssRow(f.n);if(SS.view=='none'&&r&&(r.household||(r.sims||[]).length||r.memo))return false;
- if(SS.hh&&(!r||r.household!=SS.hh))return false;if(SS.sim&&(!r||!(r.sims||[]).includes(SS.sim)))return false;return true})}
+ if(SS.hh&&(!r||r.household!=SS.hh))return false;if(SS.sim&&(!r||!(r.sims||[]).includes(SS.sim)))return false;return true}).sort((a,b)=>SS.asc?a.t-b.t:b.t-a.t)}
+const ssDay=t=>{const d=new Date(t);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${'일월화수목금토'[d.getDay()]})`};
 function ssCap(f){const r=ssRow(f.n),ss=r?(r.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm):[];return [r&&r.household,ss.join(', ')].filter(Boolean).join(' · ')}
 function sstH(){const tr=SS.view=='trash';return `${SS.sel.size?`<div class=sst><div class=sstl><b>${SS.sel.size}개 고름</b><span style="flex:1"></span><button data-a=ssall>보이는 것 모두</button><button data-a=ssnone>선택 해제</button></div>
  ${tr?'':`<div class=sstl><span class=mut>가구</span><input id=bhh list=dlhh placeholder="가구 이름 — 엔터로 바꾸기" autocomplete=off></div><div class=sstl><span class=mut>심</span><input id=bsm list=dlsm placeholder="심 이름 — 엔터로 더하기" autocomplete=off></div>
@@ -554,16 +561,17 @@ function ssListH(){if(SS.err)return`<p class="mut ssm">${E(SS.err)}</p>`;if(SS.n
  const bar=`<div class=ssb><div class=ssf><select id=ssv><option value=all ${SS.view=='all'?'selected':''}>전체 ${SS.files.length}</option><option value=none ${SS.view=='none'?'selected':''}>정리 안 한 것</option><option value=trash ${tr?'selected':''}>휴지통 ${SS.trash.length}</option></select>
  <select id=ssh><option value="">모든 가구</option>${hs.map(h=>`<option ${SS.hh==h?'selected':''}>${E(h)}</option>`).join('')}</select>
  <select id=sss><option value="">모든 심</option>${sims().map(q=>`<option value=${q.id} ${SS.sim==q.id?'selected':''}>${E(nm(q))}</option>`).join('')}</select>
-</div><button data-a=ssmulti class="${SS.multi?'on':''}" title="여러 개 고르기 (Ctrl·Shift 클릭도 돼요)">다중선택</button></div>
+</div><div class=ssf><button data-a=ssasc title="누르면 순서를 바꿔요">${SS.asc?'↑ 오래된 순':'↓ 최신 순'}</button><span style="flex:1"></span><button data-a=ssmulti class="${SS.multi?'on':''}" title="여러 개 고르기 (Ctrl·Shift 클릭도 돼요)">다중선택</button></div></div>
  <div id=sstw>${sstH()}</div>`;
- return bar+`<div class=ssg>${L.map(f=>`<div class="ssc${SS.cur==f.n?' on':''}${SS.sel.has(f.n)?' sel':''}" data-a=ssc data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${tr?' data-tr=1':''}${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span><span class=mut>${E(ssCap(f))}</span></div></div>`).join('')||'<p class="mut ssm">스크린샷이 없어요</p>'}</div>`}
+ let dk='';return bar+`<div class=ssg>${L.map(f=>{const k=ssDay(f.t),h=k!=dk?`<div class=ssgd>${k}<span>${L.filter(x=>ssDay(x.t)==k).length}</span></div>`:'';dk=k;return h+`<div class="ssc${SS.cur==f.n?' on':''}${SS.sel.has(f.n)?' sel':''}" data-a=ssc data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${tr?' data-tr=1':''}${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span><span class=mut>${E(ssCap(f))}</span></div></div>`}).join('')||'<p class="mut ssm">스크린샷이 없어요</p>'}</div>`}
 function ssDetH(){const tr=SS.view=='trash',L=tr?SS.trash:SS.files,f=SS.cur&&L.find(x=>x.n==SS.cur);if(!f)return`<p class="mut emp">${SS.dir?'왼쪽에서 스크린샷을 고르세요':''}</p>`;
  const r=ssRow(f.n)||{},hs=ssHouseholds(),sm=(r.sims||[]).map(i=>byId('sim',i)).filter(Boolean);
  return`${WIDE()?'':'<div class=bar><button data-a=ssback>← BACK</button></div>'}<div class=ssv><img id=ssimg alt="" data-a=ssbig title="눌러서 크게 보기"${SS.full&&SS.full.n==f.n?` src="${SS.full.u}"`:''}></div>
  <div class=ssmeta><span class=mut>${ssDate(f.t)}</span><span style="flex:1"></span>${tr?`<button data-a=ssrestore1>복원</button><button class=danger data-a=sskill1>완전 삭제</button>`:`<button class=danger data-a=sstrash1>버리기</button>`}</div>
- <label>가구</label><div class=tb data-k=hh><div class=chips>${r.household?`<span class=chip data-tx="${E(r.household)}">${E(r.household)} ×</span>`:''}</div><input class=tbi placeholder="${r.household?'바꾸려면 입력':'가구 이름 — 엔터로 새로'}" autocomplete=off><div class=cbl hidden></div></div>
- <label>등장 심 <span class=mut style="font-weight:400">— 눌러서 넣기·빼기</span></label><div class=rs><div class=chips>${sm.map(q=>`<span class=chip data-rs=${q.id} title="빼기">${E(nm(q))} ×</span>`).join('')}</div><input class=rsf placeholder="이름으로 찾기 — 엔터로 넣기(없으면 새 심)" autocomplete=off><div class=rsl data-keep=rsl>${sims().map(q=>`<div class="rc${(r.sims||[]).includes(q.id)?' on':''}" data-a=ssim data-id=${q.id} data-n="${E((nm(q)+' '+(q.family_name||'')+(q.first_name||'')+' '+(q.household||'')).toLowerCase())}"><div class=im>${TH(q)}</div><b>${E(nm(q))}</b><span>${E(q.household||'')}</span></div>`).join('')}</div></div>
- <label>메모</label><textarea id=ssmemo rows=3 placeholder="무슨 상황인지">${E(r.memo||'')}</textarea>`}
+ ${ssSec('hh','가구',SS.edf.has('hh')||tr?'':r.household?`<p class=ssr>${E(r.household)}</p>`:'<p class="ssr mut">(비었음)</p>',`<div class=tb data-k=hh><div class=chips>${r.household?`<span class=chip data-tx="${E(r.household)}">${E(r.household)} ×</span>`:''}</div><input class=tbi placeholder="${r.household?'바꾸려면 입력':'가구 이름 — 엔터로 새로'}" autocomplete=off><div class=cbl hidden></div></div>`,tr)}
+ ${ssSec('sm','등장 심',SS.edf.has('sm')||tr?'':sm.length?`<div class=ssrs>${sm.map(q=>`<span class=ssrq data-a=sim data-id=${q.id} title="심 상세로"><span class=im>${TH(q)}</span>${E(nm(q))}</span>`).join('')}</div>`:'<p class="ssr mut">(비었음)</p>',`<div class=rs><div class=chips>${sm.map(q=>`<span class=chip data-rs=${q.id} title="빼기">${E(nm(q))} ×</span>`).join('')}</div><input class=rsf placeholder="이름으로 찾기 — 엔터로 넣기(없으면 새 심)" autocomplete=off><div class=rsl data-keep=rsl>${sims().map(q=>`<div class="rc${(r.sims||[]).includes(q.id)?' on':''}" data-a=ssim data-id=${q.id} data-n="${E((nm(q)+' '+(q.family_name||'')+(q.first_name||'')+' '+(q.household||'')).toLowerCase())}"><div class=im>${TH(q)}</div><b>${E(nm(q))}</b><span>${E(q.household||'')}</span></div>`).join('')}</div></div>`,tr)}
+ ${ssSec('memo','메모',SS.edf.has('memo')||tr?'':r.memo?`<p class="ssr ssmm">${E(r.memo)}</p>`:'<p class="ssr mut">(비었음)</p>',`<textarea id=ssmemo rows=3 placeholder="무슨 상황인지">${E(r.memo||'')}</textarea>`,tr)}`}
+function ssSec(k,t,view,edit,tr){const on=SS.edf.has(k)&&!tr;return`<div class=sssec><div class=sssh><b>${t}</b>${tr?'':`<button class="ssed${on?' on':''}" data-a=ssedf data-id=${k} title="${on?'수정 끝내기':'수정'}">${on?'완료':'✎'}</button>`}</div>${on?edit:view}</div>`}
 async function ssSaveMany(names,fn){const rows=names.map(n=>{const r=ssRow(n);const b={id:r?r.id:nid(),play:S.play,file:n,photo:r?r.photo??null:null,sims:r?r.sims||[]:[],household:r?r.household??null:null,memo:r?r.memo??null:null};return{...b,...fn(b)}});if(rows.length)await put('album',rows)}
 async function ssBulk(k,v){v=v.trim();if(!v)return;const L=[...SS.sel];
  if(k=='hh')await ssSaveMany(L,()=>({household:v}));
@@ -623,7 +631,7 @@ function ssClick(n,e){const L=ssShown().map(f=>f.n);
  if(SS.multi||e.ctrlKey||e.metaKey||e.shiftKey){if(e.shiftKey&&SS.last){const a=L.indexOf(SS.last),b=L.indexOf(n);if(a>=0&&b>=0){for(let i=Math.min(a,b);i<=Math.max(a,b);i++)SS.sel.add(L[i])}}
   else SS.sel.has(n)?SS.sel.delete(n):SS.sel.add(n);SS.last=n;
   const w=$('#sstw');if(w){document.querySelectorAll('.ssc').forEach(c=>c.classList.toggle('sel',SS.sel.has(c.dataset.id)));w.innerHTML=sstH();return}render();return}
- SS.last=n;if(WIDE()&&$('.split.ss')){SS.cur=n;document.querySelectorAll('.ssc').forEach(c=>c.classList.toggle('on',c.dataset.id==n));pdSet(ssDetH(),1);return}
+ SS.last=n;if(SS.cur!=n)SS.edf.clear();if(WIDE()&&$('.split.ss')){SS.cur=n;document.querySelectorAll('.ssc').forEach(c=>c.classList.toggle('on',c.dataset.id==n));pdSet(ssDetH(),1);return}
  if(!WIDE())SS.ly=scrollY;SS.cur=n;S.resetPd=1;render();if(!WIDE())scrollTo(0,0)}
 function ssView(){if(!SS.loaded){ssInit().then(()=>{if(S.tab=='alb')render()})}
  const nt=SS.other&&!SS.err?`<p class="mut ssm" style="margin-bottom:0">쉬고 있는 플레이라 「The Sims 4 - ${E(SS.other)}」 폴더의 스크린샷이에요.</p>`:'';
@@ -758,7 +766,7 @@ async function pfAct(a,id){const P=curP(),st=PF.st;
  case'pfswitch':{const cur=st.cur,cp=byId('play',cur.id),fn=pfName(P),cfn=cp?pfName(cp):cur.folder;
   if(fn==cfn)return alert('지금 플레이와 게임 폴더 이름이 같아요. 「수정」에서 이 플레이의 게임 폴더 이름을 바꿔 주세요.');
   const isNew=!st.dirs.includes(fn),tp=isNew&&D.play.find(x=>x.vanilla&&x.id!=P.id),tpl=tp?{id:tp.id,folder:pfName(tp),name:pfLabel(tp)}:null;let off=[];try{off=await pfOffFiles(P)}catch(e){return alert('끌 CC 목록을 못 불러왔어요: '+e.message)}
-  if(!confirm(`「${cp?pfLabel(cp):cur.name}」 → 「${pfLabel(P)}」 플레이로 전환할까요?\n${isNew?(tpl?`· 새 폴더: 바닐라 틀(「${tpl.name}」)을 복사해서 시작해요\n`:'· 새 폴더: 바닐라 틀이 없어서 완전히 빈 폴더(게임을 처음 깐 상태)로 시작해요\n'):''}${off.length?`· 이 플레이에서 끌 CC ${off.length}개\n`:''}· 게임에서 저장했는지 확인해 주세요`))return;
+  if(!confirm(`「${cp?pfLabel(cp):cur.name}」 → 「${pfLabel(P)}」 플레이로 전환할까요?\n${isNew?(tpl?`· 새 폴더: 바닐라 틀(「${tpl.name}」)을 복사해서 시작해요\n`:'· 새 폴더: 바닐라 틀이 없어서 완전히 빈 폴더(게임을 처음 깐 상태)로 시작해요\n'):''}${off.length?`· 이 플레이에서 끌 CC ${off.length}개\n`:''}· 게임에서 저장했는지 확인해 주세요${PF.fromSel?'\n\n「취소」를 누르면 게임은 그대로 두고 앱에서 보기만 해요.':''}`))return;
   if(!P.folder)await put('play',{id:P.id,folder:fn});if(cp&&!cp.folder)await put('play',{id:cp.id,folder:cfn});
   await pfWrite({mode:'switch',cur:{id:cur.id,folder:cfn,name:cp?pfLabel(cp):cur.name},to:{id:P.id,folder:fn,name:pfLabel(P),isNew,tpl},off});if(!LSget('smsm:bat'))await pfBat();return render()}
  case'pfapply':{let off=[];try{off=await pfOffFiles(P)}catch(e){return alert(e.message)}await pfWrite({mode:'apply',name:pfLabel(P),off});return render()}
@@ -814,7 +822,7 @@ if(e.target.type=='file'){const f=e.target.files[0];e.target.nextElementSibling.
 async function up(file,id){const s=await Media.save(file,id?{id}:{});const h=s.hash,o=s.original,er=s.originalError;s.close();if(o=='failed')alert('이미지는 저장됐지만 원본 보관에 실패했어요: '+er);return h}
 const simOpts=(ex,blank=true)=>[...(blank?[['','—']]:[]),...sims().filter(s=>s.id!=ex).map(s=>[s.id,nm(s)])];
 function playForm(p,host){const v={type:'clean',start_date:today(),...(p||{})};
-const hb=host?{k:'hb',t:'h',h:`<div class=bar style="margin-top:14px">${p?'<button type=button class=danger data-a=rm>플레이 삭제</button>':'<button type=button data-a=pnewx>취소</button>'}<span style="flex:1"></span><button class=pri>${p?'저장':'만들기'}</button></div>${p?'':`<p class=mut style="font-size:12px">${(D.preset||[]).some(x=>x.is_default)?`MCCC 설정은 ★ 기본 프리셋 「${E(D.preset.find(x=>x.is_default).name)}」으로 시작해요.`:'MCCC 설정은 바닐라 틀이나 지금 게임 설정에서 시작해요. (③ MCCC 설정에서 프리셋에 ★를 달면 그걸로 시작)'}</p>`}`}:null;
+const hb=host?{k:'hb',t:'h',h:`<div class=bar style="margin-top:14px">${p?'':'<button type=button data-a=pnewx>취소</button>'}<span style="flex:1"></span><button class=pri>${p?'저장':'만들기'}</button></div>${p?'':`<p class=mut style="font-size:12px">${(D.preset||[]).some(x=>x.is_default)?`MCCC 설정은 ★ 기본 프리셋 「${E(D.preset.find(x=>x.is_default).name)}」으로 시작해요.`:'MCCC 설정은 바닐라 틀이나 지금 게임 설정에서 시작해요. (③ MCCC 설정에서 프리셋에 ★를 달면 그걸로 시작)'}</p>`}`}:null;
 modal(p?'플레이 수정':'새 플레이',[{k:'goal',l:'플레이 이름 (골, 한 줄)',t:'t'},{k:'type',l:'종류',t:'s',o:[['clean','Clean'],['dirty','Dirty']]},{k:'start_date',l:'시작일',t:'d'},{k:'end_date',l:'종료일 (비우면 진행 중)',t:'d'},{k:'folder',l:'게임 폴더 이름 (쉴 때 「The Sims 4 - 이 이름」, 비우면 플레이 이름)',t:'t'},{k:'vanilla',l:'바닐라 틀 — 새 플레이를 만들 때 이 플레이 폴더를 복사해서 시작 (하나만)',t:'c'},...(hb?[hb]:[])],v,async o=>{
 const pid=p?p.id:nid();let fd=fsafe(o.folder)||null;
 if(p&&p.folder&&fd!=p.folder&&PF.st&&PF.st.dirs&&PF.st.dirs.includes(p.folder)&&!(PF.st.cur&&PF.st.cur.id==p.id))throw new Error(`이 플레이는 「The Sims 4 - ${p.folder}」 폴더로 쉬고 있어서 이름을 바꿀 수 없어요. (윈도우에서 폴더 이름을 직접 바꾼 뒤 「옛 플레이 폴더 → 플레이로 등록」을 쓰세요)`);
@@ -822,8 +830,8 @@ if(fd&&D.play.some(x=>x.id!=pid&&pfName(x)==fd))throw new Error('다른 플레�
 await put('play',{id:pid,type:o.type||'clean',goal:o.goal,folder:fd,start_date:o.start_date,end_date:o.end_date,vanilla:!!o.vanilla});
 if(o.vanilla)for(const x of D.play.filter(x=>x.id!=pid&&x.vanilla))await put('play',{id:x.id,vanilla:false});
 S.play=pid;try{localStorage.setItem('smsm_play',pid)}catch(e){}
-if(!p){S.pnew=0;S.pb='mng';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}try{if(window.mcDefault)await mcDefault(byId('play',pid))}catch(e){console.warn(e)}}},
-p?async()=>{await rm('play',p.id);S.play='';S.pb='mng'}:null,host)}
+if(!p){S.pnew=0;S.pb='cur';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}try{if(window.mcDefault)await mcDefault(byId('play',pid))}catch(e){console.warn(e)}}},
+null,host)}
 /* 생일 계산: 연령대(0~8)·일차(1~)를 나이(일)로 바꿔서, 기준 심의 생일에서 이 심의 생일을 구함 */
 function calcBirth(md,a,v){const lt=D.lifetime.find(l=>l.play==S.play)||{},age=(i,d)=>{let t=0;for(let j=0;j<i;j++)t+=lt[ST[j]]||0;return t+d-1},
 chk=(i,d)=>{if(!(d>=1))throw new Error('일차는 1 이상이에요');const n=i<8?lt[ST[i]]:null;if(n!=null&&d>n)throw new Error(`${KO[i]}는 ${n}일까지예요`)};
@@ -875,7 +883,7 @@ function ppEdit(){const d=$('#dg'),x=PP.x;d.innerHTML=`<div class=svd><h3>증명
 async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$('#dg');d.querySelector('.ppbar .mut').textContent='여는 중…';
  PP.f=f;PP.bm=await createImageBitmap(await f.h.getFile());const W=PP.bm.width,H=PP.bm.height,h=H*.8,w=h*3/4;PP.c={x:(W-w)/2,y:(H-h)/2,w};
  d.innerHTML=`<div class=svd><h3>증명사진 자르기 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
- <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (가로:세로 = 3:4, 게임 갤러리 비율)</p>
+ <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (3:4 · 저장은 150×200 썸네일이라 네모는 그보다 작아지지 않아요)</p>
  <div class=ppcw><div class=ppc><img id=ppimg src="${SS.url.get(f.n+'|'+f.t)||''}" alt=""><div class=ppbx><i></i></div></div><div class=ppv><canvas id=ppcv width=150 height=200></canvas><span class=mut>미리보기</span></div></div>
  <p id=er class=err></p><div class=bar><button type=button data-a=ppback>‹ 다른 스크린샷</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;
  ppBind();const im=$('#ppimg');try{const u=URL.createObjectURL(await f.h.getFile());im.onload=()=>{ppDraw()};im.src=u;PP.u&&URL.revokeObjectURL(PP.u);PP.u=u}catch(e){}
@@ -884,14 +892,16 @@ async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$
   if(e.target.tagName=='I')drag={m:'r',px,py,c:{...c}};else if(px>=c.x&&px<=c.x+c.w&&py>=c.y&&py<=c.y+hh)drag={m:'m',px,py,c:{...c}};else{PP.c={...c,x:px-c.w/2,y:py-hh/2};ppClamp();drag={m:'m',px,py,c:{...PP.c}}}
   box.setPointerCapture(e.pointerId);e.preventDefault()};
  box.onpointermove=e=>{if(!drag)return;const r=box.getBoundingClientRect(),k=W/r.width,dx=(e.clientX-r.left)*k-drag.px,dy=(e.clientY-r.top)*k-drag.py;
-  if(drag.m=='m')PP.c={...drag.c,x:drag.c.x+dx,y:drag.c.y+dy};else PP.c={...drag.c,w:Math.max(40,drag.c.w+Math.max(dx,dy*3/4))};ppClamp()};
+  if(drag.m=='m')PP.c={...drag.c,x:drag.c.x+dx,y:drag.c.y+dy};else PP.c={...drag.c,w:Math.max(PPMIN,drag.c.w+Math.max(dx,dy*3/4))};ppClamp()};
  box.onpointerup=()=>drag=null;
- box.onwheel=e=>{e.preventDefault();const c=PP.c,w=Math.max(40,c.w*(e.deltaY>0?1.06:1/1.06)),cx=c.x+c.w/2,cy=c.y+c.w*2/3;PP.c={x:cx-w/2,y:cy-w*2/3,w};ppClamp()}}
-function ppClamp(){const W=PP.bm.width,H=PP.bm.height,c=PP.c;c.w=Math.min(c.w,W,H*3/4);c.x=Math.min(Math.max(0,c.x),W-c.w);c.y=Math.min(Math.max(0,c.y),H-c.w*4/3);ppDraw()}
+ box.onwheel=e=>{e.preventDefault();const c=PP.c,w=Math.max(PPMIN,c.w*(e.deltaY>0?1.06:1/1.06)),cx=c.x+c.w/2,cy=c.y+c.w*2/3;PP.c={x:cx-w/2,y:cy-w*2/3,w};ppClamp()}}
+const PPMIN=150;   /* 증명사진은 세로 200px(150×200)로 저장돼요 — 그보다 작게 자르면 흐려져서 최소 크기 */
+function ppClamp(){const W=PP.bm.width,H=PP.bm.height,c=PP.c;c.w=Math.max(Math.min(PPMIN,W,H*3/4),Math.min(c.w,W,H*3/4));c.x=Math.min(Math.max(0,c.x),W-c.w);c.y=Math.min(Math.max(0,c.y),H-c.w*4/3);ppDraw()}
 function ppDraw(){const b=$('.ppbx'),c=PP.c,W=PP.bm.width,H=PP.bm.height;if(b){b.style.left=c.x/W*100+'%';b.style.top=c.y/H*100+'%';b.style.width=c.w/W*100+'%';b.style.height=c.w*4/3/H*100+'%'}
  const cv=$('#ppcv');if(cv)cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,150,200)}
+const c0w=()=>Math.max(150,PP.c.w);
 async function ppSave(){const er=$('#er');let h=PP.x&&PP.x.profile;
- if(PP.bm){er.textContent='저장 중…';const cv=document.createElement('canvas');cv.width=600;cv.height=800;const c=PP.c;cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,600,800);
+ if(PP.bm){er.textContent='저장 중…';const cv=document.createElement('canvas');const ow=Math.min(450,Math.round(c0w())),oh=Math.round(ow*4/3);cv.width=ow;cv.height=oh;const c=PP.c;cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,ow,oh);
   const b=await new Promise(r=>cv.toBlob(r,'image/png'));h=await up(new File([b],'profile.png',{type:'image/png'}))}
  if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});ppClose();render()}
 function ppClose(){const d=$('#dg');if(d.open)d.close();d.classList.remove('ppw');if(PP.u){URL.revokeObjectURL(PP.u);PP.u=null}PP.bm=null}
@@ -909,7 +919,7 @@ await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim
 /* ---- 화면 ---- */
 function render(){const KP={},KL={};document.querySelectorAll('[data-keep]').forEach(e=>{KP[e.dataset.keep]=e.scrollTop;KL[e.dataset.keep]=e.scrollLeft});if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep];if(KL[e.dataset.keep])e.scrollLeft=KL[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');const sb=$('.ssb');if(sb)document.documentElement.style.setProperty('--ssbh',sb.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
 const live=P&&PF.st&&PF.st.cur&&PF.st.cur.id==P.id;
-$('#app').innerHTML=`<header><div class=top><span class=logo data-a=tab data-id=play title="SMSM — 플레이 탭으로">SMSM</span>${P?`<button class=curp data-a=tab data-id=play title="${live?'게임에 들어 있는 플레이예요':'보고 있는 플레이 — 누르면 플레이 탭'}">${live?'<i>▶</i>':''}${E(pfLabel(P))}</button>`:''}<span style="flex:1"></span>${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}${SA?'':'<button class=ib data-a=install title="앱 설치">⤓</button>'}<button class=ib data-a=reload title="새로고침">↻</button></div>
+$('#app').innerHTML=`<header><div class=top><span class=logo data-a=tab data-id=play title="SMSM — 플레이 탭으로">SMSM</span><span style="flex:1"></span>${P?`<button class=curp data-a=tab data-id=play title="${live?'게임에 들어 있는 플레이예요':'보고 있는 플레이 (게임에는 없음) — 누르면 플레이 탭'}"><i class="${live?'on':''}">▶</i>${E(pfLabel(P))}</button>`:''}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}${SA?'':'<button class=ib data-a=install title="앱 설치">⤓</button>'}<button class=ib data-a=reload title="새로고침">↻</button></div>
 ${P?`<nav>${[['play','플레이'],['sim','심'],['clan','가문'],['alb','앨범']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<div class=sec style="max-width:520px"><div class=sh><h3>첫 플레이 만들기</h3></div><div id=mngf></div><p class=mut style="font-size:12px">플레이를 만든 뒤 「플레이」 탭에서 게임 폴더(The Sims 4)를 연결해요.</p></div>'}</main>`;if(!P&&$('#mngf'))playForm(null,$('#mngf'));if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}
  pMount();if(window.MCUI&&P&&S.tab!='play'&&MCUI.pid()!==P.id&&PF.st&&!PF.st.need)MCUI.load()}
@@ -934,33 +944,32 @@ return playView(P)}
 /* ---- 플레이 탭 (12-09): 왼쪽 블록 4개 | 오른쪽 그 블록의 세부 ----
    ① 플레이 관리(보는 플레이 고르기·새 플레이·정보 고치기) ② 현재 플레이(게임 폴더 전환·쓸 CC·수명) ③ MCCC 설정 ④ 게임 설정(Options.ini, 모든 플레이 공통) */
 function pbBlocks(P){const pb=S.pb,st=PF.st,cur=st&&st.cur,live=!!(cur&&cur.id==P.id),cp=cur&&byId('play',cur.id),M=window.MCST?MCST():{};
- const blk=(k,t,body)=>`<div class="pbk${pb==k?' on':''}" data-a=pb data-id=${k}><h4>${t}</h4>${body}</div>`;
- return blk('mng','플레이 관리',`<select id=ps title="앱에서 볼 플레이">${D.play.map(p=>`<option value=${p.id} ${p.id==P.id?'selected':''}>${cur&&cur.id==p.id?'▶ ':''}${E(pfLabel(p))}${p.end_date?' ✓':''}</option>`).join('')}</select>
-   ${cur&&!live?`<p class=pwarn>게임에는 「${E(cp?pfLabel(cp):cur.name)}」${cp?'':'(앱에 없는 플레이)'}가 들어 있어요 — 지금 보는 플레이와 달라요</p>`:''}
-   <button class=pnew data-a=pnew>＋ 새 플레이</button>`)
+ const blk=(k,t,body)=>`<div class="pbk${pb==k&&!S.pnew?' on':''}" data-a=pb data-id=${k}><h4>${t}</h4>${body}</div>`;
+ return`<div class="pbk pbk0${S.pnew?' on':''}"><h4>플레이 관리</h4><select id=ps title="고르면 앱 전체가 그 플레이를 보여 줘요">${D.play.map(p=>`<option value=${p.id} ${p.id==P.id?'selected':''}>${cur&&cur.id==p.id?'▶ ':''}${E(pfLabel(p))}${p.end_date?' ✓':''}</option>`).join('')}</select>
+   <div class=pbtn><button data-a=pnew>＋ 새 플레이</button><button class=danger data-a=pdel title="고른 플레이를 앱에서 지우기 (게임 폴더는 그대로)">삭제</button></div></div>`
  +blk('cur','현재 플레이',`<b class=pnm>${E(pfLabel(P))}</b><span class=mut>${P.type=='dirty'?'Dirty':'Clean'} · ${P.start_date||'?'} ~ ${P.end_date||'진행 중'}</span>
-   <span class="pst${live?' on':''}">${st&&st.plan?'전환 할 일이 기다리는 중':live?'▶ 게임에 들어 있어요':st&&st.ea?'쉬는 중 (게임에 없음)':'게임 폴더 연결 전'}</span>`)
+   <span class="pst${live?' on':''}">${st&&st.plan?'전환 할 일이 기다리는 중':live?'▶ 게임에 들어 있어요':cur?`쉬는 중 · 게임에는 「${E(cp?pfLabel(cp):cur.name)}」`:st&&st.ea?'쉬는 중':'게임 폴더 연결 전'}</span>`)
  +blk('mc','MCCC 설정',`<span>${M.mcOk?(M.mcN?`바꾼 것 ${M.mcN}개 · <b class=warn>저장 안 함</b>`:M.where?'아직 이 플레이만의 설정 없음':'이 플레이 설정 · 저장됨'):M.mcErr?'<span class=mut>설정 파일을 못 찾았어요</span>':'<span class=mut>읽는 중…</span>'}</span>${M.def?`<span class=mut>새 플레이 기본: ★ ${E(M.def)}</span>`:''}`)
  +blk('opt','게임 설정',`<span>${M.oi?`수명 ${M.spd} · 모드 ${M.mods?'켜짐':'<b class=warn>꺼짐</b>'}${M.oiN?` · 바꾼 것 ${M.oiN}개 <b class=warn>저장 안 함</b>`:''}`:M.oiErr?'<span class=mut>Options.ini를 못 찾았어요</span>':'<span class=mut>Options.ini</span>'}</span><span class=mut>모든 플레이 공통</span>`)}
-function pbPanel(P){const pb=S.pb;
- if(pb=='cur'){const l=D.lifetime.find(x=>x.play==P.id),M=window.MCST?MCST():{};
-  return`<div class=sec><div class=sh><h3>게임 폴더 · 전환</h3></div>${pfBox(P)}</div>
-   <div class=sec><div class=sh><h3>쓸 CC (마스터 태그)</h3></div>${pfTags(P)}</div>
-   <div class=sec><div class=sh><h3>수명</h3><span class=mut style="font-size:12px">게임 「${M.spd||'보통'}」 + MCCC 수명 표에서 자동 · 바꾸려면 ③ MCCC 설정</span></div>
-    ${l?`<table class="mctb ltb"><tr>${ST.slice(0,8).map((k,i)=>`<th>${KO[i]}</th>`).join('')}</tr><tr>${ST.slice(0,8).map(k=>`<td>${l[k]??'-'}일</td>`).join('')}</tr></table>`:'<p class=mut>MCCC 설정을 읽으면 채워져요</p>'}<div id=curpg></div></div>
-   <div class=sec><div class=sh><h3>연결된 MCCC 설정</h3><button data-a=pb data-id=mc>열기 ›</button></div><p id=curmc class=mut style="font-size:12.5px"></p></div>`}
+function pbPanel(P){const pb=S.pb,sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
+ if(S.pnew)return`<div class=sec>${sh('새 플레이')}<div id=mngf class=mngf></div></div>`;
  if(pb=='mc')return`<div class=mctop><div id=mcd></div><div id=mct class=mctool></div></div><div id=mcc></div>`;
  if(pb=='opt')return`<div id=opc></div>`;
- const st=PF.st,reg=st&&st.dirs?st.dirs.filter(d=>!D.play.some(p=>p.folder==d||(!p.folder&&pfName(p)==d))):[];
- return`<div class=sec><div class=sh><h3>${S.pnew?'새 플레이':'플레이 정보'}</h3>${S.pnew?'':`<button data-a=endplay>${P.end_date?'다시 진행 중으로':'완료 처리'}</button>`}</div><div id=mngf class=mngf></div></div>
-  ${reg.length&&!S.pnew?`<div class=sec><div class=sh><h3>앱에 없는 옛 플레이 폴더</h3></div><div class=pfd>${reg.map(d=>`<div><span>The Sims 4 - ${E(d)}</span><button data-a=pfreg data-id="${E(d)}">플레이로 등록</button></div>`).join('')}</div></div>`:''}
-  <div class=sec><div class=sh><h3>이 PC</h3><button data-a=logout>로그아웃</button></div><p class=mut style="font-size:12px;line-height:1.6">mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 증명사진이 없는 심에 심즈4 갤러리 사진이 나와요(서버에 안 올려요). ${S4.idx?'갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'폴더 읽기 허용이 필요해요':''}</p></div>`}
-function playView(P){if(!S.pb&&WIDE())S.pb='mng';const list=`<div class=pl data-keep=pl><div class=pbl>${pbBlocks(P)}</div></div>`;
- if(!WIDE())return S.pb?`<div class=bar><button data-a=pbback>← BACK</button></div><div class="pdm${S.pb=='mc'?' mcwrap':''}">${pbPanel(P)}</div>`:list;
- return`<div class="split ply">${list}<div class="pd${S.pb=='mc'?' mcwrap':S.pb=='opt'?' flush':''}" data-keep=pd>${pbPanel(P)}</div></div>`}
+ const l=D.lifetime.find(x=>x.play==P.id),M=window.MCST?MCST():{},st=PF.st,reg=st&&st.dirs?st.dirs.filter(d=>!D.play.some(p=>p.folder==d||(!p.folder&&pfName(p)==d))):[];
+ return`<div class=sec>${sh('플레이 정보',`<button data-a=endplay>${P.end_date?'다시 진행 중으로':'완료 처리'}</button>`)}<div id=mngf class=mngf></div></div>
+  <div class=sec>${sh('게임 폴더 · 전환')}${pfBox(P)}</div>
+  <div class=sec>${sh('쓸 CC (마스터 태그)')}${pfTags(P)}</div>
+  <div class=sec>${sh('수명',`<span class=mut style="font-size:12px">게임 「${M.spd||'보통'}」 + MCCC 수명 표에서 자동</span>`)}
+   ${l?`<table class="mctb ltb"><tr>${ST.slice(0,8).map((k,i)=>`<th>${KO[i]}</th>`).join('')}</tr><tr>${ST.slice(0,8).map(k=>`<td>${l[k]??'-'}일</td>`).join('')}</tr></table>`:'<p class=mut>MCCC 설정을 읽으면 채워져요</p>'}<div id=curpg></div></div>
+  <div class=sec>${sh('연결된 MCCC 설정','<button data-a=pb data-id=mc>열기 ›</button>')}<p id=curmc class=mut style="font-size:12.5px"></p></div>
+  ${reg.length?`<div class=sec>${sh('앱에 없는 옛 플레이 폴더')}<div class=pfd>${reg.map(d=>`<div><span>The Sims 4 - ${E(d)}</span><button data-a=pfreg data-id="${E(d)}">플레이로 등록</button></div>`).join('')}</div></div>`:''}
+  <div class=sec>${sh('이 PC','<button data-a=logout>로그아웃</button>')}<p class=mut style="font-size:12px;line-height:1.6">mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 증명사진이 없는 심에 심즈4 갤러리 사진이 나와요(서버에 안 올려요). ${S4.idx?'갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'폴더 읽기 허용이 필요해요':''}</p></div>`}
+function playView(P){if((!S.pb||S.pb=='mng')&&WIDE())S.pb='cur';const list=`<div class=pl data-keep=pl><div class=pbl>${pbBlocks(P)}</div></div>`;
+ if(!WIDE())return S.pb||S.pnew?`<div class=bar><button data-a=pbback>← BACK</button></div><div class="pdm${!S.pnew&&S.pb=='mc'?' mcwrap':''}">${pbPanel(P)}</div>`:list;
+ return`<div class="split ply">${list}<div class="pd${S.pnew?'':S.pb=='mc'?' mcwrap':S.pb=='opt'?' flush':''}" data-keep=pd>${pbPanel(P)}</div></div>`}
 /* 오른쪽 칸을 그린 뒤 채우기 */
 function pMount(){const P=curP();if(!P)return;
- if($('#mngf')&&!$('#mngf').firstChild)playForm(S.pnew?null:P,$('#mngf'));
+ if($('#mngf')&&!$('#mngf').firstChild)playForm(S.pnew?null:P,$('#mngf'));if(!S.pnew)document.querySelectorAll('#mngf .bar button.pri').forEach(b=>b.textContent='저장');
  if($('#mcc')&&window.MCUI)MCUI.mount();
  if($('#opc')&&window.OIUI)OIUI.mount();
  if($('#curpg')&&window.MCUI)MCUI.load().then(()=>{const e=$('#curpg');if(e&&window.pgBox)e.innerHTML=pgBox();const m=$('#curmc');if(m){const M=MCST();m.innerHTML=M.mcOk?`${E(M.path||'아직 이 플레이만의 설정 파일이 없어요')}${M.mcN?` · <b class=warn>바꾼 것 ${M.mcN}개 저장 안 함</b>`:''}${M.where?'<br>'+E(M.where):''}`:E(M.mcErr||'읽는 중…')}pbRefresh()});
@@ -1050,7 +1059,7 @@ const ks=[...G.keys()].sort((a,b)=>wed(s.id,b)-wed(s.id,a)||(bl(G.get(a))||99)-(
 const rd=(r,a,b)=>`<div class=rd data-a=${r?'er':'addrel2'} data-id="${r?r.id:a.id+'|'+b.id}"><span class=ar>${E(nm(a))} &gt; ${E(nm(b))}</span>${r?(r.social?`<span class="tg${r.social=='enemy'?' bad':''}">${SO[r.social]||r.social}</span>`:'')+(r.comment?`<span class=cm>${E(r.comment)}</span>`:''):'<span class=mut>＋</span>'}</div>`;
 return ks.map(k=>{const o=byId('sim',k),g=G.get(k);
 return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><a data-a=sim data-id=${k}>${E(nm(o))}</a>${[wed(s.id,k)&&'결혼',bl(g)&&bl(g)+'촌'].filter(Boolean).map(t=>`<span class=tg>${t}</span>`).join('')}</div>
-<div class=rbb>${rd(g.out,s,o)}${rd(g.in,o,s)}</div></div></div>`}).join('')||'<p class=mut>관계가 없어요</p>'}
+<div class=rbb>${rd(g.out,s,o)}${rd(g.in,o,s)}</div></div></div>`}).join('')||'<p class="mut emp0">(비었음)</p>'}
 /* 기본정보 네 줄: ① 이름 + 성별·임신·지금 연령대·생일 ② 성격 특성 ③ 달성한 야망 / … · 지금 야망 ④ 아버지·어머니·배우자 */
 function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
  const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,s.birth_day==null?'':'생일 '+s.birth_day+'일'].filter(Boolean);
@@ -1064,31 +1073,32 @@ function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.fir
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id),ed=S.ed==s.id,
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
 return`${WIDE()?'':'<div class=bar><button data-a=back>← BACK</button></div>'}
-<div class=sec>${sh('기본정보',ed?'<button type=button data-a=edx>취소</button><button type=button class=danger data-a=rmsim data-id=${s.id}>삭제</button><button class=pri form=fm>저장</button>':`<button data-a=editsim data-id=${s.id}>EDIT</button>`)}
-<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${ed?'':`${simInfo(s,L)}`}</div></div></div>
+<div class=sec>${sh('기본정보',`<button class="lk rmx" data-a=rmsim data-id=${s.id} title="이 심을 앱에서 지우기 (게임에는 그대로)">삭제</button>`)}
+<div class=big><div class=im>${TH(s)}</div><div class=info id=sinfo>${simInfo(s,L)}</div></div></div>
 <div class=sec>${sh('증명사진',`<button data-a=addprof data-id=${s.id}>ADD</button>`)}
-<div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')||'<span class=mut>증명사진이 없어요</span>'}</div></div>
+${pr.length?`<div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')}</div>`:'<p class="mut emp0">(비었음)</p>'}</div>
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
 <div class=sec>${sh('가계도')}${treeView(s.id)}</div>
-<div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<span class=mut>이 심을 태그한 스크린샷이 없어요 (앨범 탭에서 등장 심으로 넣어요)</span>'})()}</div>`}
+<div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<p class="mut emp0" title="앨범 탭에서 등장 심으로 넣어요">(비었음)</p>'})()}</div>`}
 async function viewAlb(a){const v=$('#vw');v.innerHTML=`<img id=vi src="${Media.url(a.photo)}"><p class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</p><div class=bar><button data-a=vx>닫기</button><button data-a=ea data-id=${a.id}>수정</button></div>`;v.showModal();
 try{if(Media.folder.supported&&FN&&await Media.folder.ensure()){const u=await Media.folder.fileUrl(a.id);if(u)$('#vi').src=u}}catch(e){}}
 /* ---- 이벤트 ---- */
-document.addEventListener('change',e=>{if(e.target.id=='ps'){if(window.MCUI&&MCUI.count()&&!confirm('저장 안 한 플레이 설정(MCCC) 변경이 있어요. 버리고 다른 플레이로 갈까요?')){e.target.value=S.play;return}S.play=e.target.value;S.sim=null;S.fs='';S.pnew=0;if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';S.tf='';render()}if(e.target.id=='fs'){S.fs=e.target.value;render()}if(e.target.id=='ssv'){SS.view=e.target.value;SS.sel.clear();SS.cur=null;render()}if(e.target.id=='ssh'){SS.hh=e.target.value;render()}if(e.target.id=='sss'){SS.sim=e.target.value;render()}if(e.target.id=='ts'){S.tf=e.target.value;render()}});
+document.addEventListener('change',async e=>{if(e.target.id=='ps'){if(window.MCUI&&MCUI.count()&&!confirm('저장 안 한 플레이 설정(MCCC) 변경이 있어요. 버리고 다른 플레이로 갈까요?')){e.target.value=S.play;return}S.play=e.target.value;S.sim=null;S.fs='';S.pnew=0;if(S.tab=='play'&&S.pb=='mng')S.pb='cur';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';S.tf='';render();{const st=PF.st,P=curP();if(st&&st.ea&&!st.need&&!st.plan&&st.cur&&P&&st.cur.id!==P.id){S.tab='play';S.pb='cur';render();PF.fromSel=1;try{await pfAct('pfswitch')}finally{PF.fromSel=0}}}}if(e.target.id=='fs'){S.fs=e.target.value;render()}if(e.target.id=='ssv'){SS.view=e.target.value;SS.sel.clear();SS.cur=null;render()}if(e.target.id=='ssh'){SS.hh=e.target.value;render()}if(e.target.id=='sss'){SS.sim=e.target.value;render()}if(e.target.id=='ts'){S.tf=e.target.value;render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;try{switch(a){
-case'tab':if(S.tab=='play'&&id=='play'&&WIDE()){S.pb='mng';S.pnew=0}S.tab=id;S.sim=null;S.ed=null;try{localStorage.setItem('smsm:tab',id)}catch(x){}if(id=='alb'&&SS.dir)ssRefresh();break;
+case'tab':if(S.tab=='play'&&id=='play'&&WIDE()){S.pb='cur';S.pnew=0}S.tab=id;S.sim=null;S.ed=null;try{localStorage.setItem('smsm:tab',id)}catch(x){}if(id=='alb'&&SS.dir)ssRefresh();break;
 case'sim':{if(S.tab=='sim'&&WIDE()&&$('.split .sl')){S.sim=id;S.ed=null;onRow('.sl .sr',id);pdSet(simView(byId('sim',id)),1);return}
  if(!S.sim&&S.tab=='sim'&&!WIDE())S.ly=scrollY;S.tab='sim';S.sim=id;S.ed=null;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return}
 case'back':S.sim=null;S.ed=null;render();scrollTo(0,S.ly||0);return;
 case'install':doInstall();return;case's4perm':{try{const h=S4.need;if(h&&await h.requestPermission({mode:'read'})==='granted')await s4Scan(h)}catch(x){}break}case'reload':location.reload();return;case'edx':S.ed=null;break;
-case'rmsim':if(!confirm('이 심을 삭제할까요?'))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
+case'rmsim':if(!confirm(`「${nm(byId('sim',id))}」을(를) 앱에서 지울까요? (게임에는 그대로 남아요)`))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
 case'oiset':case'oisave':case'oirevert':case'oireload':case'oipick':return OIUI.onClick(a,t);
-case'pb':case'pnew':case'pnewx':{if(a=='pb'&&e.target.closest('select'))return;S.pnew=a=='pnew'?1:0;S.pb=a=='pb'?id:'mng';
- if(WIDE()&&$('.split.ply')){document.querySelectorAll('.pbk').forEach(b=>b.classList.toggle('on',b.dataset.id==S.pb));$('.split.ply>.pd').classList.toggle('mcwrap',S.pb=='mc');$('.split.ply>.pd').classList.toggle('flush',S.pb=='opt');pdSet(pbPanel(curP()),1);return}
+case'pdel':{const p=curP();if(!p||!confirm(`플레이 「${pfLabel(p)}」를 앱에서 지울까요?\n심·관계·앨범 태그 같은 이 플레이 기록이 같이 지워져요. 게임 폴더는 그대로예요.`))return;await rm('play',p.id);S.play='';S.pb='cur';S.pnew=0;break}
+case'pb':case'pnew':case'pnewx':{S.pnew=a=='pnew'?1:0;if(a=='pb')S.pb=id;else if(!S.pb||S.pb=='mng')S.pb='cur';
+ if(WIDE()&&$('.split.ply')){document.querySelectorAll('.pbk').forEach(b=>b.classList.toggle('on',S.pnew?b.classList.contains('pbk0'):b.dataset.id==S.pb));$('.split.ply>.pd').classList.toggle('mcwrap',!S.pnew&&S.pb=='mc');$('.split.ply>.pd').classList.toggle('flush',!S.pnew&&S.pb=='opt');pdSet(pbPanel(curP()),1);return}
  S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return}
 case'pbback':S.pb=null;S.pnew=0;render();scrollTo(0,0);return;
 case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:today()});break}
-case'ssc':return ssClick(id,e);case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
+case'ssc':return ssClick(id,e);case'ssasc':SS.asc=!SS.asc;try{localStorage.setItem('smsm:ssasc',SS.asc?'1':'')}catch(x){}return render();case'ssedf':{if(SS.edf.has(id)){SS.edf.delete(id);if(id=='memo'&&ssMT){clearTimeout(ssMT);const v=$('#ssmemo');if(v)await ssSave(SS.cur,{memo:v.value||null})}}else SS.edf.add(id);ssDetRefresh();const f=id=='memo'?$('#ssmemo'):id=='hh'?$('.tb[data-k=hh] .tbi'):$('.rsf');if(SS.edf.has(id)&&f)f.focus();return}case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcsrc':case'mcpimp':case'mcpdef':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
 case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
