@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.4 (2026-12-11)
+# smsm 추억 모드 — 0.5 (2026-12-11)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -13,7 +13,7 @@ import sims4.commands
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.4'
+VERSION = '0.5'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -375,12 +375,46 @@ def reload_data(keep_travel=True):
     _DATA['slot'] = s
 
 
+def _mark_current(slot):
+    """smsm이 '지금 세이브'를 알 수 있게: smsm_추억/지금.json = {slot, at}"""
+    try:
+        p = os.path.join(_dir(), '지금.json')
+        with open(p + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump({'slot': str(slot), 'at': time.strftime('%Y-%m-%d %H:%M:%S')}, f, ensure_ascii=False)
+        os.replace(p + '.tmp', p)
+    except Exception:
+        _err('mark_current')
+
+
+def _stamp(d):
+    """smsm이 날짜를 '게임 N일째'만으로 채울 수 있게: 계절 달력 기준점과 심마다 지금 연령"""
+    try:
+        now = services.time_service().sim_now
+        day = int(now.absolute_days()) + 1
+        ss = services.season_service()
+        if ss is not None and ss.season is not None:
+            ln = ss.season_content.length.in_days()
+            order = ['SPRING', 'SUMMER', 'FALL', 'WINTER']
+            nm = ss.season.name
+            d['cal'] = {'len': int(ln), 'day': day, 'season': order.index(nm) if nm in order else 0,
+                        'sday': int((now - ss.season_content.start_time).in_days()) + 1}
+        for sid, r in d['sims'].items():
+            si = _si(sid)
+            if si is not None:
+                w = _when(si)
+                r['now'] = {'day': w.get('day'), 'age': w.get('age'), 'aday': w.get('aday')}
+    except Exception:
+        _err('stamp')
+
+
 def commit(slot):
     """게임 저장이 끝났을 때 — 지금 파일에 새 추억을 합쳐 그 세이브 번호 파일로"""
     src = _DATA.get('slot')
     d = _apply(_read(src if src not in (None, 'unknown') else slot), list(_PEND), list(_DROP))
     d['snap'] = _DATA.get('snap') or d.get('snap') or {}
+    _stamp(d)
     _write(str(slot), d)
+    _mark_current(slot)
     _PEND[:] = []
     _DROP[:] = []
     _DATA.clear()
@@ -1081,6 +1115,7 @@ try:
         try:
             reload_data(True)
             _register()
+            _mark_current(_DATA.get('slot'))
             _LIVE[0] = True
             refresh_households()
             d = _load()

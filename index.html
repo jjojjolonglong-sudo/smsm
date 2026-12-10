@@ -115,18 +115,21 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .sh h3{margin:0;font-size:15px;flex:1}.sh button{padding:3px 12px;font-size:12px}
 .big .info{flex:1;min-width:0}.ppfx{font-size:12px;margin:0 0 6px;color:var(--blue)}.ppfx .lk{font-size:12px;margin-left:6px}
 .emp0{margin:2px 0 0;font-size:13px}
-.mml{display:flex;flex-direction:column}.mmi{display:flex;gap:12px;padding:6px 4px;border-bottom:1px dashed var(--ln);cursor:pointer;font-size:13.5px;line-height:1.45}.mmi:hover{background:#ef7f8612}
+.mml{display:flex;flex-direction:column}.mmi{display:flex;gap:12px;padding:6px 4px;border-bottom:1px dashed var(--ln);font-size:13.5px;line-height:1.45}.mmi:hover{background:#ef7f8612}
 .mmdt{width:150px;flex:none;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.mmdt b{font-weight:600}.mmdt span{color:var(--mut);font-size:11px}
 .mmtx{flex:1;min-width:0}.mmon{color:var(--mut)}.mmdot{display:inline-block;width:8px;height:8px;margin-right:7px;vertical-align:1px;background:var(--blue,#2a60c6)}
 .mmi.p3 .mmtx{font-weight:600}.mmi.p3 .mmdot{background:var(--sel,#e0283f)}.mmi.p1{color:var(--mut)}.mmi.p1 .mmdot{background:none;border:1px solid var(--mut);width:6px;height:6px}
-.mmsl{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 8px}.mmsl .lk{font-size:12px;padding:1px 8px;border:1px solid var(--ln)}.mmsl .lk.on{border-color:var(--sel,#e0283f);color:var(--sel,#e0283f)}
 .sh .lk{border:0;background:none;padding:3px 4px;font-size:12px;color:var(--mut);cursor:pointer;box-shadow:none}.sh .lk:hover{color:var(--sel,#e0283f)}
 .mmft{font-size:11.5px;margin:8px 0 0}@media(max-width:600px){.mmdt{width:112px}}
-.mmf{border:1px solid var(--blue,#2a60c6);background:var(--card);padding:10px;margin:4px 0 8px;display:flex;flex-direction:column;gap:7px;font-size:13px}
-.mmk{width:34px;flex:none;color:var(--mut)}.mmr .fx{flex:1;min-width:0}
-.mmr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.mmr input,.mmr select{height:30px;box-sizing:border-box;padding:3px 7px}.mmr .n3{width:56px}.mmr .n4{width:70px}.mmr select{width:auto}.mmr .sp{width:8px}
-.mmp{padding:2px 12px!important;font-size:12px}.mmp.on{background:var(--blue,#2a60c6)!important;color:#fff!important;border-color:var(--blue,#2a60c6)!important}
-.mmb{display:flex;gap:6px;align-items:center}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
+.mmf{border:1px solid var(--blue,#2a60c6);background:var(--card);padding:6px 8px;margin:3px 0 5px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.mmf input{height:26px;box-sizing:border-box;padding:2px 7px;font-size:12.5px}.mmf .mmtx2{width:100%}
+.mmr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.mmr .n4{width:62px}.mmo{flex:1;min-width:120px}
+.mmlk{flex:1;color:var(--mut);font-size:12px;border:1px dashed var(--ln);height:26px;line-height:24px;padding:0 7px;box-sizing:border-box}
+.mmseg{display:inline-flex}.mmp{padding:0 10px!important;height:26px;font-size:12px}.mmseg .mmp+.mmp{margin-left:-1px}
+.mmp.on{background:var(--blue,#2a60c6)!important;color:#fff!important;border-color:var(--blue,#2a60c6)!important}
+#mmdv{font-size:11.5px;margin-left:4px}
+.mmb{display:flex;gap:6px;align-items:center}.mmb button{padding:2px 12px;font-size:12px}
+.mmi.ed{cursor:pointer}.mmi:not(.ed){cursor:default}.mmi:not(.ed):hover{background:none}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
 .sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
@@ -1120,7 +1123,7 @@ case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:to
 case'ssc':return ssClick(id,e);case'ssasc':SS.asc=!SS.asc;try{localStorage.setItem('smsm:ssasc',SS.asc?'1':'')}catch(x){}return render();case'ssedf':{if(SS.edf.has(id)){SS.edf.delete(id);if(id=='memo'&&ssMT){clearTimeout(ssMT);const v=$('#ssmemo');if(v)await ssSave(SS.cur,{memo:v.value||null})}}else SS.edf.add(id);ssDetRefresh();const f=id=='memo'?$('#ssmemo'):id=='hh'?$('.tb[data-k=hh] .tbi'):$('.rsf');if(SS.edf.has(id)&&f)f.focus();return}case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcsrc':case'mcpimp':case'mcpdef':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
-case'mmre':case'mmweak':case'mmperm':case'mmslot':case'mmadd':case'mmed':case'mmx':case'mmpw':case'mmok':case'mmdel':return MEM.onClick(a,t);
+case'mmre':case'mmweak':case'mmperm':case'mmedit':case'mmadd':case'mmed':case'mmx':case'mmpw':case'mmok':case'mmdel':return MEM.onClick(a,t);
 case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':case'ppfixclr':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
