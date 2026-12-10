@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.2 (2026-12-11)
+# smsm 추억 모드 — 0.3 (2026-12-11)
 # 첫 묶음: 탄생·성장 · 가족 · 관계
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 이 파일을 읽음)
 # 오류: 같은 폴더 오류.txt / 처음 보는 관계 표시 이름: 기록_시험.txt
@@ -10,13 +10,14 @@ import sims4.commands
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.2'
+VERSION = '0.3'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
 
 # ---------- 성장 발달(영아·유아·어린이) 이정표 이름 ----------
 GROW = {
+    'infantMilestones_Generic_BirthAtHospital': '병원에서 태어남',
     'infantMilestones_FineMotor_Clapping': '처음 박수를 침', 'infantMilestones_FineMotor_Grabbing': '처음 물건을 잡음',
     'infantMilestones_FineMotor_PincerGrasp': '손가락으로 집기 시작함', 'infantMilestones_FineMotor_Reaching': '손을 뻗기 시작함',
     'infantMilestones_FineMotor_ToeInMouth': '발가락을 입에 넣음', 'infantMilestones_FineMotor_Waving': '처음 손을 흔듦',
@@ -49,7 +50,7 @@ GROW = {
     'lifeMilestone_FirstDayOfGradeSchool': '처음 학교에 감', 'lifeMilestone_BeganPuberty': '사춘기가 시작됨',
 }
 # 이정표로 받는 '처음' 사건(상대 없음)
-LIFE = {'lifeMilestone_EngagementRejected': ('propose_no', '청혼을 거절당함', STRONG)}
+LIFE = {}
 
 # ---------- 관계 표시 → 추억 ----------
 # (종류, 글, 세기, 한 번만 기준) — 'pair' 같은 상대와 한 번, 'day' 같은 상대와 하루 한 번
@@ -67,6 +68,7 @@ BITS = {
     'romantic-Broken_Up_Engaged': ('breakup', '파혼함', STRONG, 'day'),
     'romantic_FirstKiss': ('kiss', '첫 키스', MID, 'pair'),
     'romantic-HaveDoneWooHoo': ('woohoo', '첫 관계', MID, 'pair'),
+    'Khlas:Relationship_HadSexWith': ('woohoo', '첫 관계', MID, 'pair'),   # WickedWhims 애니메이션 팩 쪽 표시
     'ShortTermBits_Arguments_HadArgument': ('fight', '싸움', WEAK, 'day'),
     'lifeMilestoneBit_JustCaughtSimCheating': ('cheated_on', '바람피운 걸 알게 됨', STRONG, 'day'),
     'lifeMilestoneBit_JustCaughtCheatingBySim': ('caught', '바람피우다 들킴', MID, 'day'),
@@ -75,6 +77,14 @@ BITS = {
     'romantic-Widower': ('widow', '배우자를 잃음', STRONG, 'pair'),
     'romantic_Target_LeftTheAlterOf_Actor': ('jilted', '결혼식장에서 버림받음', STRONG, 'day'),
 }
+# 상호작용 결과로 받는 것: 이름 앞부분 → (실패할 때 [건 쪽, 받은 쪽], 성공할 때 [건 쪽, 받은 쪽])
+ASKS = (
+    ('mixer_social_AskToBeBoyfriend', (('ask_no', '연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 말을 거절함', MID)), None),
+    ('mixer_social_AskToBeGirlfriend', (('ask_no', '연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 말을 거절함', MID)), None),
+    ('mixer_social_Propose_targeted_romance', (('propose_no', '청혼했다가 거절당함', STRONG), ('propose_refuse', '청혼을 거절함', MID)), None),
+    ('mixer_social_AskToBeBestFriends', (('bff_no', '단짝이 되자고 했다가 거절당함', MID), None), None),
+    ('mixer_social_BreakUp_targeted', None, ('dump', 'dumped')),
+)
 LIFE_FIRST = {'kiss': ('인생 첫 키스', STRONG), 'woohoo': ('인생 첫 관계', STRONG)}
 
 
@@ -124,12 +134,19 @@ def _slot():
 
 
 _DATA = {'slot': None}
+_FRESH = [True]          # 집을 막 불러왔을 때만 True — 놀다가 슬롯 번호가 바뀌면(새 게임을 처음 저장·다른 이름으로 저장) 기록을 들고 감
 
 
 def _load():
     s = _slot()
     if _DATA.get('slot') == s:
         return _DATA
+    if _DATA.get('slot') and not _FRESH[0] and s != 'unknown':
+        _DATA['slot'] = s
+        _DATA['from'] = _DATA.get('from') or []
+        _save()
+        return _DATA
+    _FRESH[0] = False
     _DATA.clear()
     _DATA.update({'slot': s, 'v': 2, 'sims': {}, 'snap': {}})
     p = os.path.join(_dir(), s + '.json')
@@ -302,6 +319,10 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True):
         key = once
     if key and any(m.get('key') == key for m in r['mem']):
         return False
+    if kind == 'breakup' and other is not None:                  # 상호작용에서 먼저 '차임·찼음'을 받았으면 그걸로
+        for m in r['mem']:
+            if m.get('kind') in ('dump', 'dumped') and m.get('other') == oid and m.get('when', {}).get('day') == w.get('day'):
+                return False
     m = {'kind': kind, 'text': text, 'p': power, 'when': w, 't': round(time.time())}
     if other is not None:
         m['other'] = oid
@@ -339,7 +360,7 @@ def on_bit(si, bname, other):
     info = BITS.get(bname)
     if info is None:
         low = bname.lower()
-        if 'cheat' in low or 'woohoo' in low or 'sex' in low or 'romantic' in low or 'ww_' in low:
+        if ('cheat' in low or 'woohoo' in low or 'sex' in low or 'romantic' in low or 'ww_' in low or 'reject' in low) and not low.startswith('romanticcombo'):
             _log_new('관계 표시', bname)
         return
     kind, text, power, once = info
@@ -417,6 +438,60 @@ def on_born(parent, babies):
                 add_memory(c, 'sibling_born', t, STRONG, b, once='sb:%s' % b.sim_id)
 
 
+def on_adopted(parent, child):
+    if child is None:
+        return
+    ps = [_si(x) for x in _parents(child)] or [parent]
+    if parent is not None and parent not in ps:
+        ps.append(parent)
+    pn = ' · '.join(_name(p) for p in ps if p is not None)
+    add_memory(child, 'adopted', '입양됨' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='adopted')
+    done = set()
+    for p in ps:
+        if p is None or int(p.sim_id) in done:
+            continue
+        done.add(int(p.sim_id))
+        add_memory(p, 'adopt', '아이를 입양함', STRONG, child, once='adopt:%s' % child.sim_id)
+        for cid in _children(p):
+            c = _si(cid)
+            if c is None or cid == int(child.sim_id) or cid in done:
+                continue
+            done.add(cid)
+            add_memory(c, 'sibling_adopted', '입양으로 형제자매가 생김', MID, child, once='sa:%s' % child.sim_id)
+
+
+def on_interaction(si, inter):
+    try:
+        nm = inter.affordance.__name__
+    except Exception:
+        return
+    if not nm.startswith('mixer_social_'):
+        return
+    for pre, fail, ok in ASKS:
+        if not nm.startswith(pre):
+            continue
+        res = str(getattr(inter, 'global_outcome_result', ''))
+        tgt = getattr(inter, 'target', None)
+        other = getattr(tgt, 'sim_info', None)
+        if other is None:
+            return
+        if 'FAIL' in res and fail:
+            a, b = fail
+            add_memory(si, a[0], a[1], a[2], other, once='day')
+            if b:
+                add_memory(other, b[0], b[1], b[2], si, once='day')
+        elif 'SUCCESS' in res and ok:
+            add_memory(si, ok[0], '이별을 고함', STRONG, other, once='day')
+            add_memory(other, ok[1], '차임', STRONG, si, once='day')
+            for x, y in ((si, other), (other, si)):                 # 먼저 들어간 '헤어짐'은 지움
+                r = _load()['sims'].get(str(x.sim_id))
+                if r:
+                    d = _when(x).get('day')
+                    r['mem'] = [m for m in r['mem'] if not (m.get('kind') == 'breakup' and m.get('other') == str(y.sim_id) and m.get('when', {}).get('day') == d)]
+            _save()
+        return
+
+
 def _alien(si):
     try:
         return any('alien' in t.__name__.lower() for t in si.trait_tracker.equipped_traits)
@@ -425,7 +500,9 @@ def _alien(si):
 
 
 def on_pregnant(si, partner):
-    if partner is not None and _alien(partner) and not _alien(si):
+    if partner is None:
+        add_memory(si, 'pregnant_science', '과학의 힘으로 아기를 가짐', STRONG, None, once='day')
+    elif _alien(partner) and not _alien(si):
         add_memory(si, 'pregnant_alien', '외계인 아이를 임신함', STRONG, None, once='day')
     else:
         add_memory(si, 'pregnant', '임신함', STRONG, partner, once='day')
@@ -474,6 +551,14 @@ def _played_now():
     return cur
 
 
+def _fresh_member(si):
+    r = _rec(si)
+    if not r['mem'] and int(si.age) in (1, 128):
+        return True
+    today = _when(None).get('day', 0)
+    return any(m.get('kind') in ('born', 'adopted') and today - m.get('when', {}).get('day', -99) <= 1 for m in r['mem'])
+
+
 def refresh_households():
     d = _load()
     old = d.get('snap') or {}
@@ -494,8 +579,8 @@ def refresh_households():
                 continue
             o = old.get(sid)
             if o is None:
-                if int(si.age) in (1, 128) and not _rec(si)['mem']:
-                    continue                                  # 갓 태어난 아기 — 출생으로 기록됨
+                if _fresh_member(si):
+                    continue                                  # 막 태어났거나 입양된 심 — 따로 기록됨
                 mates = (by_hh_new.get(v[0], set()) - {sid}) & set(old.keys())
                 add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day')
                 for m in mates:
@@ -509,7 +594,7 @@ def refresh_households():
                 for m in (by_hh_old.get(o[0], set()) - {sid}):
                     if m in cur and cur[m][0] == o[0]:
                         add_memory(_si(m), 'mate_out', '동거인이 떠남', MID, si, once='day')
-                for m in (was - {sid}):
+                for m in ([] if _fresh_member(si) else (was - {sid})):
                     if m in cur and cur[m][0] == v[0]:
                         add_memory(_si(m), 'mate_in', '동거인이 생김', MID, si, once='day')
             elif o[1] != v[1] and v[1] not in ('0', ''):
@@ -565,6 +650,13 @@ class _Handler:
                     on_bit(sim_info, getattr(bit, '__name__', str(bit)), _si(kw.get('target_sim_id')))
             elif event == TestEvent.OffspringCreated:
                 on_born(sim_info, list(kw.get('offspring_infos') or []))
+            elif event == TestEvent.ChildAdopted:
+                on_adopted(sim_info, kw.get('adopted_sim_info'))
+                _later_refresh()
+            elif event == TestEvent.InteractionComplete:
+                inter = kw.get('interaction')
+                if inter is not None and sim_info is not None:
+                    on_interaction(sim_info, inter)
             elif event == TestEvent.SimDeathTypeSet:
                 on_death(sim_info)
             elif event in (TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged):
@@ -575,7 +667,7 @@ class _Handler:
 
 _HANDLER = _Handler()
 EVENTS = (TestEvent.AgedUp, TestEvent.AddRelationshipBit, TestEvent.OffspringCreated, TestEvent.SimDeathTypeSet,
-          TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged)
+          TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged, TestEvent.ChildAdopted, TestEvent.InteractionComplete)
 
 
 def _register():
@@ -611,6 +703,7 @@ try:
         r = _orig_loaded(self, *a, **k)
         try:
             _DATA['slot'] = None
+            _FRESH[0] = True
             _register()
             _LIVE[0] = True
             refresh_households()
@@ -643,6 +736,9 @@ try:                                                      # 임신
             pa = parent_a.sim_info if hasattr(parent_a, 'sim_info') else parent_a
             pb = parent_b.sim_info if hasattr(parent_b, 'sim_info') else parent_b
             other = pb if pb is not None and pb is not me else pa
+            org = str(a[0] if a else k.get('pregnancy_origin', '')).upper()
+            if 'SCIENCE' in org:
+                other = None
             if me is not None:
                 on_pregnant(me, other if other is not me else None)
     _wrap(PregnancyTracker, 'start_pregnancy', _after_preg)
@@ -673,7 +769,8 @@ except Exception:
 def show_memories_for(si, sim=None):
     r = _load()['sims'].get(str(si.sim_id))
     lines = []
-    for m in (r['mem'] if r else []):
+    ms = sorted(r['mem'] if r else [], key=lambda m: (m.get('when', {}).get('day', 0), m.get('when', {}).get('hm', ''), m.get('t', 0)))
+    for m in ms:
         o = (' — ' + m['oname']) if m.get('oname') else ''
         lines.append('%s\n   %s%s' % (_when_text(m.get('when', {})), m['text'], o))
     body = '\n'.join(lines) if lines else '아직 추억이 없어요.'
