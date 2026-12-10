@@ -113,7 +113,8 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .nw{display:flex;gap:6px;margin-top:4px}.nw[hidden]{display:none}
 .sec{margin-top:22px}.sh{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--ln);padding-bottom:6px;margin-bottom:10px}
 .sh h3{margin:0;font-size:15px;flex:1}.sh button{padding:3px 12px;font-size:12px}
-.big .info{flex:1;min-width:0}.emp0{margin:2px 0 0;font-size:13px}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
+.big .info{flex:1;min-width:0}.ppfx{font-size:12px;margin:0 0 6px;color:var(--blue)}.ppfx .lk{font-size:12px;margin-left:6px}
+.emp0{margin:2px 0 0;font-size:13px}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
 .sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
@@ -876,14 +877,14 @@ function ppGrid(){const d=$('#dg'),sim=PP.sim,mine=new Set(D.album.filter(a=>a.p
  <div class=ppbar><span class=mut>자를 스크린샷을 고르세요</span><span style="flex:1"></span>${mine.size?`<label class=chk style="margin:0;font-size:12px"><input type=checkbox id=ppall ${PP.all?'checked':''}> 모든 스크린샷 (끄면 이 심이 나온 것만)</label>`:''}</div>
  ${body}<div class=bar><span style="flex:1"></span><button type=button data-a=ppx>${PP.x?'‹ 돌아가기':'취소'}</button></div></div>`;
  ppBind();ssObserve()}
-function ppBind(){const ty=$('#ppty'),st=$('#ppst'),al=$('#ppall');if(ty)ty.onchange=()=>PP.type=ty.value;if(st)st.onchange=()=>PP.stage=st.value;if(al)al.onchange=()=>{PP.all=al.checked;ppGrid()}}
+function ppBind(){const ty=$('#ppty'),st=$('#ppst'),al=$('#ppall');if(ty)ty.onchange=()=>{PP.type=ty.value;if(PP.bm&&PP.type=='formal')ppFixApply();const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()};if(st)st.onchange=()=>PP.stage=st.value;if(al)al.onchange=()=>{PP.all=al.checked;ppGrid()}}
 function ppEdit(){const d=$('#dg'),x=PP.x;d.innerHTML=`<div class=svd><h3>증명사진 수정 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
  <div class=ppcur><div class=im>${IM(x.profile)}</div><button type=button data-a=ppchg>스크린샷에서 다시 자르기</button></div>
  <p id=er class=err></p><div class=bar><button type=button class=danger data-a=ppdel>삭제</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;if(!d.open)d.showModal();ppBind()}
 async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$('#dg');d.querySelector('.ppbar .mut').textContent='여는 중…';
- PP.f=f;PP.bm=await createImageBitmap(await f.h.getFile());const W=PP.bm.width,H=PP.bm.height,h=H*.8,w=h*3/4;PP.c={x:(W-w)/2,y:(H-h)/2,w};
+ PP.f=f;PP.bm=await createImageBitmap(await f.h.getFile());const W=PP.bm.width,H=PP.bm.height,h=H*.8,w=h*3/4;PP.c={x:(W-w)/2,y:(H-h)/2,w};PP.fixed=PP.type=='formal'&&ppFixApply();
  d.innerHTML=`<div class=svd><h3>증명사진 자르기 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
- <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (3:4 · 저장은 150×200 썸네일이라 네모는 그보다 작아지지 않아요)</p>
+ <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (3:4 · 저장은 150×200 썸네일이라 네모는 그보다 작아지지 않아요)</p><p class=ppfx id=ppfx>${ppFixNote()}</p>
  <div class=ppcw><div class=ppc><img id=ppimg src="${SS.url.get(f.n+'|'+f.t)||''}" alt=""><div class=ppbx><i></i></div></div><div class=ppv><canvas id=ppcv width=150 height=200></canvas><span class=mut>미리보기</span></div></div>
  <p id=er class=err></p><div class=bar><button type=button data-a=ppback>‹ 다른 스크린샷</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;
  ppBind();const im=$('#ppimg');try{const u=URL.createObjectURL(await f.h.getFile());im.onload=()=>{ppDraw()};im.src=u;PP.u&&URL.revokeObjectURL(PP.u);PP.u=u}catch(e){}
@@ -895,6 +896,10 @@ async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$
   if(drag.m=='m')PP.c={...drag.c,x:drag.c.x+dx,y:drag.c.y+dy};else PP.c={...drag.c,w:Math.max(PPMIN,drag.c.w+Math.max(dx,dy*3/4))};ppClamp()};
  box.onpointerup=()=>drag=null;
  box.onwheel=e=>{e.preventDefault();const c=PP.c,w=Math.max(PPMIN,c.w*(e.deltaY>0?1.06:1/1.06)),cx=c.x+c.w/2,cy=c.y+c.w*2/3;PP.c={x:cx-w/2,y:cy-w*2/3,w};ppClamp()}}
+/* 포멀 사진 자르기 자리 기억 — CAS 클로즈업은 늘 같은 자리라, 한 번 정한 네모를 다음 포멀 사진에도 그대로(사진 크기가 다르면 비율로 맞춤) */
+const ppFixGet=()=>{try{return JSON.parse(localStorage.getItem('smsm:ppfix')||'null')}catch(e){return null}};
+function ppFixApply(){const f=ppFixGet();if(!f||!PP.bm)return false;const k=PP.bm.width/f.W;PP.c={x:f.x*k,y:f.y*k,w:f.w*k};ppClamp();return true}
+function ppFixNote(){const f=ppFixGet();if(PP.type!='formal')return'';return f?`포멀 자리 기억됨 — 저장하면 이 자리를 다음 포멀 사진에도 써요 <button type=button class=lk data-a=ppfixclr>기억 지우기</button>`:'포멀 사진은 저장할 때 이 네모 자리를 기억해서 다음에도 같은 자리로 열어요'}
 const PPMIN=150;   /* 증명사진은 세로 200px(150×200)로 저장돼요 — 그보다 작게 자르면 흐려져서 최소 크기 */
 function ppClamp(){const W=PP.bm.width,H=PP.bm.height,c=PP.c;c.w=Math.max(Math.min(PPMIN,W,H*3/4),Math.min(c.w,W,H*3/4));c.x=Math.min(Math.max(0,c.x),W-c.w);c.y=Math.min(Math.max(0,c.y),H-c.w*4/3);ppDraw()}
 function ppDraw(){const b=$('.ppbx'),c=PP.c,W=PP.bm.width,H=PP.bm.height;if(b){b.style.left=c.x/W*100+'%';b.style.top=c.y/H*100+'%';b.style.width=c.w/W*100+'%';b.style.height=c.w*4/3/H*100+'%'}
@@ -903,10 +908,10 @@ const c0w=()=>Math.max(150,PP.c.w);
 async function ppSave(){const er=$('#er');let h=PP.x&&PP.x.profile;
  if(PP.bm){er.textContent='저장 중…';const cv=document.createElement('canvas');const ow=Math.min(450,Math.round(c0w())),oh=Math.round(ow*4/3);cv.width=ow;cv.height=oh;const c=PP.c;cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,ow,oh);
   const b=await new Promise(r=>cv.toBlob(r,'image/png'));h=await up(new File([b],'profile.png',{type:'image/png'}))}
- if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});ppClose();render()}
+ if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});if(PP.bm&&PP.type=='formal'){const c=PP.c;try{localStorage.setItem('smsm:ppfix',JSON.stringify({x:c.x,y:c.y,w:c.w,W:PP.bm.width,H:PP.bm.height}))}catch(e){}}ppClose();render()}
 function ppClose(){const d=$('#dg');if(d.open)d.close();d.classList.remove('ppw');if(PP.u){URL.revokeObjectURL(PP.u);PP.u=null}PP.bm=null}
 async function ppAct(a,id){switch(a){case'pppick':return ppPick(id);case'ppback':PP.bm=null;return ppGrid();case'ppchg':if(!SS.loaded)await ssInit();return ppGrid();
- case'ppx':if(PP.x){PP.bm=null;return ppEdit()}return ppClose();case'ppsave':return ppSave().catch(x=>$('#er')?$('#er').textContent=x.message:alert(x.message));
+ case'ppfixclr':try{localStorage.removeItem('smsm:ppfix')}catch(e){}{const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()}return;case'ppx':if(PP.x){PP.bm=null;return ppEdit()}return ppClose();case'ppsave':return ppSave().catch(x=>$('#er')?$('#er').textContent=x.message:alert(x.message));
  case'ppdel':if(!confirm('이 증명사진을 지울까요?'))return;await rm('profile',PP.x.id);ppClose();return render()}}
 function albForm(a,pre){const id=a?a.id:nid(),v=a||{sims:pre?[pre]:S.fs?[S.fs]:[]};
 modal(a?'스샷 수정':'스샷 추가',[{k:'photo',l:'사진 (원본은 연결된 폴더에 보관)',t:'p',w:1},{k:'sims',l:'관련 심',t:'spm',o:sims().map(q=>[q.id,nm(q)])}],v,async(o,f)=>{
@@ -1101,7 +1106,7 @@ case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:to
 case'ssc':return ssClick(id,e);case'ssasc':SS.asc=!SS.asc;try{localStorage.setItem('smsm:ssasc',SS.asc?'1':'')}catch(x){}return render();case'ssedf':{if(SS.edf.has(id)){SS.edf.delete(id);if(id=='memo'&&ssMT){clearTimeout(ssMT);const v=$('#ssmemo');if(v)await ssSave(SS.cur,{memo:v.value||null})}}else SS.edf.add(id);ssDetRefresh();const f=id=='memo'?$('#ssmemo'):id=='hh'?$('.tb[data-k=hh] .tbi'):$('.rsf');if(SS.edf.has(id)&&f)f.focus();return}case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcsrc':case'mcpimp':case'mcpdef':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
-case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
+case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':case'ppfixclr':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
 case'va':return viewAlb(byId('album',id));case'vx':$('#vw').close();$('#vw').classList.remove('ssfull');return;
