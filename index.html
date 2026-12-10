@@ -114,7 +114,19 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .sec{margin-top:22px}.sh{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--ln);padding-bottom:6px;margin-bottom:10px}
 .sh h3{margin:0;font-size:15px;flex:1}.sh button{padding:3px 12px;font-size:12px}
 .big .info{flex:1;min-width:0}.ppfx{font-size:12px;margin:0 0 6px;color:var(--blue)}.ppfx .lk{font-size:12px;margin-left:6px}
-.emp0{margin:2px 0 0;font-size:13px}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
+.emp0{margin:2px 0 0;font-size:13px}
+.mml{display:flex;flex-direction:column}.mmi{display:flex;gap:12px;padding:6px 4px;border-bottom:1px dashed var(--ln);cursor:pointer;font-size:13.5px;line-height:1.45}.mmi:hover{background:#ef7f8612}
+.mmdt{width:150px;flex:none;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.mmdt b{font-weight:600}.mmdt span{color:var(--mut);font-size:11px}
+.mmtx{flex:1;min-width:0}.mmon{color:var(--mut)}.mmdot{display:inline-block;width:8px;height:8px;margin-right:7px;vertical-align:1px;background:var(--blue,#2a60c6)}
+.mmi.p3 .mmtx{font-weight:600}.mmi.p3 .mmdot{background:var(--sel,#e0283f)}.mmi.p1{color:var(--mut)}.mmi.p1 .mmdot{background:none;border:1px solid var(--mut);width:6px;height:6px}
+.mmsl{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 8px}.mmsl .lk{font-size:12px;padding:1px 8px;border:1px solid var(--ln)}.mmsl .lk.on{border-color:var(--sel,#e0283f);color:var(--sel,#e0283f)}
+.sh .lk{border:0;background:none;padding:3px 4px;font-size:12px;color:var(--mut);cursor:pointer;box-shadow:none}.sh .lk:hover{color:var(--sel,#e0283f)}
+.mmft{font-size:11.5px;margin:8px 0 0}@media(max-width:600px){.mmdt{width:112px}}
+.mmf{border:1px solid var(--blue,#2a60c6);background:var(--card);padding:10px;margin:4px 0 8px;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.mmk{width:34px;flex:none;color:var(--mut)}.mmr .fx{flex:1;min-width:0}
+.mmr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.mmr input,.mmr select{height:30px;box-sizing:border-box;padding:3px 7px}.mmr .n3{width:56px}.mmr .n4{width:70px}.mmr select{width:auto}.mmr .sp{width:8px}
+.mmp{padding:2px 12px!important;font-size:12px}.mmp.on{background:var(--blue,#2a60c6)!important;color:#fff!important;border-color:var(--blue,#2a60c6)!important}
+.mmb{display:flex;gap:6px;align-items:center}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
 .sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
@@ -267,6 +279,7 @@ header .top,nav{max-width:1372px}header .top{gap:8px}
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/media.js"></script>
 <script src="s4save.js"></script>
 <script src="mccc.js"></script>
+<script src="mem.js"></script>
 <script>
 const SA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;   // 설치된 앱으로 열었는지
 const CFG=window.APP_CONFIG||{};
@@ -1084,11 +1097,12 @@ return`${WIDE()?'':'<div class=bar><button data-a=back>← BACK</button></div>'}
 ${pr.length?`<div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><div class=im>${IM(x.profile)}</div><div class=mut>${x.type=='formal'?'포멀':'인포멀'} · ${KO[ST.indexOf(x.stage)]||'-'}</div></div>`).join('')}</div>`:'<p class="mut emp0">(비었음)</p>'}</div>
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
 <div class=sec>${sh('가계도')}${treeView(s.id)}</div>
+${window.MEM?MEM.sec(s):''}
 <div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<p class="mut emp0" title="앨범 탭에서 등장 심으로 넣어요">(비었음)</p>'})()}</div>`}
 async function viewAlb(a){const v=$('#vw');v.innerHTML=`<img id=vi src="${Media.url(a.photo)}"><p class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</p><div class=bar><button data-a=vx>닫기</button><button data-a=ea data-id=${a.id}>수정</button></div>`;v.showModal();
 try{if(Media.folder.supported&&FN&&await Media.folder.ensure()){const u=await Media.folder.fileUrl(a.id);if(u)$('#vi').src=u}}catch(e){}}
 /* ---- 이벤트 ---- */
-document.addEventListener('change',async e=>{if(e.target.id=='ps'){if(window.MCUI&&MCUI.count()&&!confirm('저장 안 한 플레이 설정(MCCC) 변경이 있어요. 버리고 다른 플레이로 갈까요?')){e.target.value=S.play;return}S.play=e.target.value;S.sim=null;S.fs='';S.pnew=0;if(S.tab=='play'&&S.pb=='mng')S.pb='cur';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';S.tf='';render();{const st=PF.st,P=curP();if(st&&st.ea&&!st.need&&!st.plan&&st.cur&&P&&st.cur.id!==P.id){S.tab='play';S.pb='cur';render();PF.fromSel=1;try{await pfAct('pfswitch')}finally{PF.fromSel=0}}}}if(e.target.id=='fs'){S.fs=e.target.value;render()}if(e.target.id=='ssv'){SS.view=e.target.value;SS.sel.clear();SS.cur=null;render()}if(e.target.id=='ssh'){SS.hh=e.target.value;render()}if(e.target.id=='sss'){SS.sim=e.target.value;render()}if(e.target.id=='ts'){S.tf=e.target.value;render()}});
+document.addEventListener('change',async e=>{if(e.target.id=='ps'){if(window.MCUI&&MCUI.count()&&!confirm('저장 안 한 플레이 설정(MCCC) 변경이 있어요. 버리고 다른 플레이로 갈까요?')){e.target.value=S.play;return}S.play=e.target.value;S.sim=null;S.fs='';S.pnew=0;if(window.MEM)MEM.reset();if(S.tab=='play'&&S.pb=='mng')S.pb='cur';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}SS.loaded=false;SS.cur=null;SS.sel.clear();SS.hh='';SS.sim='';S.tf='';render();{const st=PF.st,P=curP();if(st&&st.ea&&!st.need&&!st.plan&&st.cur&&P&&st.cur.id!==P.id){S.tab='play';S.pb='cur';render();PF.fromSel=1;try{await pfAct('pfswitch')}finally{PF.fromSel=0}}}}if(e.target.id=='fs'){S.fs=e.target.value;render()}if(e.target.id=='ssv'){SS.view=e.target.value;SS.sel.clear();SS.cur=null;render()}if(e.target.id=='ssh'){SS.hh=e.target.value;render()}if(e.target.id=='sss'){SS.sim=e.target.value;render()}if(e.target.id=='ts'){S.tf=e.target.value;render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;try{switch(a){
 case'tab':if(S.tab=='play'&&id=='play'&&WIDE()){S.pb='cur';S.pnew=0}S.tab=id;S.sim=null;S.ed=null;try{localStorage.setItem('smsm:tab',id)}catch(x){}if(id=='alb'&&SS.dir)ssRefresh();break;
 case'sim':{if(S.tab=='sim'&&WIDE()&&$('.split .sl')){S.sim=id;S.ed=null;onRow('.sl .sr',id);pdSet(simView(byId('sim',id)),1);return}
@@ -1106,6 +1120,7 @@ case'endplay':{const p=curP();await put('play',{...p,end_date:p.end_date?null:to
 case'ssc':return ssClick(id,e);case'ssasc':SS.asc=!SS.asc;try{localStorage.setItem('smsm:ssasc',SS.asc?'1':'')}catch(x){}return render();case'ssedf':{if(SS.edf.has(id)){SS.edf.delete(id);if(id=='memo'&&ssMT){clearTimeout(ssMT);const v=$('#ssmemo');if(v)await ssSave(SS.cur,{memo:v.value||null})}}else SS.edf.add(id);ssDetRefresh();const f=id=='memo'?$('#ssmemo'):id=='hh'?$('.tb[data-k=hh] .tbi'):$('.rsf');if(SS.edf.has(id)&&f)f.focus();return}case'ssim':return ssSim(id);case'ssgo':S.tab='alb';SS.view='all';SS.cur=id;S.resetPd=1;render();if(!WIDE())scrollTo(0,0);return;case'ssperm':case'ssrescan':case'ssmulti':case'ssall':case'ssnone':case'ssback':case'ssbig':case'sstrash':case'sstrash1':case'ssrestore':case'ssrestore1':case'sskill':case'sskill1':case'ssempty':return ssAct(a,id);
 case'mcode':case'mcundo':case'mcage':case'mcmodson':case'mcrevert':case'mcreload':case'mcsave':case'mcpick':case'mcpicki':case'mnum':case'mcfold':case'mcmod':case'mcsrc':case'mcpimp':case'mcpdef':case'mcpsave':case'mcpload':case'mcpover':case'mcpren':case'mcpdel':return MCUI.onClick(a,t);
 case'pfclaim':case'pfpick':case'pfpick2':case'pfperm':case'pfchk':case'pfbat':case'pfcancel':case'pfresok':case'pfsetup':case'pfswitch':case'pfapply':case'pfreg':case'pfuntag':return pfAct(a,id);case'addsim':return simForm();case'svopen':return svOpen(false);case'svpick':SV.fname=SV.files[+id].n;return svLoad(SV.files[+id].f);case'wbopen':SV.wun=null;return svOpen(true);case'edopen':return svOpen('e');case'edapply':return edApply();case'edgo':return edGo();case'edclr':SV.ed=new Map();return edList();case'ednpc':SV.enpc=!SV.enpc;return edList();case'wbgo':return wbGo();case'wbrest':return wbRestore(id);case'svgo':return svGo();case'editsim':S.ed=id;break;
+case'mmre':case'mmweak':case'mmperm':case'mmslot':case'mmadd':case'mmed':case'mmx':case'mmpw':case'mmok':case'mmdel':return MEM.onClick(a,t);
 case'addprof':return profForm(null,byId('sim',id));case'pppick':case'ppback':case'ppchg':case'ppx':case'ppsave':case'ppdel':case'ppfixclr':return ppAct(a,id);case'ep':{const x=byId('profile',id);return profForm(x,byId('sim',x.sim))}
 case'addrel':return relForm(null,id?{sim1:id}:null);case'addrel2':{const[x,y]=id.split('|');return relForm(null,{sim1:x,sim2:y})}case'er':return relForm(byId('rel',id));
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));

@@ -1,16 +1,19 @@
-# smsm 추억 모드 — 0.3 (2026-12-11)
-# 첫 묶음: 탄생·성장 · 가족 · 관계
-# 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 이 파일을 읽음)
+# smsm 추억 모드 — 0.4 (2026-12-11)
+# 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
+# 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
+# 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
+#   추억 하나 = {id, kind, text, p, when, tick, (other, oname, key, src='smsm', edited)}
+#   심마다 gone = smsm에서 지운 추억의 key 목록(같은 사건이 다시 들어오지 않게)
 # 오류: 같은 폴더 오류.txt / 처음 보는 관계 표시 이름: 기록_시험.txt
 # 추억 보기(이번 판): 치트 창(Ctrl+Shift+C)에 memories
-import os, json, time, traceback
+import os, json, time, traceback, uuid
 
 import services
 import sims4.commands
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.3'
+VERSION = '0.4'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -49,8 +52,150 @@ GROW = {
     'lifeMilestone_LostFirstTooth': '첫 이가 빠짐', 'lifeMilestone_LearnedToRideBike': '자전거를 배움',
     'lifeMilestone_FirstDayOfGradeSchool': '처음 학교에 감', 'lifeMilestone_BeganPuberty': '사춘기가 시작됨',
 }
-# 이정표로 받는 '처음' 사건(상대 없음)
-LIFE = {}
+# 인생 이정표 → 추억 (종류, 글, 세기). 관계·출생·결혼처럼 다른 길로 받는 것은 뺌
+_DEG = {'ArtHistory': '미술사', 'Biology': '생물학', 'Communications': '커뮤니케이션', 'ComputerScience': '컴퓨터 과학',
+        'CulinaryArts': '요리', 'Drama': '연극', 'Economics': '경제학', 'FineArt': '순수 미술', 'History': '역사',
+        'LanguageLiterature': '언어·문학', 'Physics': '물리학', 'Psychology': '심리학', 'Villainy': '악당학'}
+LIFE = {
+    # 학교·대학
+    'lifeMilestone_HighSchoolGraduated': ('school', '고등학교를 졸업함', STRONG),
+    'lifeMilestone_HighSchoolDroppedOut': ('school', '고등학교를 그만둠', STRONG),
+    'lifeMilestone_HighSchoolExpelled': ('school', '고등학교에서 퇴학당함', STRONG),
+    'lifeMilestone_PromRoyalty': ('school', '프롬 킹·퀸으로 뽑힘', MID),
+    'lifeMilestone_ReachedTopOfAfterSchoolActivity': ('school', '방과 후 활동에서 최고가 됨', MID),
+    'lifeMilestone_FirstHopscotchWin': ('play', '처음 사방치기에서 이김', WEAK),
+    'lifeMilestone_FirstMarblesWin': ('play', '처음 구슬치기에서 이김', WEAK),
+    # 일
+    'lifeMilestone_GotJob': ('job', '일자리를 얻음', MID),
+    'lifeMilestone_QuitJob': ('job', '일을 그만둠', MID),
+    'lifeMilestone_GotFired': ('job', '해고당함', STRONG),
+    'lifeMilestone_GotLaidOff': ('job', '정리 해고당함', STRONG),
+    'lifeMilestone_FirstPromotion': ('job', '처음 승진함', MID),
+    'lifeMilestone_ReachedTopOfCareer': ('job', '직업에서 정상에 오름', STRONG),
+    'lifeMilestone_Retired': ('job', '은퇴함', STRONG),
+    'lifeMilestone_FirstTimeBurningOut': ('job', '처음 번아웃이 옴', MID),
+    'lifeMilestone_SmallBusiness_Register': ('job', '내 가게를 차림', STRONG),
+    'lifeMilestone_SmallBusiness_FirstSimoleon': ('job', '내 가게에서 첫 돈을 범', MID),
+    'lifeMilestone_SmallBusiness_Sell': ('job', '내 가게를 팖', MID),
+    # 명성·평판
+    'lifeMilestone_MaxStarCelebrity': ('fame', '최고 스타가 됨', STRONG),
+    'lifeMilestone_ReputationAtrocious': ('fame', '평판이 바닥을 침', MID),
+    'lifeMilestone_ReputationPristine': ('fame', '평판이 최고가 됨', MID),
+    'lifeMilestone_Hermit': ('fame', '은둔자가 됨', MID),
+    # 집·돈
+    'lifeMilestone_WonLottery': ('money', '복권에 당첨됨', STRONG),
+    'lifeMilestone_GotEvicted': ('home', '집에서 쫓겨남', STRONG),
+    'lifeMilestone_FirstFire': ('home', '처음 불이 남', MID),
+    'lifeMilestone_FirstBreakIn': ('home', '처음 도둑이 듦', MID),
+    'lifeMilestone_FirstBurglarVisit': ('home', '처음 도둑을 마주침', MID),
+    'lifeMilestone_FirstMoldExposure': ('home', '처음 곰팡이에 시달림', WEAK),
+    # 죽음·특별
+    'lifeMilestone_SavedFromDeath': ('special', '죽을 뻔하다 살아남', STRONG),
+    'lifeMilestone_Resurrected': ('special', '되살아남', STRONG),
+    'lifeMilestone_ResurrectedBySim': ('special', '누군가 덕분에 되살아남', STRONG),
+    'lifeMilestone_ResurrectedSim': ('special', '누군가를 되살림', STRONG),
+    'lifeMilestone_EatenByCowplant': ('special', '카우플랜트에게 먹힐 뻔함', STRONG),
+    'lifeMilestone_StruckByLightning': ('special', '번개에 맞음', MID),
+    'lifeMilestone_AbductedByAliens': ('special', '외계인에게 납치됨', STRONG),
+    'lifeMilestone_FirstTimePossessed': ('special', '처음 빙의됨', MID),
+    'lifeMilestone_Firsts_FirstObjectPossession': ('special', '처음 물건에 홀림', WEAK),
+    'lifeMilestone_Firsts_FirstMarkofEdith': ('special', '처음 에디스의 표식을 받음', WEAK),
+    'lifeMilestone_Firsts_FirstFuneral': ('special', '처음 장례식에 감', MID),
+    'lifeMilestone_Firsts_FirstLoss': ('special', '처음 누군가를 잃음', STRONG),
+    'lifeMilestone_SurvivedHauntedHouse': ('special', '귀신의 집에서 살아남', MID),
+    'lifeMilestone_SmackedByAgnes': ('special', '애그니스에게 맞음', WEAK),
+    'lifeMilestone_DefeatedMotherPlant': ('special', '마더 플랜트를 물리침', STRONG),
+    'lifeMilestone_BeatGreg': ('special', '그렉을 이김', MID),
+    'lifeMilestone_Life_Reincarnated': ('special', '환생함', STRONG),
+    'lifeMilestone_Life_HadSimGrim': ('special', '저승사자의 아이를 가짐', STRONG),
+    'lifeMilestone_Social_WoohooGrim': ('special', '저승사자와 관계를 맺음', MID),
+    'lifeMilestone_Life_TooMuchNectar': ('special', '넥타를 너무 많이 마심', WEAK),
+    'lifeMilestone_Life_FinishUnfinishedBusiness': ('special', '이승의 미련을 풂', STRONG),
+    'lifeMilestone_Life_TopEvilGhost': ('special', '최고의 악령이 됨', MID),
+    'lifeMilestone_Life_TopGoodGhost': ('special', '최고의 착한 유령이 됨', MID),
+    'lifeMilestone_Life_CryptFriend': ('special', '지하 묘지에서 친구를 사귐', MID),
+    'lifeMilestone_SylvanGlade': ('place', '실반 글레이드를 찾음', MID),
+    'lifeMilestone_Sixam': ('place', '식삼에 감', MID),
+    'lifeMilestone_ForgottenGrotto': ('place', '잊힌 동굴을 찾음', MID),
+    'lifeMilestone_OmiscanTemple': ('place', '오미스칸 신전을 탐험함', MID),
+    'lifeMilestone_WonVillageFair': ('play', '마을 축제에서 우승함', MID),
+    'lifeMilestone_GotFirstTattoo': ('body', '첫 문신을 새김', MID),
+    'lifeMilestone_GaveFirstTattoo': ('body', '처음 남에게 문신을 해 줌', WEAK),
+    'lifeMilestone_SelfDiscovery': ('self', '나를 알게 됨', MID),
+    'lifeMilestone_FirstBladderFail': ('oops', '처음 바지에 실수함', WEAK),
+    'lifeMilestone_FirstEnergyFail': ('oops', '처음 지쳐 쓰러짐', WEAK),
+    'lifeMilestone_FirstFight': ('fight', '처음 크게 싸움', MID),
+    'lifeMilestone_Enemy': ('fight', '처음 원수가 생김', MID),
+    'lifeMilestone_Life_MidLifeCrisis_Adventure': ('life', '중년의 위기를 넘김 (모험)', STRONG),
+    'lifeMilestone_Life_MidLifeCrisis_Create': ('life', '중년의 위기를 넘김 (창작)', STRONG),
+    'lifeMilestone_Life_MidLifeCrisis_Relationship': ('life', '중년의 위기를 넘김 (관계)', STRONG),
+    'lifeMilestone_Life_MidLifeCrisis_Success': ('life', '중년의 위기를 넘김 (성공)', STRONG),
+    'lifeMilestone_Life_FinishBucketList': ('life', '버킷 리스트를 다 이룸', STRONG),
+    'lifeMilestone_ChildhoodPhase': ('life', '어린 시절 한 시기를 지남', WEAK),
+    # 오컬트
+    'lifeMilestone_BecameVampire': ('occult', '뱀파이어가 됨', STRONG),
+    'lifeMilestone_BecameWerewolf': ('occult', '늑대인간이 됨', STRONG),
+    'lifeMilestone_BecameMermaid': ('occult', '인어가 됨', STRONG),
+    'lifeMilestone_BecameSpellcaster': ('occult', '마법사가 됨', STRONG),
+    'lifeMilestone_BecameFairyOccult': ('occult', '요정이 됨', STRONG),
+    'lifeMilestone_BecamePlantSim': ('occult', '식물 심이 됨', STRONG),
+    'lifeMilestone_BecameNonOccult': ('occult', '평범한 심으로 돌아옴', STRONG),
+    'lifeMilestone_WerewolfPackLeaderA': ('occult', '늑대 무리의 우두머리가 됨', STRONG),
+    'lifeMilestone_WerewolfPackLeaderB': ('occult', '늑대 무리의 우두머리가 됨', STRONG),
+    # 동물
+    'lifeMilestone_AdoptedPet': ('pet', '반려동물을 들임', MID),
+    'lifeMilestone_Life_AdoptedHorse': ('pet', '말을 들임', MID),
+    'lifeMilestone_AdoptedTiger': ('pet', '호랑이를 들임', MID),
+    'lifeMilestone_Life_FoalBirth': ('pet', '망아지가 태어남', MID),
+    'lifeMilestone_FirstVictory_HorseCompetition': ('pet', '처음 승마 대회에서 이김', MID),
+    'lifeMilestone_UltimateChampion_HorseCompetition': ('pet', '승마 대회 최고 챔피언이 됨', STRONG),
+}
+for _k, _v in _DEG.items():
+    LIFE['lifeMilestone_EarnedDegree_' + _k] = ('school', '학위를 받음 (%s)' % _v, STRONG)
+
+# 야망 이름 (smsm game.json에서 — DLC를 사면 다시 뽑기)
+ASP_TR = {"9282": "마스터 셰프", "9283": "음료 혼합의 달인", "9469": "영혼의 동반자", "23824": "연애 중독자", "25114": "보디빌더", "25148": "엄청난 갑부", "25149": "저택의 귀족", "25275": "스타 코미디언", "25276": "만인의 친구", "25277": "파티광", "25380": "공공의 적", "25381": "장난의 대가", "25440": "만물박사", "25441": "컴퓨터 고수", "25442": "괴팍한 천재", "25547": "탁월한 화가", "25548": "베스트셀러 작가", "25549": "음악 천재", "25690": "천방지축 악동", "25691": "미술 신동", "25692": "사교 나비", "25693": "영재", "25785": "명문가", "25786": "행복한 대가족", "40647": "프리랜서 식물학자", "40648": "낚시 전문가", "40649": "큐레이터", "108621": "캠핑 마니아", "122911": "무리의 우두머리", "132266": "구운 치즈 샌드위치", "144947": "도시 토박이", "154779": "착한 뱀파이어", "155320": "마스터 뱀파이어", "155355": "뱀파이어 가족", "165023": "최고의 부모", "171763": "진정한 동물의 친구", "178992": "정글 탐험가", "179021": "고고학자", "192891": "세계적인 유명인", "192952": "화가", "193521": "대배우", "198698": "긍정의 기운 챌린지", "199862": "유행의 선도자", "199864": "셰프", "199865": "운동선수", "201593": "긍정의 기운 챌린지", "204020": "스트레인저빌의 수수께끼", "211968": "해변의 삶", "217371": "주문과 마법", "217384": "물약 조달자", "227099": "학술", "231598": "마스터 메이커", "232039": "환경 혁신가", "239956": "뜨개질 {F0.여왕}{M0.제왕}", "256745": "터무니없이 불결함", "256746": "완벽한 청결", "260900": "시골 관리인", "270850": "내적 평화", "270852": "참선 현자", "270853": "셀프 케어 전문가", "274010": "이웃의 고민 상담가", "275416": "애정 빌런", "282914": "추앙 받는 아이콘", "283111": "드라마 라마", "283112": "목표 지향", "283113": "짜릿한 인생", "290415": "늑대인간의 새로운 시작", "290416": "외로운 늑대", "290417": "협동체의 사절", "290418": "반항적인 와일드팡", "290419": "치료제 수색자", "308414": "파자마 파티광", "308415": "몸과 마음", "308416": "놀이 대장", "308417": "창의력 천재", "321396": "챔피언 기수", "335219": "시장 거물", "339002": "가전 마법사", "339115": "과즙 제조 전문가", "341030": "수준 높은 입주자", "341031": "별 다섯 개짜리 부동산 거물", "341032": "토마랑 지식의 샘", "341033": "비밀의 탐구자", "378861": "영혼의 여정", "380173": "유령 역사가", "396862": "나쁜 손버릇", "406907": "마스터 멘토", "406909": "존경받는 기업가", "443381": "요정 이야기", "443429": "불협화음 요정", "443430": "조화로운 요정", "444082": "엘릭서 지상주의자", "444083": "자연 유목민", "492782": "원한의 달인"}
+ASP_ST = {"9199": [9282, 1], "9200": [9282, 2], "24917": [9282, 3], "24918": [9282, 4], "9201": [9283, 1], "9202": [9283, 2], "24915": [9283, 3], "24916": [9283, 4], "9459": [23824, 1], "9465": [9469, 2], "24957": [9469, 3], "24958": [9469, 4], "9464": [23824, 2], "24961": [23824, 3], "24962": [23824, 4], "12189": [25114, 1], "12191": [25114, 2], "12192": [25114, 3], "12193": [25114, 4], "25141": [25148, 1], "25139": [25148, 2], "25140": [25148, 3], "25142": [25148, 4], "25143": [25149, 1], "25144": [25149, 2], "25145": [25149, 3], "25146": [25149, 4], "110769": [25275, 1], "25267": [25275, 2], "25268": [25275, 3], "25269": [25275, 4], "25262": [25277, 1], "25264": [25276, 2], "25265": [25276, 3], "25266": [25276, 4], "25270": [25277, 2], "25271": [25277, 3], "25272": [25277, 4], "34004": [25381, 1], "25375": [25380, 2], "25376": [25380, 3], "25377": [25380, 4], "25371": [25381, 2], "25372": [25381, 3], "25374": [25381, 4], "25447": [25442, 1], "25456": [25440, 2], "25457": [25440, 3], "25455": [25440, 4], "25448": [25441, 1], "25449": [25441, 2], "25450": [25441, 3], "25451": [25441, 4], "25452": [25442, 2], "25453": [25442, 3], "25454": [25442, 4], "25557": [25547, 1], "25559": [25547, 2], "25560": [25547, 3], "25561": [25547, 4], "25566": [25548, 1], "25563": [25548, 2], "25564": [25548, 3], "25565": [25548, 4], "25567": [25549, 1], "25568": [25549, 2], "25569": [25549, 3], "25571": [25549, 4], "25699": [25690, 1], "25700": [25690, 2], "25701": [25690, 3], "25727": [25691, 1], "25703": [25691, 2], "25704": [25691, 3], "25705": [25692, 1], "25706": [25692, 2], "25707": [25692, 3], "25708": [25693, 1], "25709": [25693, 2], "25710": [25693, 3], "25787": [25786, 1], "25789": [25786, 2], "25794": [25785, 3], "25795": [25785, 4], "25792": [25786, 3], "25793": [25786, 4], "40657": [40647, 1], "40658": [40647, 2], "40659": [40647, 3], "40660": [40647, 4], "40718": [40648, 1], "40664": [40648, 2], "40665": [40648, 3], "40666": [40648, 4], "40656": [40649, 1], "40661": [40649, 2], "40662": [40649, 3], "40663": [40649, 4], "108624": [108621, 1], "108625": [108621, 2], "108626": [108621, 3], "108627": [108621, 4], "122890": [122911, 1], "122892": [122911, 2], "122893": [122911, 3], "122894": [122911, 4], "132268": [132266, 1], "132272": [132266, 2], "132278": [132266, 3], "141956": [144947, 1], "141957": [144947, 2], "141958": [144947, 3], "141959": [144947, 4], "154808": [154779, 1], "154773": [154779, 2], "154774": [154779, 3], "154775": [154779, 4], "155351": [155320, 1], "155352": [155320, 2], "155353": [155320, 3], "155354": [155320, 4], "155345": [155355, 1], "155347": [155355, 2], "155348": [155355, 3], "155349": [155355, 4], "167785": [165023, 1], "165032": [165023, 2], "165068": [165023, 3], "165069": [165023, 4], "171758": [171763, 1], "171759": [171763, 2], "171760": [171763, 3], "171761": [171763, 4], "178995": [178992, 1], "178997": [178992, 2], "178998": [178992, 3], "178999": [178992, 4], "179025": [179021, 1], "179026": [179021, 2], "179027": [179021, 3], "179028": [179021, 4], "192886": [192891, 1], "192887": [192891, 2], "192888": [192891, 3], "192889": [192891, 4], "192930": [192952, 1], "197679": [192952, 2], "197680": [192952, 3], "197681": [192952, 4], "193514": [193521, 1], "193515": [193521, 2], "193516": [193521, 3], "193517": [193521, 4], "198702": [198698, 1], "198703": [198698, 2], "198704": [198698, 3], "198705": [198698, 4], "199867": [199862, 1], "201235": [199862, 2], "201232": [199862, 3], "201229": [199862, 4], "200590": [199864, 1], "201236": [199864, 2], "201233": [199864, 3], "201230": [199864, 4], "200591": [199865, 1], "201234": [199865, 2], "201231": [199865, 3], "201228": [199865, 4], "201496": [201593, 1], "201495": [201593, 2], "201494": [201593, 3], "201493": [201593, 4], "204039": [204020, 1], "204040": [204020, 2], "204041": [204020, 3], "204042": [204020, 4], "211945": [211968, 1], "211946": [211968, 2], "211947": [211968, 3], "211944": [211968, 4], "217341": [217371, 1], "217342": [217371, 2], "217343": [217371, 3], "217344": [217371, 4], "217387": [217384, 1], "217388": [217384, 2], "217390": [217384, 3], "217389": [217384, 4], "226994": [227099, 1], "226995": [227099, 2], "226996": [227099, 3], "226997": [227099, 4], "231476": [231598, 1], "231636": [231598, 2], "231640": [231598, 3], "231647": [231598, 4], "231910": [232039, 1], "231911": [232039, 2], "231912": [232039, 3], "239959": [239956, 1], "239960": [239956, 2], "239961": [239956, 3], "239958": [239956, 4], "256736": [256745, 1], "256739": [256745, 2], "256741": [256745, 3], "256742": [256745, 4], "256735": [256746, 1], "256740": [256746, 2], "256743": [256746, 3], "256744": [256746, 4], "260906": [260900, 1], "260907": [260900, 2], "260908": [260900, 3], "260909": [260900, 4], "270855": [270850, 1], "270856": [270852, 1], "270857": [270853, 1], "273849": [274010, 1], "275417": [275416, 1], "282200": [282914, 1], "282240": [282914, 2], "282320": [282914, 3], "282183": [283111, 1], "283088": [283111, 2], "283089": [283111, 3], "282198": [283112, 1], "283106": [283112, 2], "283108": [283112, 3], "282192": [283113, 1], "283109": [283113, 2], "283110": [283113, 3], "290421": [290415, 1], "290422": [290416, 1], "290423": [290417, 1], "290424": [290418, 1], "290425": [290419, 1], "308381": [308414, 1], "308382": [308414, 2], "308383": [308414, 3], "308375": [308415, 1], "308376": [308415, 2], "308377": [308415, 3], "308378": [308416, 1], "308379": [308416, 2], "308380": [308416, 3], "308372": [308417, 1], "308373": [308417, 2], "308374": [308417, 3], "321395": [321396, 1], "335215": [335219, 1], "335216": [335219, 2], "335217": [335219, 3], "335218": [335219, 4], "338995": [339002, 1], "338996": [339002, 2], "338997": [339002, 3], "338998": [339002, 4], "339120": [339115, 1], "341039": [341030, 1], "341040": [341030, 2], "341041": [341030, 3], "341035": [341031, 1], "341036": [341031, 2], "341037": [341031, 3], "341043": [341032, 1], "341044": [341032, 2], "341045": [341032, 3], "341047": [341033, 1], "341048": [341033, 2], "341049": [341033, 3], "377605": [378861, 1], "378311": [380173, 1], "378312": [380173, 2], "378313": [380173, 3], "378314": [380173, 4], "396848": [396862, 1], "406898": [406907, 1], "406899": [406907, 2], "406900": [406907, 3], "406901": [406907, 4], "406903": [406909, 1], "406904": [406909, 2], "406905": [406909, 3], "406906": [406909, 4], "443380": [443381, 1], "443386": [443381, 2], "443428": [443429, 1], "443427": [443430, 1], "444085": [444082, 1], "444086": [444082, 2], "444087": [444082, 3], "444089": [444083, 1], "456801": [444083, 2], "492713": [492782, 1], "492758": [492782, 2], "492759": [492782, 3], "492760": [492782, 4]}
+CAREER_KO = {
+    'career_Adult_Active_ActorCareer': '배우', 'career_Adult_Active_Doctor': '의사', 'career_Adult_Active_Scientist': '과학자',
+    'career_Adult_Astronaut': '우주비행사', 'career_Adult_Athletic': '운동선수', 'career_Adult_Business': '비즈니스',
+    'career_Adult_Criminal': '범죄자', 'career_Adult_Culinary': '요리사', 'career_Adult_Entertainer': '엔터테이너',
+    'career_Adult_Freelancer_Artist': '프리랜서 예술가', 'career_Adult_Painter': '화가', 'career_Adult_SecretAgent': '비밀 요원',
+    'career_Adult_StyleInfluencer': '스타일 인플루언서', 'career_Adult_TechGuru': '기술 전문가', 'career_Adult_Writer': '작가',
+    'career_Adult_PartTime_Babysitter': '베이비시터', 'career_Adult_PartTime_Barista': '바리스타', 'career_Adult_PartTime_Diver': '잠수부',
+    'career_Adult_PartTime_FastFood': '패스트푸드 직원', 'career_Adult_PartTime_Fisherman': '어부', 'career_Adult_PartTime_Lifeguard': '인명 구조원',
+    'career_Adult_PartTime_ManualLabor': '육체노동자', 'career_Adult_PartTime_Retail': '판매원',
+    'careers_Adult_Active_Reaper': '저승사자', 'careers_Adult_Activist': '정치인', 'careers_Adult_CivilDesigner': '도시 설계사',
+    'careers_Adult_Conservationist': '환경 보호 운동가', 'careers_Adult_Critic': '평론가', 'careers_Adult_Education': '교육자',
+    'careers_Adult_Engineer': '엔지니어', 'careers_Adult_Gardener': '정원사', 'careers_Adult_InteriorDecorator': '인테리어 디자이너',
+    'careers_Adult_Law': '법조인', 'careers_Adult_Military': '군인', 'careers_Adult_Mortician': '장의사', 'careers_Adult_SocialMedia': '소셜 미디어',
+    'careers_Adult_Freelancer_Agency_Fashion_Photographer': '패션 사진작가', 'careers_Adult_Freelancer_Agency_Maker': '프리랜서 메이커',
+    'careers_Adult_Freelancer_Agency_ParanormalInvestigator': '초자연 조사관', 'careers_Adult_Freelancer_Agency_Programmer': '프리랜서 프로그래머',
+    'careers_Adult_Freelancer_Agency_Writer': '프리랜서 작가', 'careers_Adult_Freelancer_No_Agency': '프리랜서',
+    'careers_Adult_PartTime_Handyperson': '수리공', 'detectiveCareer_1': '형사', 'workFromHomeCareer_Naturopath': '자연 요법사',
+    'career_Teen_Babysitter': '베이비시터', 'career_Teen_Barista': '바리스타', 'career_Teen_FastFood': '패스트푸드 직원',
+    'career_Teen_Lifeguard': '인명 구조원', 'career_Teen_ManualLabor': '육체노동자', 'career_Teen_Retail': '판매원',
+    'career_Teen_SimsfluencerSideHustle': '심즈플루언서', 'career_Teen_StreamerSideHustle': '스트리머',
+    'careers_Adult_PartTime_SimsfluencerSideHustle': '심즈플루언서', 'careers_Adult_PartTime_StreamerSideHustle': '스트리머',
+}
+SCHOOL = {'career_Child_GradeSchool': '초등학교', 'career_Teen_HighSchool': '고등학교'}
+
+# 기술 이름 (기술 최고 레벨 추억)
+SKILL_KO = {
+    'Acting': '연기', 'Apothecary': '약제', 'Archaeology': '고고학', 'Baking': '베이킹', 'Bartending': '믹솔로지',
+    'Charisma': '카리스마', 'Comedy': '코미디', 'DJMixing': 'DJ 믹싱', 'EquestrianSkill': '승마', 'Fabrication': '제작',
+    'Fishing': '낚시', 'FlowerArranging': '꽃꽂이', 'Gardening': '원예', 'GourmetCooking': '고급 요리', 'Guitar': '기타',
+    'Handiness': '손재주', 'Herbalism': '약초학', 'HomestyleCooking': '요리', 'Knitting': '뜨개질', 'Logic': '논리',
+    'Mischief': '장난', 'Painting': '그림', 'Papercraft': '종이 공예', 'Parenting': '육아', 'Photography': '사진',
+    'Piano': '피아노', 'PipeOrgan': '파이프 오르간', 'Pottery': '도예', 'Programming': '프로그래밍',
+    'ResearchDebate': '연구·토론', 'Robotics': '로봇 공학', 'RocketScience': '로켓 과학', 'Singing': '노래',
+    'Tattooing': '문신', 'Veterinarian': '수의학', 'VideoGaming': '비디오 게임', 'Violin': '바이올린',
+    'Wellness': '웰니스', 'Writing': '글쓰기', 'Dancing': '춤', 'DivingBoard': '다이빙', 'Entrepreneur': '사업',
+    'JuiceFizzing': '탄산 주스', 'JuicePong': '주스 퐁', 'LocalCulture': '현지 문화', 'MediaProduction': '미디어 제작',
+    'Medium': '영매', 'PingPong': '탁구', 'RanchNectar': '목장 넥타', 'Thanatology': '죽음학', 'Fitness': '운동',
+    'Archery': '양궁', 'Bowling': '볼링', 'Creativity': '창의력', 'Mental': '정신', 'Motor': '운동 능력',
+    'Social': '사교', 'CrossStitch': '십자수', 'DogTraining': '개 훈련',
+}
 
 # ---------- 관계 표시 → 추억 ----------
 # (종류, 글, 세기, 한 번만 기준) — 'pair' 같은 상대와 한 번, 'day' 같은 상대와 하루 한 번
@@ -133,41 +278,135 @@ def _slot():
         return 'unknown'
 
 
-_DATA = {'slot': None}
-_FRESH = [True]          # 집을 막 불러왔을 때만 True — 놀다가 슬롯 번호가 바뀌면(새 게임을 처음 저장·다른 이름으로 저장) 기록을 들고 감
+_DATA = {'slot': None, 'sims': {}, 'snap': {}}   # 지금 보이는 모양 = 파일 + 아직 저장 안 된 새 추억
+_PEND = []          # 저장 안 된 새 추억 [(sid, name, mem)]
+_DROP = []          # 저장 안 된 지우기 [(sid, id)] — 모드가 스스로 바꾼 것(헤어짐 → 차임 등)
+_SNAP = {'tick': 0}  # 가족 구성 기록을 마지막으로 바꾼 게임 시각
 
 
-def _load():
-    s = _slot()
-    if _DATA.get('slot') == s:
-        return _DATA
-    if _DATA.get('slot') and not _FRESH[0] and s != 'unknown':
-        _DATA['slot'] = s
-        _DATA['from'] = _DATA.get('from') or []
-        _save()
-        return _DATA
-    _FRESH[0] = False
-    _DATA.clear()
-    _DATA.update({'slot': s, 'v': 2, 'sims': {}, 'snap': {}})
-    p = os.path.join(_dir(), s + '.json')
-    if os.path.exists(p):
+def _path(slot):
+    return os.path.join(_dir(), '%s.json' % slot)
+
+
+def _norm(d):
+    d.setdefault('sims', {})
+    d.setdefault('snap', {})
+    for r in d['sims'].values():
+        r.setdefault('mem', [])
+        for m in r['mem']:
+            if not m.get('id'):
+                m['id'] = uuid.uuid4().hex[:12]
+    return d
+
+
+def _read(slot):
+    p = _path(slot)
+    if slot and os.path.exists(p):
         try:
             with open(p, encoding='utf-8') as f:
-                d = json.load(f)
-            _DATA['sims'] = d.get('sims', {})
-            _DATA['snap'] = d.get('snap', {})
+                return _norm(json.load(f))
         except Exception:
-            _err('load')
-    return _DATA
+            _err('read %s' % slot)
+    return _norm({})
 
 
-def _save():
-    d = _load()
+def _write(slot, d):
+    d['slot'] = slot
+    d['v'] = 4
     d['saved'] = time.strftime('%Y-%m-%d %H:%M:%S')
-    p = os.path.join(_dir(), d['slot'] + '.json')
+    p = _path(slot)
     with open(p + '.tmp', 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     os.replace(p + '.tmp', p)
+
+
+def _tick():
+    try:
+        return int(services.time_service().sim_now.absolute_ticks())
+    except Exception:
+        return 0
+
+
+def _load():
+    if _DATA.get('slot') is None:
+        reload_data(False)
+    return _DATA
+
+
+def _apply(d, pend, drop):
+    """파일 모양 d에 새 추억·지우기를 얹음 (smsm에서 지운 key는 건너뜀)"""
+    for sid, did in drop:
+        r = d['sims'].get(sid)
+        if r:
+            r['mem'] = [m for m in r['mem'] if m.get('id') != did]
+    for sid, name, m in pend:
+        r = d['sims'].setdefault(sid, {'name': name, 'mem': []})
+        r.setdefault('mem', [])
+        if not r.get('name') or not r.get('nfix'):
+            r['name'] = name
+        if any(x.get('id') == m['id'] for x in r['mem']):
+            continue
+        k = m.get('key')
+        if k and (k in r.get('gone', []) or any(x.get('key') == k for x in r['mem'])):
+            continue
+        r['mem'].append(m)
+    return d
+
+
+def reload_data(keep_travel=True):
+    """집을 불러올 때: 파일을 새로 읽고, 여행처럼 시간이 이어진 경우만 저장 안 된 추억을 남김"""
+    s = _slot()
+    now = _tick()
+    if keep_travel and _DATA.get('slot') == s:
+        pend = [x for x in _PEND if x[2].get('tick', 0) <= now]
+        drop = list(_DROP) if len(pend) == len(_PEND) else []
+        snap = _DATA.get('snap') if _SNAP['tick'] <= now else None
+    else:
+        pend, drop, snap = [], [], None
+    d = _apply(_read(s), pend, drop)
+    if snap is not None:
+        d['snap'] = snap
+    else:
+        _SNAP['tick'] = 0
+    _PEND[:] = pend
+    _DROP[:] = drop
+    _DATA.clear()
+    _DATA.update(d)
+    _DATA['slot'] = s
+
+
+def commit(slot):
+    """게임 저장이 끝났을 때 — 지금 파일에 새 추억을 합쳐 그 세이브 번호 파일로"""
+    src = _DATA.get('slot')
+    d = _apply(_read(src if src not in (None, 'unknown') else slot), list(_PEND), list(_DROP))
+    d['snap'] = _DATA.get('snap') or d.get('snap') or {}
+    _write(str(slot), d)
+    _PEND[:] = []
+    _DROP[:] = []
+    _DATA.clear()
+    _DATA.update(d)
+    _DATA['slot'] = str(slot)
+
+
+def _save():
+    pass   # 0.4부터 파일은 게임 저장 때만 씀
+
+
+def _forget(sid, pred):
+    """모드가 스스로 추억을 지울 때 (저장 전이면 그냥 빼고, 저장된 것이면 저장 때 지움)"""
+    r = _DATA['sims'].get(sid)
+    if not r:
+        return
+    keep = []
+    for m in r['mem']:
+        if pred(m):
+            if any(x[2] is m for x in _PEND):
+                _PEND[:] = [x for x in _PEND if x[2] is not m]
+            else:
+                _DROP.append((sid, m['id']))
+        else:
+            keep.append(m)
+    r['mem'] = keep
 
 
 # ---------- 날짜 ----------
@@ -297,11 +536,12 @@ _LIVE = [False]
 def _rec(si):
     d = _load()
     r = d['sims'].setdefault(str(si.sim_id), {'name': _name(si), 'mem': []})
-    r['name'] = _name(si)
+    if not r.get('nfix'):
+        r['name'] = _name(si)
     return r
 
 
-def add_memory(si, kind, text, power, other=None, once=None, notify=True):
+def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None):
     """once: 'pair' 같은 상대와 한 번 · 'day' 같은 상대와 하루 한 번 · 'ever' 평생 한 번 · 그 밖의 글이면 그 열쇠로 한 번"""
     if not _played(si):
         return False
@@ -317,20 +557,22 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True):
         key = kind
     elif once:
         key = once
-    if key and any(m.get('key') == key for m in r['mem']):
+    if key and (key in r.get('gone', []) or any(m.get('key') == key for m in r['mem'])):
         return False
     if kind == 'breakup' and other is not None:                  # 상호작용에서 먼저 '차임·찼음'을 받았으면 그걸로
         for m in r['mem']:
             if m.get('kind') in ('dump', 'dumped') and m.get('other') == oid and m.get('when', {}).get('day') == w.get('day'):
                 return False
-    m = {'kind': kind, 'text': text, 'p': power, 'when': w, 't': round(time.time())}
+    m = {'id': uuid.uuid4().hex[:12], 'kind': kind, 'text': text, 'p': power, 'when': w, 'tick': _tick(), 't': round(time.time())}
     if other is not None:
         m['other'] = oid
         m['oname'] = _name(other)
     if key:
         m['key'] = key
+    if ref:
+        m['ref'] = {a: b for a, b in ref.items() if b is not None}
     r['mem'].append(m)
-    _save()
+    _PEND.append((str(si.sim_id), r['name'], m))
     if notify and power >= MID:
         _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m else ''))
     return True
@@ -483,13 +725,126 @@ def on_interaction(si, inter):
         elif 'SUCCESS' in res and ok:
             add_memory(si, ok[0], '이별을 고함', STRONG, other, once='day')
             add_memory(other, ok[1], '차임', STRONG, si, once='day')
+            d = _when(None).get('day')
             for x, y in ((si, other), (other, si)):                 # 먼저 들어간 '헤어짐'은 지움
-                r = _load()['sims'].get(str(x.sim_id))
-                if r:
-                    d = _when(x).get('day')
-                    r['mem'] = [m for m in r['mem'] if not (m.get('kind') == 'breakup' and m.get('other') == str(y.sim_id) and m.get('when', {}).get('day') == d)]
-            _save()
+                yid = str(y.sim_id)
+                _forget(str(x.sim_id), lambda m: m.get('kind') == 'breakup' and m.get('other') == yid and m.get('when', {}).get('day') == d)
         return
+
+
+def _ref(x):
+    try:
+        return int(x.guid64)
+    except Exception:
+        return None
+
+
+def _short(x):
+    n = getattr(x, '__name__', None) or type(x).__name__
+    for p in ('career_Adult_', 'career_Teen_', 'career_Child_', 'careers_Adult_', 'career_', 'statistic_Skill_',
+              'AdultMajor_', 'AdultMinor_', 'Child_', 'Toddler_', 'Skill_'):
+        if n.startswith(p):
+            n = n[len(p):]
+    return n
+
+
+def on_skill(si, skill, level):
+    try:
+        if skill is None or level is None:
+            return
+        nm = getattr(skill, '__name__', '') or type(skill).__name__
+        if 'Hidden' in nm or 'Toddler' in nm or 'Horse' in nm or 'Retail' in nm:
+            return
+        top = getattr(skill, 'max_level', None)
+        if top is None or int(level) < int(top):
+            return
+        k = _short(skill)
+        add_memory(si, 'skill', '%s 기술 최고 레벨' % SKILL_KO.get(k, k), MID, None, once='skill:' + nm,
+                   ref={'skill': _ref(skill)})
+    except Exception:
+        _err('skill')
+
+
+def _cname(c):
+    n = getattr(c, '__name__', None) or type(c).__name__
+    return n, CAREER_KO.get(n, _short(c))
+
+
+def on_promoted(si, career, level, track):
+    try:
+        n, ko = _cname(career)
+        if n in SCHOOL:
+            try:
+                top = len(track.career_levels)
+            except Exception:
+                top = None
+            if top and int(level) >= top:
+                add_memory(si, 'school', '%s 성적 A+를 받음' % SCHOOL[n], MID, None, once='aplus:' + n)
+            return
+        if not ('Adult' in n or 'Teen' in n or n in CAREER_KO) or 'Volunteer' in n or 'Quest' in n or 'university' in n.lower():
+            return
+        add_memory(si, 'promote', '승진함 (%s %s단계)' % (ko, level), WEAK, None,
+                   once='promo:%s:%s' % (n, level), ref={'career': _ref(career), 'track': _ref(track), 'level': level})
+    except Exception:
+        _err('promoted')
+
+
+def on_aspiration(si, asp):
+    try:
+        t = getattr(asp, 'aspiration_type', None)
+        if t is None or 'FULL' not in str(getattr(t, 'name', t)):
+            return
+        tr = None
+        last = False
+        try:
+            tr = si.aspiration_tracker.active_track
+            vals = list(tr.aspirations.values())
+            last = bool(vals) and vals[-1] is asp
+        except Exception:
+            pass
+        g = _ref(asp)
+        st = ASP_ST.get(str(g)) or ASP_ST.get(g)
+        tg = _ref(tr) if tr is not None else None
+        if st:
+            tg = st[0]
+            last = last or st[1] == 4
+        tn = ASP_TR.get(str(tg)) or ASP_TR.get(tg) or (_short(tr) if tr is not None else _short(asp))
+        add_memory(si, 'asp_stage', ('야망 %s단계를 이룸 (%s)' % (st[1], tn) if st else '야망 한 단계를 이룸 (%s)' % tn), MID, None, once='asp:%s' % g,
+                   ref={'asp': g, 'track': tg})
+        if last:
+            add_memory(si, 'asp_done', '평생의 야망을 이룸 (%s)' % tn, STRONG, None, once='aspd:%s' % tg,
+                       ref={'track': tg})
+    except Exception:
+        _err('aspiration')
+
+
+BIG_MONEY = 50000
+
+
+def on_money(sim, amount):
+    try:
+        si = getattr(sim, 'sim_info', sim)
+        if si is None or amount is None or int(amount) < BIG_MONEY:
+            return
+        add_memory(si, 'money', '한 번에 큰돈을 벎 (§%s)' % format(int(amount), ','), STRONG, None, once='day')
+    except Exception:
+        _err('money')
+
+
+def on_crafted(si, obj, skill, masterwork):
+    try:
+        if not masterwork:
+            return
+        k = _short(skill) if skill is not None else ''
+        add_memory(si, 'masterwork', '처음 걸작을 만듦' + (' (%s)' % SKILL_KO.get(k, k) if k else ''), MID, None,
+                   once='mw:%s' % k)
+    except Exception:
+        _err('crafted')
+
+
+DYN = {'DynastyFounded': ('dynasty', '가문을 세움', STRONG), 'DynastyBecomeHead': ('dynasty', '가문의 수장이 됨', STRONG),
+       'DynastyBecomeHeir': ('dynasty', '가문의 후계자가 됨', MID), 'DynastyBecomeBlackSheep': ('dynasty', '가문의 골칫거리가 됨', MID),
+       'DynastyKickedOut': ('dynasty', '가문에서 쫓겨남', STRONG)}
 
 
 def _alien(si):
@@ -565,7 +920,7 @@ def refresh_households():
     cur = _played_now()
     if not old:
         d['snap'] = cur
-        _save()
+        _SNAP['tick'] = _tick()
         return
     try:
         by_hh_old, by_hh_new = {}, {}
@@ -610,8 +965,9 @@ def refresh_households():
                     add_memory(_si(m), 'mate_out', '동거인이 떠남', MID, si, once='day')
     except Exception:
         _err('refresh_households')
-    d['snap'] = cur
-    _save()
+    if cur != old:
+        d['snap'] = cur
+        _SNAP['tick'] = _tick()
 
 
 _PENDING = [None]
@@ -657,6 +1013,19 @@ class _Handler:
                 inter = kw.get('interaction')
                 if inter is not None and sim_info is not None:
                     on_interaction(sim_info, inter)
+            elif event == TestEvent.SkillLevelChange:
+                on_skill(sim_info, kw.get('skill'), kw.get('new_level'))
+            elif event == TestEvent.CareerPromoted:
+                on_promoted(sim_info, kw.get('career'), kw.get('level'), kw.get('track'))
+            elif event == TestEvent.MilestoneCompleted:
+                on_aspiration(sim_info, kw.get('unlocked'))
+            elif event == TestEvent.SimoleonsEarned:
+                on_money(kw.get('sim') or sim_info, kw.get('amount'))
+            elif event == TestEvent.ItemCrafted:
+                on_crafted(sim_info, kw.get('crafted_object'), kw.get('skill'), kw.get('masterwork'))
+            elif _DYNEV.get(event):
+                k, t, pw = DYN[_DYNEV[event]]
+                add_memory(sim_info, k, t, pw, None, once='%s:%s' % (_DYNEV[event], _when(None).get('day')))
             elif event == TestEvent.SimDeathTypeSet:
                 on_death(sim_info)
             elif event in (TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged):
@@ -666,8 +1035,16 @@ class _Handler:
 
 
 _HANDLER = _Handler()
-EVENTS = (TestEvent.AgedUp, TestEvent.AddRelationshipBit, TestEvent.OffspringCreated, TestEvent.SimDeathTypeSet,
-          TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged, TestEvent.ChildAdopted, TestEvent.InteractionComplete)
+_DYNEV = {}
+for _n in DYN:
+    _e = getattr(TestEvent, _n, None)
+    if _e is not None:
+        _DYNEV[_e] = _n
+EVENTS = tuple(e for e in (
+    TestEvent.AgedUp, TestEvent.AddRelationshipBit, TestEvent.OffspringCreated, TestEvent.SimDeathTypeSet,
+    TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged, getattr(TestEvent, 'ChildAdopted', None),
+    TestEvent.InteractionComplete, TestEvent.SkillLevelChange, getattr(TestEvent, 'CareerPromoted', None),
+    TestEvent.MilestoneCompleted, TestEvent.SimoleonsEarned, TestEvent.ItemCrafted) + tuple(_DYNEV) if e is not None)
 
 
 def _register():
@@ -702,14 +1079,13 @@ try:
     def _on_loaded(self, *a, **k):
         r = _orig_loaded(self, *a, **k)
         try:
-            _DATA['slot'] = None
-            _FRESH[0] = True
+            reload_data(True)
             _register()
             _LIVE[0] = True
             refresh_households()
             d = _load()
             n = sum(len(v['mem']) for v in d['sims'].values())
-            _notify('추억 모드 %s' % VERSION, '켜졌어요 · 이 세이브 추억 %d개 (치트 창에 memories)' % n)
+            _notify('추억 모드 %s' % VERSION, '켜졌어요 · 이 세이브 추억 %d개 (치트 창에 memories) — 추억은 게임을 저장할 때 같이 저장돼요' % n)
         except Exception:
             _err('on_loaded')
         return r
@@ -723,6 +1099,22 @@ try:
         Zone.on_teardown = _on_teardown
 except Exception:
     _err('inject zone')
+
+try:                                                      # 게임 저장 → 추억 파일 저장
+    from services.persistence_service import PersistenceService
+    _orig_sg = PersistenceService._save_game_gen
+
+    def _save_game_gen(self, timeline, save_game_data, *a, **k):
+        r = yield from _orig_sg(self, timeline, save_game_data, *a, **k)
+        try:
+            if getattr(r, 'name', str(r)).endswith('SUCCESS'):
+                commit(int(save_game_data.slot_id))
+        except Exception:
+            _err('commit')
+        return r
+    PersistenceService._save_game_gen = _save_game_gen
+except Exception:
+    _err('inject save')
 
 try:                                                      # 임신
     from sims.pregnancy.pregnancy_tracker import PregnancyTracker
@@ -757,9 +1149,30 @@ try:                                                      # 성장 발달·인�
             add_memory(si, 'grow', GROW[nm], WEAK, None, once='ms:' + nm)
         elif nm in LIFE:
             kind, text, power = LIFE[nm]
-            add_memory(si, kind, text, power, None, once='day')
+            ref = None
+            if nm in ('lifeMilestone_GotJob', 'lifeMilestone_ReachedTopOfCareer'):
+                try:
+                    cs = list(si.career_tracker.careers.values())
+                    cs = [c for c in cs if _cname(c)[0] not in SCHOOL]
+                    if cs:
+                        text = '%s (%s)' % (text, ', '.join(_cname(c)[1] for c in cs))
+                        ref = {'career': _ref(cs[-1])}
+                except Exception:
+                    pass
+            rep = nm in ('lifeMilestone_GotJob', 'lifeMilestone_QuitJob', 'lifeMilestone_GotFired', 'lifeMilestone_GotLaidOff',
+                         'lifeMilestone_StruckByLightning', 'lifeMilestone_AbductedByAliens', 'lifeMilestone_SavedFromDeath',
+                         'lifeMilestone_Resurrected', 'lifeMilestone_GotEvicted', 'lifeMilestone_WonLottery',
+                         'lifeMilestone_ReachedTopOfCareer', 'lifeMilestone_Retired') or nm.startswith('lifeMilestone_Became')
+            add_memory(si, kind, text, power, None, once=('ms:%s:%s' % (nm, _when(None).get('day'))) if rep else 'ms:' + nm, ref=ref)
+        elif nm.startswith('lifeMilestone_') and nm not in _LIFE_OTHER:
+            _log_new('인생 이정표', nm)
         elif nm.startswith('infantMilestones_') or nm.startswith('lifeMilestone_Toddler_'):
             _log_new('성장 이정표', nm)
+    _LIFE_OTHER = {'lifeMilestone_Adopted', 'lifeMilestone_AdoptedSim', 'lifeMilestone_BestFriend', 'lifeMilestone_Birthday',
+                   'lifeMilestone_CaughtCheatingBySim', 'lifeMilestone_CaughtSimCheating', 'lifeMilestone_Died',
+                   'lifeMilestone_EndedRomanticRel', 'lifeMilestone_Engaged', 'lifeMilestone_EngagementRejected',
+                   'lifeMilestone_FellInLove', 'lifeMilestone_FirstWoohoo', 'lifeMilestone_HadAffair', 'lifeMilestone_HadSim',
+                   'lifeMilestone_Married', 'lifeMilestone_SignificantOther', 'lifeMilestone_Widowed', 'lifeMilestone_FirstMessAround'}
     _wrap(DevelopmentalMilestoneTracker, 'unlock_milestone', _after_ms)
 except Exception:
     _err('inject milestones')
@@ -767,12 +1180,15 @@ except Exception:
 
 # ---------- 추억 보기 (이번 판: 치트 창 `memories`) ----------
 def show_memories_for(si, sim=None):
-    r = _load()['sims'].get(str(si.sim_id))
+    d = _apply(_read(_DATA.get('slot')), list(_PEND), list(_DROP))    # smsm에서 고친 것까지
+    r = d['sims'].get(str(si.sim_id))
     lines = []
     ms = sorted(r['mem'] if r else [], key=lambda m: (m.get('when', {}).get('day', 0), m.get('when', {}).get('hm', ''), m.get('t', 0)))
     for m in ms:
         o = (' — ' + m['oname']) if m.get('oname') else ''
         lines.append('%s\n   %s%s' % (_when_text(m.get('when', {})), m['text'], o))
+    if _PEND:
+        lines.append('\n(아직 저장 안 된 추억 %d개 — 게임을 저장하면 함께 저장돼요)' % len(_PEND))
     body = '\n'.join(lines) if lines else '아직 추억이 없어요.'
     from ui.ui_dialog import UiDialogOk
     owner = sim or si.get_sim_instance() or services.client_manager().get_first_client().active_sim
