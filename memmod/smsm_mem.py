@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.11'
+VERSION = '0.12'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -1884,6 +1884,64 @@ def _pielog(t):
         pass
 
 
+def _wrap_sa():
+    """심 메뉴 목록을 만들 때 '추억 보기'를 직접 끼워 넣음 (게임이 목록을 미리 기억해 두는 경우 대비)"""
+    if _PIE.get('sa'):
+        return
+    try:
+        from sims.sim import Sim
+        orig = Sim.super_affordances
+
+        def super_affordances(self, *a, **k):
+            r = orig(self, *a, **k)
+            c = _PIE.get('cls')
+            if c is None:
+                return r
+            r = tuple(r)
+            if c not in r:
+                r = r + (c,)
+            if not _PIE.get('seen'):
+                _PIE['seen'] = True
+                _pielog('심 메뉴 목록에 들어감 (%d개)' % len(r))
+            return r
+        Sim.super_affordances = super_affordances
+        _PIE['sa'] = True
+    except Exception:
+        _err('pie: super_affordances')
+
+
+@sims4.commands.Command('memmenu', command_type=sims4.commands.CommandType.Live)
+def cmd_memmenu(_connection=None):
+    """메뉴가 안 뜰 때 어디서 막히는지 메뉴기록.txt에 적음"""
+    out = []
+    def step(name, fn):
+        try:
+            out.append('%s = %s' % (name, fn()))
+        except Exception as e:
+            out.append('%s ! %s: %s' % (name, type(e).__name__, e))
+    try:
+        cls = _PIE.get('cls')
+        sim = services.client_manager().get_first_client().active_sim
+        out.append('클래스 %s · 심 %s' % (cls, sim))
+        from interactions.context import InteractionContext, InteractionSource
+        from interactions.priority import Priority
+        ctx = InteractionContext(sim, InteractionSource.PIE_MENU, Priority.High)
+        for n in ('visible', 'allow_user_directed', 'debug', 'cheat', 'target_type', 'category', 'is_super', '_saveable'):
+            step(n, lambda n=n: getattr(cls, n, '?'))
+        step('목록에 있음', lambda: cls in tuple(sim.super_affordances()))
+        step('object_sim 목록', lambda: cls in type(sim)._super_affordances)
+        step('supports_affordance', lambda: sim.supports_affordance(cls))
+        step('is_affordance_available', lambda: cls.is_affordance_available(context=ctx))
+        step('test(자기)', lambda: cls.test(target=sim, context=ctx))
+        step('aops(자기)', lambda: list(cls.potential_interactions(sim, ctx)))
+        step('심 메뉴 후보에 있음', lambda: any(getattr(a, 'affordance', None) is cls for a in sim.potential_interactions(ctx)))
+        step('이름', lambda: cls.display_name())
+    except Exception as e:
+        out.append('! %s: %s' % (type(e).__name__, e))
+    _pielog('진단\n    ' + '\n    '.join(str(x)[:400] for x in out))
+    sims4.commands.output('메뉴기록.txt에 적었어요', _connection)
+
+
 def _inject_pie():
     """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦"""
     if _PIE['done']:
@@ -1961,6 +2019,8 @@ def _inject_pie():
                 sim_t._phone_affordances = tuple(x for x in ph if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
         except Exception:
             _err('pie: phone')
+        _PIE['cls'] = cls
+        _wrap_sa()
         fl = ', '.join('%s=%s' % (n, getattr(base, n, '?')) for n in ('debug', 'cheat', 'automation', 'visible', 'allow_user_directed', 'category'))
         _pielog('붙임: 기본 %s · 심 클래스 %s · 메뉴 %d개 · 휴대폰 %s · %s' % (
             base.__name__, sim_t.__name__, len(sim_t._super_affordances),
