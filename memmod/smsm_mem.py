@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.10'
+VERSION = '0.11'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -479,8 +479,10 @@ def _on_saved(r, save_game_data):
             slot = str(sd)
     except Exception:
         pass
-    if slot is None:
+    if slot is None:                                   # 슬롯 0 = 게임이 따로 하는 보조 저장(바로 뒤에 한 번 더 옴) → 건너뜀
         slot = _slot()
+        if slot == '0':
+            slot = '4294967295'
     try:
         with open(os.path.join(_dir(), '저장기록.txt'), 'a', encoding='utf-8') as f:
             f.write('%s  결과=%s  슬롯=%s  저장 전 추억=%d  %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), txt[:60], slot, len(_PEND),
@@ -1874,6 +1876,14 @@ _PIE = {'done': False}
 MEMWIN_GUID = 0x5D3A7C11E9A40001
 
 
+def _pielog(t):
+    try:
+        with open(os.path.join(_dir(), '메뉴기록.txt'), 'a', encoding='utf-8') as f:
+            f.write('%s  %s (v%s)\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), t, VERSION))
+    except Exception:
+        pass
+
+
 def _inject_pie():
     """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦"""
     if _PIE['done']:
@@ -1902,6 +1912,9 @@ def _inject_pie():
             yield
 
         def _test(cls, target, context, **kw):
+            if not _PIE.get('tested'):
+                _PIE['tested'] = True
+                _pielog('메뉴 검사가 불렸어요 (대상 %s)' % type(target).__name__)
             return TestResult.TRUE
 
         attrs = {
@@ -1911,6 +1924,8 @@ def _inject_pie():
             'allow_autonomous': False,
             'guid64': MEMWIN_GUID,
             'category': None,
+            'debug': False, 'cheat': False, 'automation': False,       # 기본이 디버그용이면 숨겨짐 → 끔
+            'visible': True, 'allow_user_directed': True,
         }
         for nm in ('tests', 'test_globals', 'test_autonomous'):
             try:
@@ -1940,5 +1955,15 @@ def _inject_pie():
             return
         sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
                                          if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
+        try:                                                               # 휴대폰 메뉴에도
+            ph = getattr(sim_t, '_phone_affordances', None)
+            if ph is not None:
+                sim_t._phone_affordances = tuple(x for x in ph if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
+        except Exception:
+            _err('pie: phone')
+        fl = ', '.join('%s=%s' % (n, getattr(base, n, '?')) for n in ('debug', 'cheat', 'automation', 'visible', 'allow_user_directed', 'category'))
+        _pielog('붙임: 기본 %s · 심 클래스 %s · 메뉴 %d개 · 휴대폰 %s · %s' % (
+            base.__name__, sim_t.__name__, len(sim_t._super_affordances),
+            len(getattr(sim_t, '_phone_affordances', ()) or ()), fl))
     except Exception:
         _err('inject pie')
