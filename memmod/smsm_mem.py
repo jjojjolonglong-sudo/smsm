@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.9'
+VERSION = '0.10'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -445,6 +445,7 @@ def _stamp(d):
 
 def commit(slot):
     """게임 저장이 끝났을 때 — 지금 파일에 새 추억을 합쳐 그 세이브 번호 파일로"""
+    slot = str(slot)
     src = _DATA.get('slot')
     d = _apply(_read(src if src not in (None, 'unknown') else slot), list(_PEND), list(_DROP))
     d['snap'] = _DATA.get('snap') or d.get('snap') or {}
@@ -461,6 +462,33 @@ def commit(slot):
 
 def _save():
     pass   # 0.4부터 파일은 게임 저장 때만 씀
+
+
+SCRATCH = ('4294967295', '-1', 'unknown', 'None')
+
+
+def _on_saved(r, save_game_data):
+    """게임 저장이 끝났을 때. 0.4~0.9는 결과가 (결과, 이유) 묶음이라 성공을 못 알아봐서 한 번도 저장이 안 됐음"""
+    res = r[0] if isinstance(r, tuple) and r else r
+    txt = str(getattr(res, 'name', res)).upper()
+    ok = not any(w in txt for w in ('FAIL', 'ERROR', 'LOCK', 'COOLDOWN', 'CANCEL'))
+    slot = None
+    try:
+        sd = getattr(save_game_data, 'slot_id', None)
+        if sd is not None and str(sd) not in SCRATCH + ('0',):
+            slot = str(sd)
+    except Exception:
+        pass
+    if slot is None:
+        slot = _slot()
+    try:
+        with open(os.path.join(_dir(), '저장기록.txt'), 'a', encoding='utf-8') as f:
+            f.write('%s  결과=%s  슬롯=%s  저장 전 추억=%d  %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), txt[:60], slot, len(_PEND),
+                                                          '기록함' if ok and slot not in SCRATCH else '건너뜀'))
+    except Exception:
+        pass
+    if ok and slot not in SCRATCH:
+        commit(slot)
 
 
 def _forget(sid, pred):
@@ -1579,8 +1607,7 @@ try:                                                      # 게임 저장 → �
     def _save_game_gen(self, timeline, save_game_data, *a, **k):
         r = yield from _orig_sg(self, timeline, save_game_data, *a, **k)
         try:
-            if getattr(r, 'name', str(r)).endswith('SUCCESS'):
-                commit(int(save_game_data.slot_id))
+            _on_saved(r, save_game_data)
         except Exception:
             _err('commit')
         return r
@@ -1867,7 +1894,8 @@ def _inject_pie():
 
         def _run(self, timeline):
             try:
-                open_memwin()
+                si = getattr(self.target, 'sim_info', None) or self.target
+                show_memories_for(si, getattr(self, 'sim', None))
             except Exception:
                 _err('pie run')
             return True
@@ -1896,9 +1924,19 @@ def _inject_pie():
             mgr._tuned_classes[key] = cls
         except Exception:
             _err('pie: register')
-        sim_t = services.get_instance_manager(Types.OBJECT).get(14965)    # object_sim
+        sim_t = None
+        try:
+            c = services.client_manager().get_first_client()
+            a = c.active_sim if c else None
+            if a is not None:
+                sim_t = type(a)                                            # 심 오브젝트 튜닝 클래스
+        except Exception:
+            pass
         if sim_t is None:
-            _err('pie: object_sim 없음')
+            sim_t = services.get_instance_manager(Types.OBJECT).get(14965)
+        if sim_t is None:
+            _PIE['done'] = False                                           # 다음 불러오기 때 다시
+            _err('pie: 심 클래스를 못 찾음')
             return
         sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
                                          if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
