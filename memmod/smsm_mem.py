@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.14'
+VERSION = '0.15'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -1872,6 +1872,22 @@ def cmd_memwin(_connection=None):
         sims4.commands.output('추억 창을 못 열었어요 — smsm_추억/오류.txt', _connection)
 
 
+try:                                                      # smsm_memories.package의 '추억 보기' 상호작용이 쓰는 클래스
+    from interactions.base.immediate_interaction import ImmediateSuperInteraction
+
+    class SmsmMemoriesInteraction(ImmediateSuperInteraction):
+        def _run_interaction_gen(self, timeline):
+            try:
+                si = getattr(self.target, 'sim_info', None) or getattr(self.sim, 'sim_info', None)
+                show_memories_for(si, self.sim)
+            except Exception:
+                _err('pie run (package)')
+            return True
+            yield
+except Exception:
+    _err('package class')
+
+
 _PIE = {'done': False}
 MEMWIN_GUID = 0x5D3A7C11E9A40001
 
@@ -1926,6 +1942,34 @@ def _sim_tuning():
         return None
 
 
+def _attach(cls, at_load, how):
+    """심 메뉴 목록(object_sim)에 붙임"""
+    try:
+        sim_t = None
+        try:
+            c = services.client_manager().get_first_client() if not at_load else None
+            a = c.active_sim if c else None
+            if a is not None:
+                sim_t = type(a)                                            # 심 오브젝트 튜닝 클래스
+        except Exception:
+            pass
+        if sim_t is None:
+            sim_t = _sim_tuning()
+        if sim_t is None:
+            _PIE['done'] = False
+            _err('pie: 심 클래스를 못 찾음')
+            return
+        sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
+                                         if getattr(x, '__name__', '') not in ('smsm_MemoriesWindow', 'smsm_MemoriesView')) + (cls,)
+        _PIE['cls'] = cls
+        _PIE['at_load'] = at_load
+
+        _pielog(('[불러올 때] ' if at_load else '[부지 들어갈 때] ') + '붙임: %s · %s · 심 메뉴 %d개' % (
+            how, getattr(cls, '__name__', cls), len(sim_t._super_affordances)))
+    except Exception:
+        _err('pie attach')
+
+
 def _inject_pie(at_load=False):
     """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦.
     게임이 심을 만들기 전(튜닝 불러올 때)에 붙여야 메뉴에 나옴 → 0.13부터 불러올 때 붙임"""
@@ -1936,6 +1980,10 @@ def _inject_pie(at_load=False):
         from sims4.resources import Types, get_resource_key
         from event_testing.results import TestResult
         mgr = services.get_instance_manager(Types.INTERACTION)
+        cls = mgr.get(MEMWIN_GUID)                    # smsm_memories.package에 든 상호작용 (있으면 그것을 씀)
+        if cls is not None and getattr(cls, '__name__', '') != 'smsm_MemoriesWindow':
+            _PIE['pkg'] = True
+            return _attach(cls, at_load, '패키지')
         base = None
         for g in (169368, 169370):                    # sim_Add/Remove_CTCaregiver (기본 게임, 즉시 상호작용)
             base = mgr.get(g)
@@ -1982,28 +2030,7 @@ def _inject_pie(at_load=False):
             mgr._tuned_classes[key] = cls
         except Exception:
             _err('pie: register')
-        sim_t = None
-        try:
-            c = services.client_manager().get_first_client() if not at_load else None
-            a = c.active_sim if c else None
-            if a is not None:
-                sim_t = type(a)                                            # 심 오브젝트 튜닝 클래스
-        except Exception:
-            pass
-        if sim_t is None:
-            sim_t = _sim_tuning()
-        if sim_t is None:
-            _PIE['done'] = False                                           # 다음 불러오기 때 다시
-            _err('pie: 심 클래스를 못 찾음')
-            return
-        sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
-                                         if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
-        _PIE['cls'] = cls
-        _PIE['at_load'] = at_load
-        fl = ', '.join('%s=%s' % (n, getattr(base, n, '?')) for n in ('debug', 'cheat', 'automation', 'visible', 'allow_user_directed', 'category'))
-        _pielog(('[불러올 때] ' if at_load else '[부지 들어갈 때] ') + '붙임: 기본 %s · 심 클래스 %s · 메뉴 %d개 · 휴대폰 %s · %s' % (
-            base.__name__, sim_t.__name__, len(sim_t._super_affordances),
-            len(getattr(sim_t, '_phone_affordances', ()) or ()), fl))
+        _attach(cls, at_load, '만든 것 ' + base.__name__)
     except Exception:
         _err('inject pie')
 
@@ -2016,9 +2043,11 @@ try:                                                      # 게임이 튜닝을 
     def _ldci(self, *a, **k):
         r = _orig_ldci(self, *a, **k)
         try:
-            if getattr(self, 'TYPE', None) in (_T.OBJECT, _T.INTERACTION) and not _PIE['done']:
-                if _sim_tuning() is not None and services.get_instance_manager(_T.INTERACTION).get(169368) is not None:
-                    _inject_pie(at_load=True)
+            t = getattr(self, 'TYPE', None)
+            if t in (_T.OBJECT, _T.INTERACTION):
+                _PIE.setdefault('loaded', set()).add(t)
+            if len(_PIE.get('loaded', ())) == 2 and not _PIE['done'] and _sim_tuning() is not None:
+                _inject_pie(at_load=True)          # 둘 다 다 불러온 뒤에 (먼저 붙이면 튜닝이 덮어씀)
         except Exception:
             _err('pie: 불러올 때')
         return r
