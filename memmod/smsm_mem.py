@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.7'
+VERSION = '0.8'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -395,6 +395,33 @@ def _mark_current(slot):
         _err('mark_current')
 
 
+def _live():
+    """smsm '추억 창'용: 지금 고른 심과 아직 저장 안 한 추억 → smsm_추억/실시간.json (게임이 도는 동안 계속 고침)"""
+    try:
+        sel = None
+        try:
+            c = services.client_manager().get_first_client()
+            a = c.active_sim_info if c else None
+            sel = str(a.sim_id) if a is not None else None
+        except Exception:
+            pass
+        out = {'slot': str(_DATA.get('slot')), 'at': time.strftime('%Y-%m-%d %H:%M:%S'), 't': int(time.time() * 1000),
+               'sel': sel, 'pend': [{'s': x[0], 'n': x[1], 'm': x[2]} for x in _PEND],
+               'drop': [list(x) for x in _DROP]}
+        if sel:
+            si = _si(sel)
+            if si is not None:
+                w = _when(si)
+                out['now'] = {'day': w.get('day'), 'age': w.get('age'), 'aday': w.get('aday')}
+                out['name'] = _name(si)
+        p = os.path.join(_dir(), '실시간.json')
+        with open(p + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(out, f, ensure_ascii=False)
+        os.replace(p + '.tmp', p)
+    except Exception:
+        _err('live')
+
+
 def _stamp(d):
     """smsm이 날짜를 '게임 N일째'만으로 채울 수 있게: 계절 달력 기준점과 심마다 지금 연령"""
     try:
@@ -429,6 +456,7 @@ def commit(slot):
     _DATA.clear()
     _DATA.update(d)
     _DATA['slot'] = str(slot)
+    _live()
 
 
 def _save():
@@ -450,6 +478,7 @@ def _forget(sid, pred):
         else:
             keep.append(m)
     r['mem'] = keep
+    _live()
 
 
 # ---------- 날짜 ----------
@@ -704,6 +733,7 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=No
     _PEND.append((str(si.sim_id), r['name'], m))
     if notify and power >= MID:
         _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m and not named else ''), ic, other)
+    _live()
     return m
 
 
@@ -1502,6 +1532,14 @@ def _wrap(cls, name, after):
     setattr(cls, name, f)
 
 
+try:                                                      # 게임에서 다른 심을 고르면 추억 창도 따라감
+    from server.client import Client
+    for _nm in ('set_active_sim_info', 'set_active_sim_by_id', 'set_active_sim'):
+        if hasattr(Client, _nm):
+            _wrap(Client, _nm, lambda self, r, *a, **k: _live() if _LIVE[0] else None)
+except Exception:
+    _err('inject client')
+
 try:
     from zone import Zone
     _orig_loaded = Zone.on_loading_screen_animation_finished
@@ -1515,6 +1553,7 @@ try:
             _mark_current(_DATA.get('slot'))
             _LIVE[0] = True
             refresh_households()
+            _live()
             d = _load()
             n = sum(len(v['mem']) for v in d['sims'].values())
             _notify('추억 모드 %s' % VERSION, '켜졌어요 · 이 세이브 추억 %d개 (치트 창에 memories) — 추억은 게임을 저장할 때 같이 저장돼요' % n)

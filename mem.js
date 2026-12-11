@@ -70,7 +70,7 @@ M.sec=function(s){const sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
  if(!M.loaded){if(!M.busy)M.init().then(redraw);return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">읽는 중…</p></div>`}
  const f=curFile(),r=f&&s.s4_id&&f.d.sims&&f.d.sims[String(s.s4_id)];
  const wkb=`<button class="lk mmwk" data-a=mmweak title="세기 '약'(알림 없이 기록만 한 추억)">${M.hideWeak?'약한 추억 보이기':'약한 추억 숨기기'}</button>`;
- const btn=(f&&s.s4_id?wkb:'')+(f&&s.s4_id?(M.edit?`<button data-a=mmadd data-id=${s.id}>ADD</button><button data-a=mmedit>완료</button>`:`<button data-a=mmedit>EDIT</button>`):'');
+ const btn=(window.documentPictureInPicture?`<button data-a=mmwin title="게임 위에 항상 떠 있는 작은 창 — 게임에서 고른 심을 따라가요">추억 창</button>`:'')+(f&&s.s4_id?wkb:'')+(f&&s.s4_id?(M.edit?`<button data-a=mmadd data-id=${s.id}>ADD</button><button data-a=mmedit>완료</button>`:`<button data-a=mmedit>EDIT</button>`):'');
  const tag=f?` <span class=mut style="font-weight:400;font-size:12px" title="게임에 지금 들어 있는 세이브">· 세이브 ${esc(f.slot)}</span>`:'';
  if(M.need)return`<div class=sec id=memsec>${sh('추억')}<p class=emp0><button data-a=mmperm>게임 폴더 허용</button> <span class=mut>추억 기록을 읽고 고치려면 한 번 허용해 주세요</span></p></div>`;
  if(M.err)return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">${esc(M.err)}</p></div>`;
@@ -96,6 +96,7 @@ document.addEventListener('input',e=>{if(e.target.id!='mmd')return;const s=S.sim
  const r=(f.d.sims||{})[String(s.s4_id)]||{mem:[]},d=parseInt(e.target.value,10),o=document.getElementById('mmdv');if(o)o.textContent=d>0?dateTxt(derive(f.d,r,d)):''});
 M.onClick=async function(a,t){const id=t.dataset.id,s=S.sim&&byId('sim',S.sim);
  switch(a){
+ case'mmwin':return W.open();
  case'mmre':M.reset();await M.init(true);return redraw();
  case'mmedit':if(M.edit&&M.ed&&!confirm('고치던 추억을 버릴까요?'))return;M.edit=!M.edit;M.ed=null;return redraw();
  case'mmweak':M.hideWeak=!M.hideWeak;try{localStorage.setItem('smsm:memweak',M.hideWeak?'1':'')}catch(e){}return redraw();
@@ -121,5 +122,69 @@ M.onClick=async function(a,t){const id=t.dataset.id,s=S.sim&&byId('sim',S.sim);
   catch(e){alert('저장 못 했어요: '+e.message);return}
   M.ed=null;return redraw()}
  }};
+
+/* ---------- 추억 창: 게임 위에 항상 떠 있는 작은 창 (Document Picture-in-Picture) ----------
+   모드가 쓰는 smsm_추억/실시간.json(지금 고른 심·저장 전 추억)을 1.5초마다 보고 따라감 */
+const W={win:null,dir:null,live:null,lt:0,file:null,ft:0,timer:0,weak:false};
+try{W.weak=localStorage.getItem('smsm:memwinweak')=='1'}catch(e){}
+W.open=async function(){
+ if(!window.documentPictureInPicture){alert('추억 창은 PC 크롬·엣지에서만 돼요.');return}
+ if(W.win&&!W.win.closed){W.win.focus();return}
+ try{const RT=await playRoot();if(!RT.h){alert(RT.miss||'게임 폴더(The Sims 4)를 아직 못 찾았어요. 플레이 탭에서 Electronic Arts 폴더를 연결해 주세요.');return}
+  if(await RT.h.queryPermission({mode:'readwrite'})!=='granted'&&await RT.h.requestPermission({mode:'readwrite'})!=='granted')return;
+  W.dir=await RT.h.getDirectoryHandle('smsm_추억',{create:true})}catch(e){alert('게임 폴더를 못 열었어요 ('+e.message+')');return}
+ let w;try{w=await documentPictureInPicture.requestWindow({width:360,height:620})}catch(e){alert('창을 못 띄웠어요 ('+e.message+')');return}
+ W.win=w;W.lt=0;W.ft=0;W.live=null;W.file=null;
+ /* 앱 글꼴·색·추억 줄 모양을 그대로 */
+ for(const sh of document.styleSheets){try{const st=w.document.createElement('style');st.textContent=[...sh.cssRules].map(r=>r.cssText).join('\n');w.document.head.appendChild(st)}catch(e){if(sh.href){const l=w.document.createElement('link');l.rel='stylesheet';l.href=sh.href;w.document.head.appendChild(l)}}}
+ const st=w.document.createElement('style');st.textContent=`
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wall,#d1b6ad)}
+body{display:flex;flex-direction:column;font-size:13px}
+.mwh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card,#f4f2e3);border-bottom:2px solid var(--blue,#2a60c6)}
+.mwh .ph{width:42px;height:42px;flex:none;border:1px solid var(--ln);border-radius:50%;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+.mwh .ph{position:relative}.mwh .ph b{font-weight:400}.mwh .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}.mwh .ph img:not([src]){visibility:hidden}
+.mwh .mwn{flex:1;min-width:0}.mwh .mwn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mwh .mwn span{display:block;font-size:11px;color:var(--mut)}
+.mwh button{height:26px;padding:0 8px;font-size:11px}
+.mwb{flex:1;overflow:auto;padding:4px 12px 12px;background:var(--paper,#e9e6cf)}
+.mwb .mmi{display:grid;grid-template-columns:40px 1fr;column-gap:10px;row-gap:1px;padding:8px 2px}.mwb .mmv{grid-row:1/3;align-self:start}.mwb .mmdt{grid-column:2;width:auto;flex-direction:row;flex-wrap:wrap;gap:0 6px;align-items:baseline;font-size:11px}.mwb .mmdt b{font-size:11px}.mwb .mmtx{grid-column:2}
+.mwnew{display:inline-block;margin-left:4px;padding:0 5px;font-size:10px;color:#fff;background:var(--sel,#e0283f);vertical-align:1px}
+.mwf{flex:none;padding:5px 12px;font-size:10px;color:var(--mut);background:var(--card,#f4f2e3);border-top:1px solid var(--ln)}
+.mwe{padding:30px 6px;text-align:center;color:var(--mut);line-height:1.6}`;
+ w.document.head.appendChild(st);
+ w.document.title='추억';
+ w.document.body.innerHTML='<div class=mwh></div><div class=mwb></div><div class=mwf>게임에서 심을 고르면 따라가요 · 저장 전 추억은 빨간 표시</div>';
+ w.document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+  if(a=='mwweak'){W.weak=!W.weak;try{localStorage.setItem('smsm:memwinweak',W.weak?'1':'')}catch(x){}W.draw();return}
+  if(a=='mwre'){W.lt=0;W.ft=0;W.tick();return}
+  if(a=='sim'){const x=document.createElement('span');x.dataset.a='sim';x.dataset.id=t.dataset.id;x.hidden=true;document.body.appendChild(x);x.click();x.remove();window.focus()}});
+ w.addEventListener('pagehide',()=>{clearInterval(W.timer);W.win=null});
+ clearInterval(W.timer);W.timer=setInterval(W.tick,1500);W.tick()};
+W.tick=async function(){if(!W.win||W.win.closed){clearInterval(W.timer);W.win=null;return}
+ try{let ch=false;
+  try{const f=await(await W.dir.getFileHandle('실시간.json')).getFile();if(f.lastModified!=W.lt){W.lt=f.lastModified;W.live=JSON.parse(await f.text());ch=true}}catch(e){if(!W.live){W.live=null}}
+  let slot=W.live&&W.live.slot&&W.live.slot!='None'&&W.live.slot!='unknown'?W.live.slot:null;
+  if(!slot){try{slot=String(JSON.parse(await(await(await W.dir.getFileHandle('지금.json')).getFile()).text()).slot)}catch(e){}}
+  if(slot){try{const f=await(await W.dir.getFileHandle(slot+'.json')).getFile();const k=slot+':'+f.lastModified;if(k!=W.ft){W.ft=k;W.file=JSON.parse(await f.text());ch=true}}catch(e){if(W.file){W.file=null;ch=true}}}
+  if(ch||!W.drawn)W.draw()}catch(e){}};
+W.draw=function(){const w=W.win;if(!w||w.closed)return;W.drawn=1;const d=w.document,L=W.live,F=W.file;
+ const H=d.querySelector('.mwh'),B=d.querySelector('.mwb');
+ const top=(ph,name,sub)=>`<div class=ph>${ph||''}</div><div class=mwn><b>${esc(name)}</b><span>${esc(sub)}</span></div><button data-a=mwweak title="세기 '약' 추억">${W.weak?'약 보이기':'약 숨기기'}</button><button data-a=mwre title="다시 읽기">↻</button>`;
+ if(!L||!L.sel){H.innerHTML=top('','추억','');B.innerHTML=`<div class=mwe>${L?'게임에서 심을 골라 주세요.':'게임을 켜면 여기에 지금 고른 심의 추억이 나와요.<br>(추억 모드 0.8 이상)'}</div>`;return}
+ const sid=String(L.sel),r=(F&&F.sims&&F.sims[sid])||{mem:[]},q=simByS4(sid);
+ const drop=new Set((L.drop||[]).filter(x=>String(x[0])==sid).map(x=>x[1]));
+ const have=new Set((r.mem||[]).map(m=>m.id));
+ let ms=(r.mem||[]).filter(m=>!drop.has(m.id)).map(m=>({m,n:0}));
+ (L.pend||[]).forEach(p=>{if(String(p.s)!=sid||have.has(p.m.id))return;let m=p.m;const w=m.when||{};
+  if(F&&w.day&&!w.season){const dw=derive(F,Object.assign({},r,{now:L.now||r.now}),w.day);m=Object.assign({},m,{when:Object.assign(dw,w)})}ms.push({m,n:1})});
+ ms.sort((a,b)=>cmp(b.m,a.m));
+ const all=ms.length;if(W.weak)ms=ms.filter(x=>x.m.p!=1);
+ const nw=L.now||{},sub=[F?'세이브 '+(L.slot||''):'',nw.day?'게임 '+nw.day+'일째':'',nw.age?nw.age+' '+nw.aday+'일째':''].filter(Boolean).join(' · ');
+ const nmx=L.name||(q?nm(q):r.name)||'?';
+ H.innerHTML=top(`<b>${esc(nmx.split(' ').pop().slice(-2))}</b>${q?TH(q)||'':''}`,nmx,sub);
+ const st=B.scrollTop;
+ B.innerHTML=ms.length?ms.map(({m,n})=>`<div class="mmi p${m.p||2}">${mvis(m)}<div class=mmdt>${dateH(m.when)}</div><div class=mmtx><span class=mmdot></span>${esc(m.text)}${m.oname&&!m.named&&!(m.text||'').includes(m.oname)?` <span class=mmon>— ${esc(m.oname)}</span>`:''}${n?'<span class=mwnew title="게임을 저장하면 기록돼요">저장 전</span>':''}</div></div>`).join('')
+  :`<div class=mwe>${all?'약한 추억만 있어요.':'아직 추억이 없어요.'}</div>`;
+ B.scrollTop=st;icoFill(d)};
+M.win=W;
 addEventListener('focus',()=>{if(M.loaded&&!M.ed&&!M.busy&&S.tab=='sim'&&S.sim){const sig=()=>M.cur+'|'+M.files.map(f=>f.slot+':'+f.d.saved+'|'+(f.d.app_saved||'')).join(',');const o=sig();M.reset();M.init(true).then(()=>{if(sig()!==o)redraw()})}});
 })();
