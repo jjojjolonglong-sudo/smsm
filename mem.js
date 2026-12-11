@@ -7,14 +7,28 @@
 (function(){
 const SEA=['봄','여름','가을','겨울'],PW={3:'강',2:'중',1:'약'};
 /* 상대가 꼭 있는 추억 / 상대가 없는 추억 (나머지·직접 더한 추억은 있어도 되고 없어도 됨) */
-const WITH=new Set('friend bff love lover engage marry divorce breakup kiss woohoo fight cheated_on caught affair widow jilted ask_no ask_refuse propose_no propose_refuse bff_no dump dumped child_born sibling_born grandchild_born nephew_born adopt sibling_adopted family_died mate_in mate_out pregnant p_remarry'.split(' '));
-const NONE=new Set('born adopted age grow pregnant_science pregnant_alien died join merge split move p_marry school job fame money home special place play body self oops occult pet life skill promote asp_stage asp_done masterwork dynasty'.split(' '));
+const WITH=new Set('friend bff love lover engage marry divorce breakup kiss woohoo fight cheated_on caught affair widow jilted ask_no ask_refuse propose_no propose_refuse bff_no dump dumped child_born sibling_born grandchild_born nephew_born adopt sibling_adopted family_died mate_in mate_out pregnant p_remarry crush hurt_deep grudge romance_inlaw romance_step mentee mentor'.split(' '));
+const NONE=new Set('born born_home born_hospital adopted age age_toddler age_child age_teen age_ya age_adult age_elder grow pregnant_science pregnant_alien died join merge split move p_marry school job fame money home special place play body self oops occult pet life skill promote asp_stage asp_done masterwork dynasty'.split(' '));
+/* 아이콘: 추억에 적힌 ic(모드가 정함) → 연결.json(sscc에서 고름) → 기본. 그림은 Electronic Arts/smsm_공용/아이콘/<번호>.png (이 PC) */
+const ICON_DEF={"born_home": "b65ecd894d1658cc", "born_hospital": "1572ce132c261c66", "age_toddler": "d7b3b0c4d9448a91", "age_child": "d7b3b0c4d9448a91", "age_teen": "d7b3b0c4d9448a91", "age_ya": "d7b3b0c4d9448a91", "age_adult": "d7b3b0c4d9448a91", "age_elder": "d7b3b0c4d9448a91", "adopted": "ec4e093cb1550b35", "adopt": "b28c1e1696e2b57b", "pregnant": "4b5e23d510bc76f9", "pregnant_science": "b28c1e1696e2b57b", "child_born": "b28c1e1696e2b57b", "sibling_born": "b28c1e1696e2b57b", "family_died": "32ff5633a557d8ed", "died": "22e281de88774eea", "p_marry": "a8040c17812c7c52", "p_divorce": "b97a363277bb5a96", "mate_in": "7d35e9c0d2b2e8b2", "move": "66a318b404dac312", "friend": "1938d6109bf1d45d", "bff": "5ea9ca81f19f4512", "love": "a87ed788d64cc2e2", "lover": "eb2eab5f7ac07a3f", "kiss": "27b68971f89133b4", "woohoo": "ef4e01230212303b", "engage": "f9de31eb7b5b5355", "marry": "a8040c17812c7c52", "divorce": "b97a363277bb5a96", "dumped": "8d3755a6d8c7a214", "dump": "4bca5cfc8266136b", "fight": "e8f814877d6a4718", "cheated_on": "b884b5dca15256c0", "affair": "2f2bd79266c50add", "widow": "9c5c85632381a8d5", "jilted": "855edd78700cfbbd", "ask_no": "1ca2fbb4c391c212", "propose_no": "91450a56c205a13c", "ask_refuse": "91450a56c205a13c", "money": "f40c409f759555db", "masterwork": "ba6940722d1ed2f6", "dynasty": "3c61541ddeb06b65", "sibling_adopted": "910cf1185f2afbe0", "grandchild_born": "b28c1e1696e2b57b", "nephew_born": "b28c1e1696e2b57b", "mate_out": "7d35e9c0d2b2e8b2", "propose_refuse": "91450a56c205a13c", "bff_no": "1ca2fbb4c391c212", "caught": "2f2bd79266c50add", "p_remarry": "a8040c17812c7c52", "crush": "b505f69d87361710", "hurt_deep": "8c6272e56e16b359", "grudge": "eec6b0c554e68823", "romance_inlaw": "1b724241319d8279", "romance_step": "0cb6add8e65c1786", "mentee": "13cf7437c9954722", "mentor": "13cf7437c9954722"};
+const OLDK={born:'born_home',age:'age_ya',breakup:'dumped'};
+const ICO={map:{},url:new Map(),dir:null,tried:false};
+async function icoInit(){if(ICO.tried)return;ICO.tried=true;try{const ea=PF.st&&PF.st.ea;if(!ea)return;ICO.dir=await(await ea.getDirectoryHandle('smsm_공용')).getDirectoryHandle('아이콘');
+ try{ICO.map=JSON.parse(await(await(await ICO.dir.getFileHandle('연결.json')).getFile()).text()).map||{}}catch(e){}}catch(e){ICO.dir=null}}
+function icOf(m){const k=OLDK[m.kind]||m.kind;return ICO.map[k]||m.ic||ICON_DEF[k]||''}
+async function icoFill(root){if(!ICO.dir)return;for(const im of(root||document).querySelectorAll('img[data-mic]')){const i=im.dataset.mic;if(!i||im.src)continue;let u=ICO.url.get(i);
+ if(!u){try{u=URL.createObjectURL(await(await ICO.dir.getFileHandle(i+'.png')).getFile());ICO.url.set(i,u)}catch(e){u='';ICO.url.set(i,'')}}if(u)im.src=u;else im.remove()}}
+const simByS4=id=>id&&D.sim.find(x=>x.play==S.play&&String(x.s4_id||'')==String(id));
+function mvis(m){const ic=icOf(m),q=m.other&&simByS4(m.other),icon=ic?`<img data-mic="${ic}" alt="">`:'';
+ if(q){return`<span class="mmv av" data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}${ic?`<img class=mmbd data-mic="${ic}" alt="">`:''}</span>`}
+ return`<span class=mmv>${icon||'<i class=mmdot0></i>'}</span>`}
 const M=window.MEM={loaded:false,busy:false,err:'',need:null,files:[],cur:null,ed:null,edit:false,hideWeak:false};
 try{M.hideWeak=localStorage.getItem('smsm:memweak')=='1'}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function redraw(){const s=S.sim&&byId('sim',S.sim);if(s&&WIDE()&&document.querySelector('.split .sl')&&pdSet(simView(s)))return;render()}
+function redraw(){const s=S.sim&&byId('sim',S.sim);if(s&&WIDE()&&document.querySelector('.split .sl')&&pdSet(simView(s))){icoFill();return}render();icoFill()}
+M.after=()=>icoFill();M._ico=ICO;
 M.init=async function(force){if(M.busy||(M.loaded&&!force))return;M.busy=true;M.err='';M.need=null;
- try{const RT=await playRoot(),h=RT.h;M.files=[];M.cur=null;
+ try{if(force)ICO.tried=false,ICO.map={};await icoInit();const RT=await playRoot(),h=RT.h;M.files=[];M.cur=null;
   if(RT.miss){M.err=RT.miss;return}
   if(!h){M.err='게임 폴더(The Sims 4)를 아직 못 찾았어요. 플레이 탭에서 Electronic Arts 폴더를 연결하면 보여요.';return}
   if(await h.queryPermission({mode:'readwrite'})!=='granted'){M.need=h;return}
@@ -25,7 +39,7 @@ M.init=async function(force){if(M.busy||(M.loaded&&!force))return;M.busy=true;M.
    try{const d=JSON.parse(await(await fh.getFile()).text());M.files.push({slot:m[1],fh,d})}catch(e){}}
   M.files.sort((a,b)=>String(b.d.saved||'').localeCompare(String(a.d.saved||'')))
  }catch(e){M.err='추억 기록을 못 읽었어요 ('+e.message+')'}finally{M.loaded=true;M.busy=false}};
-M.reset=()=>{M.loaded=false;M.files=[];M.ed=null};
+M.reset=()=>{M.loaded=false;M.files=[];M.ed=null;ICO.tried=false};
 /* 지금 세이브 파일 (없으면 가장 최근에 저장된 파일) */
 function curFile(){return M.files.find(f=>f.slot==M.cur)||M.files[0]||null}
 const wk=m=>{const w=m.when||{};return[w.day||0,w.hm||'',m.tick||0,m.t||0]};
@@ -63,7 +77,7 @@ M.sec=function(s){const sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
  if(!f)return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">(비었음)</p></div>`;
  const rr=r||{mem:[]},ms=(rr.mem||[]).slice().sort(cmp);
  const row=m=>M.edit&&M.ed==m.id?form(m,f.d,rr):
-  `<div class="mmi p${m.p||2}${M.edit?' ed':''}"${M.edit?` data-a=mmed data-id="${esc(m.id)}"`:''}><div class=mmdt>${dateH(m.when)}</div><div class=mmtx><span class=mmdot title="${PW[m.p]||''}"></span>${esc(m.text)}${m.oname?` <span class=mmon>— ${esc(m.oname)}</span>`:''}${m.src=='smsm'?' <span class=tg title="smsm에서 더함">직접</span>':m.edited?' <span class=tg title="smsm에서 고침">고침</span>':''}</div></div>`;
+  `<div class="mmi p${m.p||2}${M.edit?' ed':''}"${M.edit?` data-a=mmed data-id="${esc(m.id)}"`:''}>${mvis(m)}<div class=mmdt>${dateH(m.when)}</div><div class=mmtx><span class=mmdot title="${PW[m.p]||''}"></span>${esc(m.text)}${m.oname&&!m.named&&!(m.text||'').includes(m.oname)?` <span class=mmon>— ${esc(m.oname)}</span>`:''}${m.src=='smsm'?' <span class=tg title="smsm에서 더함">직접</span>':m.edited?' <span class=tg title="smsm에서 고침">고침</span>':''}</div></div>`;
  const vis=ms.filter(m=>!(M.hideWeak&&m.p==1&&M.ed!=m.id));
  const hid=ms.length-vis.length;
  return`<div class="sec${M.edit?' mmedit':''}" id=memsec>${sh('추억 <span class=mut style="font-weight:400;font-size:12px">'+ms.length+'개</span>'+tag,btn)}
