@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.6'
+VERSION = '0.7'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -129,7 +129,7 @@ LIFE = {
     'lifeMilestone_Life_MidLifeCrisis_Relationship': ('life', '중년의 위기를 넘김 (관계)', STRONG),
     'lifeMilestone_Life_MidLifeCrisis_Success': ('life', '중년의 위기를 넘김 (성공)', STRONG),
     'lifeMilestone_Life_FinishBucketList': ('life', '버킷 리스트를 다 이룸', STRONG),
-    'lifeMilestone_ChildhoodPhase': ('life', '어린 시절 한 시기(성장기 특징)를 지남', WEAK),
+    'lifeMilestone_ChildhoodPhase': ('life', '유년기를 지나옴', WEAK),
     # 오컬트
     'lifeMilestone_BecameVampire': ('occult', '뱀파이어가 됨', STRONG),
     'lifeMilestone_BecameWerewolf': ('occult', '늑대인간이 됨', STRONG),
@@ -193,6 +193,7 @@ SKILL_KO = {
     'Medium': '영매', 'PingPong': '탁구', 'RanchNectar': '목장 넥타', 'Thanatology': '죽음학', 'Fitness': '운동',
     'Archery': '양궁', 'Bowling': '볼링', 'Creativity': '창의력', 'Mental': '정신', 'Motor': '운동 능력',
     'Social': '사교', 'CrossStitch': '십자수', 'DogTraining': '개 훈련',
+    'Communication': '의사소통', 'Imagination': '상상력', 'Movement': '몸놀림', 'Potty': '배변', 'Thinking': '사고력',
 }
 
 # ---------- 관계 표시 → 추억 ----------
@@ -585,8 +586,9 @@ def _rec(si):
 
 # ---------- 아이콘 ----------
 # 기본(sscc 「추억 연결」 표의 첫 후보) — smsm_공용/아이콘/연결.json에서 고른 것이 이김
-ICON_DEF = {"born_home": "99ebd3c4d1ac0a61", "born_hospital": "1572ce132c261c66", "age_toddler": "d7b3b0c4d9448a91", "age_child": "d7b3b0c4d9448a91", "age_teen": "d7b3b0c4d9448a91", "age_ya": "d7b3b0c4d9448a91", "age_adult": "d7b3b0c4d9448a91", "age_elder": "d7b3b0c4d9448a91", "adopted": "ec4e093cb1550b35", "adopt": "b28c1e1696e2b57b", "pregnant": "4b5e23d510bc76f9", "pregnant_science": "b28c1e1696e2b57b", "child_born": "b28c1e1696e2b57b", "sibling_born": "b28c1e1696e2b57b", "family_died": "32ff5633a557d8ed", "died": "22e281de88774eea", "p_marry": "a8040c17812c7c52", "p_divorce": "b97a363277bb5a96", "mate_in": "7d35e9c0d2b2e8b2", "move": "66a318b404dac312", "friend": "1938d6109bf1d45d", "bff": "5ea9ca81f19f4512", "love": "a87ed788d64cc2e2", "lover": "eb2eab5f7ac07a3f", "kiss": "27b68971f89133b4", "woohoo": "ef4e01230212303b", "engage": "f9de31eb7b5b5355", "marry": "a8040c17812c7c52", "divorce": "b97a363277bb5a96", "dumped": "8d3755a6d8c7a214", "dump": "4bca5cfc8266136b", "fight": "e8f814877d6a4718", "cheated_on": "b884b5dca15256c0", "affair": "2f2bd79266c50add", "widow": "9c5c85632381a8d5", "jilted": "855edd78700cfbbd", "ask_no": "1ca2fbb4c391c212", "propose_no": "91450a56c205a13c", "ask_refuse": "91450a56c205a13c", "money": "f40c409f759555db", "masterwork": "ba6940722d1ed2f6", "dynasty": "3c61541ddeb06b65", "sibling_adopted": "910cf1185f2afbe0", "grandchild_born": "b28c1e1696e2b57b", "nephew_born": "b28c1e1696e2b57b", "mate_out": "7d35e9c0d2b2e8b2", "propose_refuse": "91450a56c205a13c", "bff_no": "1ca2fbb4c391c212", "caught": "2f2bd79266c50add", "p_remarry": "a8040c17812c7c52", "crush": "b505f69d87361710", "hurt_deep": "8c6272e56e16b359", "grudge": "eec6b0c554e68823", "romance_inlaw": "1b724241319d8279", "romance_step": "0cb6add8e65c1786", "mentee": "13cf7437c9954722", "mentor": "13cf7437c9954722"}
-_ICO = {'map': {}, 'ms': {}, 'id': {}, 'at': 0}
+ICON_DEF = {"born_home": "99ebd3c4d1ac0a61", "born_hospital": "1572ce132c261c66", "age_toddler": "a1847ddf19ea3be8", "age_child": "ca10865f1fddbf3e", "age_teen": "d435cebaf36bc698", "age_ya": "be62795c4c1d04ac", "age_adult": "810e3a4d4bf15fbc", "age_elder": "566c5f2e67902290", "adopted": "ec4e093cb1550b35", "adopt": "b28c1e1696e2b57b", "pregnant": "4b5e23d510bc76f9", "pregnant_science": "b28c1e1696e2b57b", "child_born": "b28c1e1696e2b57b", "sibling_born": "b28c1e1696e2b57b", "family_died": "32ff5633a557d8ed", "died": "22e281de88774eea", "p_marry": "a8040c17812c7c52", "p_divorce": "b97a363277bb5a96", "mate_in": "7d35e9c0d2b2e8b2", "move": "66a318b404dac312", "friend": "1938d6109bf1d45d", "bff": "5ea9ca81f19f4512", "love": "a87ed788d64cc2e2", "lover": "eb2eab5f7ac07a3f", "kiss": "27b68971f89133b4", "woohoo": "ef4e01230212303b", "engage": "f9de31eb7b5b5355", "marry": "a8040c17812c7c52", "divorce": "b97a363277bb5a96", "dumped": "8d3755a6d8c7a214", "dump": "4bca5cfc8266136b", "fight": "e8f814877d6a4718", "cheated_on": "b884b5dca15256c0", "affair": "2f2bd79266c50add", "widow": "9c5c85632381a8d5", "jilted": "855edd78700cfbbd", "ask_no": "1ca2fbb4c391c212", "propose_no": "91450a56c205a13c", "ask_refuse": "91450a56c205a13c", "money": "f40c409f759555db", "masterwork": "ba6940722d1ed2f6", "dynasty": "3c61541ddeb06b65", "sibling_adopted": "910cf1185f2afbe0", "grandchild_born": "b28c1e1696e2b57b", "nephew_born": "b28c1e1696e2b57b", "mate_out": "7d35e9c0d2b2e8b2", "propose_refuse": "91450a56c205a13c", "bff_no": "1ca2fbb4c391c212", "caught": "2f2bd79266c50add", "p_remarry": "a8040c17812c7c52", "crush": "b505f69d87361710", "hurt_deep": "8c6272e56e16b359", "grudge": "eec6b0c554e68823", "romance_inlaw": "1b724241319d8279", "romance_step": "0cb6add8e65c1786", "mentee": "13cf7437c9954722", "mentor": "13cf7437c9954722", "age_infant": "037d3ac5fd4264a8", "job": "bfe893508b16b25c", "school": "52901024c1b28b59", "univ": "bc25135ef974f4c1", "asp_set": "f97409a4620954e2", "asp_change": "f97409a4620954e2", "grow_trait": "7fdf41d5e03bf989"}
+_ICO = {'map': {}, 'ms': {}, 'id': {}, 'have': set(), 'at': 0}
+AGE_ICONS = {'age_infant': ('037d3ac5fd4264a8', '30f0846c783606f9'), 'age_toddler': ('a1847ddf19ea3be8', 'ca10865f1fddbf3e')}
 
 
 def _icons_load():
@@ -598,6 +600,7 @@ def _icons_load():
                 L = json.load(f).get('list', [])
             _ICO['ms'] = {r['n']: r['i'] for r in L if r.get('g') == 'developmental_milestone'}
             _ICO['id'] = {str(r.get('id')): r['i'] for r in L if r.get('id')}
+            _ICO['have'] = set(r['i'] for r in L)
             _ICO['at'] = os.path.getmtime(p)
         p = os.path.join(d, '연결.json')
         if os.path.exists(p):
@@ -605,6 +608,15 @@ def _icons_load():
                 _ICO['map'] = json.load(f).get('map', {})
     except Exception:
         _err('icons_load')
+
+
+def _pick(*cands):
+    """뽑아 둔 그림 중 있는 것 먼저"""
+    c = [x for x in cands if x]
+    for x in c:
+        if not _ICO['have'] or x in _ICO['have']:
+            return x
+    return c[0] if c else None
 
 
 def icon_for(kind, ref=None):
@@ -644,7 +656,7 @@ def _fill(text, oname):
     return text.replace('{o}', oname)
 
 
-def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None):
+def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None, ic=None, ic2=None):
     """once: 'pair' 같은 상대와 한 번 · 'day' 같은 상대와 하루 한 번 · 'ever' 평생 한 번 · 그 밖의 글이면 그 열쇠로 한 번"""
     if not _played(si):
         return False
@@ -679,9 +691,15 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=No
         m['key'] = key
     if ref:
         m['ref'] = {a: b for a, b in ref.items() if b is not None}
-    ic = icon_for(kind, m.get('ref'))
-    if ic:
+    if ic:                                   # 사건이 정한 아이콘(직업군·나이·죽음 원인 등) — 연결표보다 먼저
         m['ic'] = ic
+        m['icf'] = 1
+    else:
+        ic = icon_for(kind, m.get('ref'))
+        if ic:
+            m['ic'] = ic
+    if ic2:                                  # 작은 배지 (취직·해고 같은 사건 아이콘)
+        m['ic2'] = ic2
     r['mem'].append(m)
     _PEND.append((str(si.sim_id), r['name'], m))
     if notify and power >= MID:
@@ -898,14 +916,22 @@ def on_skill(si, skill, level):
         if skill is None or level is None:
             return
         nm = getattr(skill, '__name__', '') or type(skill).__name__
-        if 'Hidden' in nm or 'Toddler' in nm or 'Horse' in nm or 'Retail' in nm:
+        if 'Hidden' in nm or 'Horse' in nm or 'Retail' in nm:
             return
         top = getattr(skill, 'max_level', None)
         if top is None or int(level) < int(top):
             return
         k = _short(skill)
-        add_memory(si, 'skill', '%s 기술 최고 레벨' % SKILL_KO.get(k, k), MID, None, once='skill:' + nm,
-                   ref={'skill': _ref(skill)})
+        g = _ref(skill)
+        ko = SKILL_KO.get(k, k)
+        if 'Toddler' in nm:
+            text = '유아 기술 %s 최고 레벨' % ko
+        elif nm.startswith('statistic_Skill_Child') or k in ('Creativity', 'Mental', 'Motor', 'Social'):
+            text = '어린이 기술 %s 최고 레벨' % ko
+        else:
+            text = '%s 기술 최고 레벨' % ko
+        add_memory(si, 'skill', text, MID, None, once='skill:' + nm, ref={'skill': g},
+                   ic=_ICO['id'].get(str(g)))
     except Exception:
         _err('skill')
 
@@ -913,6 +939,20 @@ def on_skill(si, skill, level):
 def _cname(c):
     n = getattr(c, '__name__', None) or type(c).__name__
     return n, CAREER_KO.get(n, _short(c))
+
+
+def _ccat(c):
+    try:
+        return str(getattr(c.career_category, 'name', c.career_category))
+    except Exception:
+        return ''
+
+
+def _cinfo(c):
+    """직업 객체 → (이름, 한국어, 직업군 번호, 직업 번호, 분류)"""
+    n, ko = _cname(c)
+    tr = getattr(c, 'current_track_tuning', None)
+    return (n, ko, _ref(tr) if tr is not None else None, _ref(c), _ccat(c))
 
 
 _CAR = {}
@@ -925,11 +965,65 @@ def _careers(si):
             n, ko = _cname(c)
             if n in SCHOOL:
                 continue
-            tr = getattr(c, 'current_track_tuning', None)
-            out.append((n, ko, _ref(tr) if tr is not None else None, _ref(c)))
+            out.append(_cinfo(c))
     except Exception:
         pass
     return out
+
+
+JOB_BADGE = {'start': 'bfe893508b16b25c', 'quit': '12d27b94a9217d62', 'fired': '9c8cd9a0bda73e26',
+             'laidoff': 'd618cc00feca6db5', 'retire': '8ef3b288550d4e19', 'promote': '408082bf11618a7b',
+             'top': 'd3e78002eef2e296', 'demote': '84ec56e7549d1739'}
+JOB_TEXT = {'start': ('%s 일을 시작함', MID), 'quit': ('%s 일을 그만둠', MID), 'fired': ('%s 일에서 해고당함', STRONG),
+            'laidoff': ('%s 일에서 정리 해고당함', STRONG), 'retire': ('%s 일에서 은퇴함', STRONG),
+            'top': ('%s 일에서 정상에 오름', STRONG), 'demote': ('%s 일에서 강등됨', MID)}
+_END = {'quit': 1, 'retire': 2, 'fired': 3, 'laidoff': 4}     # 같은 날 같은 직업이 끝나면 센 쪽 하나만
+_SKIPCAT = ('School', 'Volunteer', 'UniversityCourse')
+
+
+def _job(si, act, ci, level=None):
+    """직업 추억 한 줄 — 아이콘은 직업군, 배지는 사건(취직·해고…)"""
+    if si is None or not ci:
+        return
+    n, ko, tr, cid, cat = (tuple(ci) + (None,) * 5)[:5]
+    if n in SCHOOL or (cat or '') in _SKIPCAT or 'Volunteer' in (n or '') or 'university' in (n or '').lower():
+        return
+    day = _when(None).get('day')
+    ic = _ICO['id'].get(str(tr)) or _ICO['id'].get(str(cid))
+    ref = {'track': tr, 'career': cid, 'job': n, 'act': act}
+    sid = str(si.sim_id)
+    if act == 'promote':
+        first = not any(m.get('kind') == 'job' and (m.get('ref') or {}).get('act') == 'promote'
+                        for m in _rec(si)['mem'])
+        ref['level'] = level
+        text, pw = (('처음 승진함 (%s %s단계)', MID) if first else ('%s %s단계로 승진함', WEAK))
+        return add_memory(si, 'job', text % (ko, level), pw, None, once='promo:%s:%s' % (n, level), ref=ref,
+                          ic=ic, ic2=JOB_BADGE['promote'])
+    text, pw = JOB_TEXT[act]
+    if act == 'start' and cat in ('TeenPartTime', 'AdultPartTime', 'TeenSideHustle'):
+        if not any(m.get('kind') == 'job' and (m.get('ref') or {}).get('pt') for m in _rec(si)['mem']):
+            text, pw = '첫 아르바이트를 시작함 (%s)', MID
+            ref['pt'] = 1
+    grp = 'end' if act in _END else act
+    key = 'job:%s:%s:%s' % (grp, n, day)
+    if grp == 'end':
+        old = [m for m in _rec(si)['mem'] if m.get('key') == key]
+        if old:
+            if _END.get((old[0].get('ref') or {}).get('act'), 0) >= _END[act]:
+                return
+            _forget(sid, lambda m: m.get('key') == key)
+    m = add_memory(si, 'job', text % ko if '%s' in text else text, pw, None, once=key, ref=ref, ic=ic, ic2=JOB_BADGE[act])
+    _CAR[sid] = _careers(si)
+    return m
+
+
+def _school(si, career, text, key):
+    try:
+        tr = getattr(career, 'current_track_tuning', None)
+        ic = _ICO['id'].get(str(_ref(tr))) if tr is not None else None
+        add_memory(si, 'school', text, MID, None, once=key, ic=ic or ICON_DEF.get('school'))
+    except Exception:
+        _err('school')
 
 
 def on_promoted(si, career, level, track):
@@ -941,15 +1035,43 @@ def on_promoted(si, career, level, track):
             except Exception:
                 top = None
             if top and int(level) >= top:
-                add_memory(si, 'school', '%s 성적 A+를 받음' % SCHOOL[n], MID, None, once='aplus:' + n)
+                _school(si, career, '%s 성적 A+를 받음' % SCHOOL[n], 'aplus:' + n)
             return
-        if not ('Adult' in n or 'Teen' in n or n in CAREER_KO) or 'Volunteer' in n or 'Quest' in n or 'university' in n.lower():
+        if not ('Adult' in n or 'Teen' in n or n in CAREER_KO) or 'Quest' in n:
             return
-        add_memory(si, 'promote', '승진함 (%s %s단계)' % (ko, level), WEAK, None,
-                   once='promo:%s:%s' % (n, level), ref={'career': _ref(career), 'track': _ref(track), 'level': level})
+        ci = list(_cinfo(career))
+        if track is not None:
+            ci[2] = _ref(track)
+        _job(si, 'promote', ci, level)
         _CAR[str(si.sim_id)] = _careers(si)
     except Exception:
         _err('promoted')
+
+
+def _career_si(c):
+    si = getattr(c, '_sim_info', None) or getattr(c, 'sim_info', None)
+    return getattr(si, 'sim_info', si)
+
+
+def on_career(c, act):
+    """직업 객체에서 바로: 시작·그만둠·해고·강등"""
+    try:
+        si = _career_si(c)
+        if si is None:
+            return
+        n, ko = _cname(c)
+        if n in SCHOOL:
+            if act == 'demote':
+                try:
+                    lv = int(c.level)
+                except Exception:
+                    lv = None
+                if lv is not None and lv <= 0:
+                    _school(si, c, '%s 성적 F를 받음' % SCHOOL[n], 'schoolF:%s:%s' % (n, _when(None).get('day')))
+            return
+        _job(si, act, _cinfo(c))
+    except Exception:
+        _err('career %s' % act)
 
 
 def on_aspiration(si, asp):
@@ -972,11 +1094,51 @@ def on_aspiration(si, asp):
             tg = st[0]
             last = last or st[1] == 4
         tn = ASP_TR.get(str(tg)) or ASP_TR.get(tg) or (_short(tr) if tr is not None else _short(asp))
+        aic = _ICO['id'].get(str(tg))
         add_memory(si, 'asp_stage', ('야망 %s단계를 이룸 (%s)' % (st[1], tn) if st else '야망 한 단계를 이룸 (%s)' % tn), MID, None, once='asp:%s' % g,
-                   ref={'asp': g, 'track': tg})
+                   ref={'asp': g, 'track': tg}, ic=aic)
         if last:
             add_memory(si, 'asp_done', '평생의 야망을 이룸 (%s)' % tn, STRONG, None, once='aspd:%s' % tg,
-                       ref={'track': tg})
+                       ref={'track': tg}, ic=aic)
+    except Exception:
+        _err('aspiration')
+
+
+_ASP = {}     # 심 번호 → (야망 번호, 어린이 야망인지)
+
+
+def _asp_now(si):
+    try:
+        a = si.primary_aspiration
+        if a is None:
+            return None
+        return (_ref(a), bool(getattr(a, 'is_child_aspiration_track', False)))
+    except Exception:
+        return None
+
+
+def _asp_name(g, a=None):
+    return ASP_TR.get(str(g)) or (_short(a) if a is not None else str(g))
+
+
+def on_asp_changed(si):
+    """평생 야망을 정함/바꿈"""
+    try:
+        sid = str(si.sim_id)
+        now = _asp_now(si)
+        old = _ASP.get(sid)
+        _ASP[sid] = now
+        if now is None or (old is not None and old[0] == now[0]):
+            return
+        g = now[0]
+        nm = _asp_name(g, si.primary_aspiration)
+        ic = _ICO['id'].get(str(g))
+        day = _when(None).get('day')
+        if old is None or old[1] != now[1]:
+            add_memory(si, 'asp_set', '평생 야망을 정함 (%s)' % nm, MID, None, once='aspset:%s' % g, ref={'track': g}, ic=ic)
+        else:
+            add_memory(si, 'asp_change', '평생 야망을 바꿈 (%s → %s)' % (_asp_name(old[0]), nm), MID, None,
+                       once='aspch:%s:%s' % (g, day), ref={'track': g, 'from': old[0]}, ic=ic)
     except Exception:
         _err('aspiration')
 
@@ -1010,7 +1172,7 @@ DYN = {'DynastyFounded': ('dynasty', '가문을 세움', STRONG), 'DynastyBecome
        'DynastyKickedOut': ('dynasty', '가문에서 쫓겨남', STRONG)}
 
 
-AGE_KIND = {2: 'age_toddler', 4: 'age_child', 8: 'age_teen', 16: 'age_ya', 32: 'age_adult', 64: 'age_elder'}
+AGE_KIND = {128: 'age_infant', 2: 'age_toddler', 4: 'age_child', 8: 'age_teen', 16: 'age_ya', 32: 'age_adult', 64: 'age_elder'}
 _CANDLE = {}        # 심 번호 → 생일 케이크 촛불을 분 게임 시각
 
 
@@ -1028,8 +1190,9 @@ def on_aged(si):
             a = AGE_KO.get(int(si.age), str(si.age))
             c = _CANDLE.get(sid)
             party = c is not None and t0 - 90 <= c <= t0 + 60
-            add_memory(si, AGE_KIND.get(int(si.age), 'age'), '%s%s 됨 · %s' % (a, _josa(a, '이', '가'), '생일을 축하함' if party else '잊혀진 생일'),
-                       MID, None, once='age:%s' % a, ref={'bday': 1 if party else 0})
+            k = AGE_KIND.get(int(si.age), 'age')
+            add_memory(si, k, '%s%s 됨 · %s' % (a, _josa(a, '이', '가'), '생일을 축하함' if party else '잊혀진 생일'),
+                       MID, None, once='age:%s' % a, ref={'bday': 1 if party else 0}, ic=_pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),))))
         except Exception:
             _err('aged')
     try:
@@ -1050,6 +1213,31 @@ DEATH_KO = (('OLD_AGE', '노환'), ('ELDER', '노환'), ('FIRE', '화재'), ('DR
             ('KILLER', '킬러 닭'), ('CHICKEN', '킬러 닭'), ('BEE', '벌 떼'), ('SHAME', '창피함'), ('VENDING', '자판기'), ('GRIEF', '슬픔'),
             ('FALL', '추락'), ('CLIMB', '추락'), ('FROZEN', '추위'), ('URBAN', '도시 전설'), ('POTION', '물약'), ('FAIRY', '요정 힘 고갈'),
             ('MOLD', '곰팡이'), ('LOT', '사고'))
+
+
+GHOST = {"trait_ghost_anger": ["분노", "749facb71646f4ca"], "trait_ghost_animalobjects_killerchicken": ["살인 닭", "264ed166d0e9aa8e"], "trait_ghost_animalobjects_killerrabbit": ["살인 토끼", "b517e8a7ae3a994a"], "trait_ghost_beetle": ["벌레", "8cdaae93d6de2167"], "trait_ghost_brokenheart": ["실연", "d80e9943de9c0980"], "trait_ghost_climbingroute": ["추락", "95b5b8fc5ceb7903"], "trait_ghost_cowplant": ["카우플랜트", "54cf1a3821ae9d45"], "trait_ghost_curses_nightstalker_stalker": ["밤의 분노", "749facb71646f4ca"], "trait_ghost_deathflower": ["죽음의 꽃", "31d179da7d021f72"], "trait_ghost_drown": ["익사", "c1b19cd8530db3d0"], "trait_ghost_elderexhaustion": ["과로", "4ccd249c82abab81"], "trait_ghost_electrocution": ["감전", "b93fa3a1ea75d8be"], "trait_ghost_embarrassment": ["창피함", "03b6f4ad8142deed"], "trait_ghost_emotionalstarvation": ["감정 굶주림", "6a13f9e00f41c38f"], "trait_ghost_fire": ["화재", "49f163e184078a83"], "trait_ghost_flies": ["파리 떼", "f7ea30e6f8391282"], "trait_ghost_frozen": ["동상", "d5db43ab49b69057"], "trait_ghost_hunger": ["굶주림", "d284c3d26c1689a0"], "trait_ghost_laugher": ["웃음", "6648d3749d297573"], "trait_ghost_lightning": ["번개", "e6add89784ac1117"], "trait_ghost_meteorite": ["운석", "da00d410bad368db"], "trait_ghost_moldsystem": ["곰팡이", "c44c6bd050abb0b5"], "trait_ghost_motherplant": ["마더 플랜트", "3a4128d008b2bcef"], "trait_ghost_murphybed": ["머피 침대", "238fd1bef06d282d"], "trait_ghost_oldage": ["노환", "4474ede816feb2eb"], "trait_ghost_overheat": ["더위", "40e28a287edeb0c0"], "trait_ghost_petcrow": ["까마귀", "de35501b11b480c1"], "trait_ghost_poison": ["독", "9e7df71812b9f93b"], "trait_ghost_rodent_disease": ["설치류열", "e470c080c4c9497d"], "trait_ghost_seancetable": ["영적 파워", "6648d3749d297573"], "trait_ghost_secretpassageway": ["뻐꾸기 시계", "1ce6189dca39998e"], "trait_ghost_steam": ["사우나 열기", "dece1d2b4f91ac5f"], "trait_ghost_stinkbomb": ["악취탄", "1833f978fd1d471f"], "trait_ghost_urbanmyth_ep12death": ["도시 전설", "4783919a1e761efd"], "trait_ghost_vendingmachine": ["자판기", "7b1b9d94e2380286"], "trait_ghost_witchoverload": ["마법 과부하", "bb54619ef5687cac"]}   # 유령 특성 이름(소문자) → [원인, 아이콘]
+
+
+def _ghost(si):
+    """죽은 원인의 유령 특성 → (원인, 아이콘 번호) — 게임의 DEATH_TYPE_GHOST_TRAIT_MAP을 그대로 씀"""
+    try:
+        from interactions.utils.death import DeathTracker
+        dt = getattr(si, 'death_type', None)
+        if dt is None:
+            dt = getattr(getattr(si, 'death_tracker', None), 'death_type', None)
+        t = DeathTracker.DEATH_TYPE_GHOST_TRAIT_MAP.get(dt)
+        if t is None:
+            return None, None
+        nm = (getattr(t, '__name__', '') or '').lower()
+        g = GHOST.get(nm)
+        ic = None
+        try:
+            ic = '%016x' % int(t.icon.instance)
+        except Exception:
+            pass
+        return (g[0] if g else None), (ic or (g[1] if g else None))
+    except Exception:
+        return None, None
 
 
 def _death_cause(si):
@@ -1095,8 +1283,10 @@ def on_pregnant(si, partner):
 def on_death(dead):
     if dead is None:
         return
-    cause = _ro(_death_cause(dead))
-    add_memory(dead, 'died', '%s 죽음' % cause, STRONG, None, once='died', notify=False, ref={'cause': cause})
+    gc, gic = _ghost(dead)
+    cause = _ro(gc or _death_cause(dead))
+    gic = gic or ICON_DEF.get('died')
+    add_memory(dead, 'died', '%s 죽음' % cause, STRONG, None, once='died', notify=False, ref={'cause': cause}, ic=gic)
     seen = set()
     groups = [_parents(dead), _children(dead), _siblings(dead)]
     for p in _parents(dead):
@@ -1116,7 +1306,8 @@ def on_death(dead):
                 continue
             rel = _relation(me, dead)
             if rel:
-                add_memory(me, 'family_died', '%s%s %s 죽음' % (rel, _josa(rel, '이', '가'), cause), STRONG, dead, once='fd:%s' % dead.sim_id)
+                add_memory(me, 'family_died', '%s%s %s 죽음' % (rel, _josa(rel, '이', '가'), cause), STRONG, dead, once='fd:%s' % dead.sim_id,
+                           ic=gic)
 
 
 # ---------- 가족 구성 바뀜(동거인·분가·합가·이사) ----------
@@ -1152,6 +1343,8 @@ def refresh_households():
         x = _si(sid)
         if x is not None:
             _CAR[sid] = _careers(x)
+            if sid not in _ASP:
+                _ASP[sid] = _asp_now(x)
     if not old:
         d['snap'] = cur
         _SNAP['tick'] = _tick()
@@ -1259,6 +1452,9 @@ class _Handler:
             elif _DYNEV.get(event):
                 k, t, pw = DYN[_DYNEV[event]]
                 add_memory(sim_info, k, t, pw, None, once='%s:%s' % (_DYNEV[event], _when(None).get('day')))
+            elif event == _ASPEV:
+                if sim_info is not None:
+                    on_asp_changed(sim_info)
             elif event == TestEvent.SimDeathTypeSet:
                 on_death(sim_info)
             elif event in (TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged):
@@ -1268,6 +1464,7 @@ class _Handler:
 
 
 _HANDLER = _Handler()
+_ASPEV = getattr(TestEvent, 'AspirationChanged', None)
 _DYNEV = {}
 for _n in DYN:
     _e = getattr(TestEvent, _n, None)
@@ -1277,7 +1474,7 @@ EVENTS = tuple(e for e in (
     TestEvent.AgedUp, TestEvent.AddRelationshipBit, TestEvent.OffspringCreated, TestEvent.SimDeathTypeSet,
     TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged, getattr(TestEvent, 'ChildAdopted', None),
     TestEvent.InteractionComplete, TestEvent.SkillLevelChange, getattr(TestEvent, 'CareerPromoted', None),
-    TestEvent.MilestoneCompleted, TestEvent.SimoleonsEarned, TestEvent.ItemCrafted) + tuple(_DYNEV) if e is not None)
+    TestEvent.MilestoneCompleted, TestEvent.SimoleonsEarned, TestEvent.ItemCrafted, _ASPEV) + tuple(_DYNEV) if e is not None)
 
 
 def _register():
@@ -1387,17 +1584,23 @@ try:                                                      # 성장 발달·인�
         elif nm in LIFE:
             kind, text, power = LIFE[nm]
             ref = {'ms': nm}
-            if nm in ('lifeMilestone_GotJob', 'lifeMilestone_ReachedTopOfCareer', 'lifeMilestone_FirstPromotion',
-                      'lifeMilestone_QuitJob', 'lifeMilestone_GotFired', 'lifeMilestone_GotLaidOff', 'lifeMilestone_Retired'):
+            act = MS_JOB.get(nm)
+            if act:                                   # 직업 이정표 → 직업 추억(직업군 아이콘 + 사건 배지)으로
+                sid = str(si.sim_id)
                 cs = _careers(si)
-                if nm in ('lifeMilestone_QuitJob', 'lifeMilestone_GotFired', 'lifeMilestone_GotLaidOff', 'lifeMilestone_Retired'):
-                    gone = [c for c in _CAR.get(str(si.sim_id), []) if c[0] not in [x[0] for x in cs]]
-                    cs = gone or _CAR.get(str(si.sim_id), [])
-                if cs:
-                    text = '%s (%s)' % (text, ', '.join(c[1] for c in cs))
-                    ref = {'ms': nm, 'track': cs[-1][2], 'career': cs[-1][3], 'job': cs[-1][0]}
-                    kind = 'job'
-                _CAR[str(si.sim_id)] = _careers(si)
+                if act in _END:
+                    gone = [c for c in _CAR.get(sid, []) if c[0] not in [x[0] for x in cs]]
+                    cs = gone or _CAR.get(sid, [])
+                elif act == 'start':
+                    new = [c for c in cs if c[0] not in [x[0] for x in _CAR.get(sid, [])]]
+                    cs = new or cs
+                if act == 'promote' or not cs:        # 승진은 승진 사건이 따로 남김
+                    _CAR[sid] = _careers(si)
+                    return
+                for c in cs:
+                    _job(si, act, c)
+                _CAR[sid] = _careers(si)
+                return
             rep = nm in ('lifeMilestone_GotJob', 'lifeMilestone_QuitJob', 'lifeMilestone_GotFired', 'lifeMilestone_GotLaidOff',
                          'lifeMilestone_StruckByLightning', 'lifeMilestone_AbductedByAliens', 'lifeMilestone_SavedFromDeath',
                          'lifeMilestone_Resurrected', 'lifeMilestone_GotEvicted', 'lifeMilestone_WonLottery',
@@ -1407,6 +1610,9 @@ try:                                                      # 성장 발달·인�
             _log_new('인생 이정표', nm)
         elif nm.startswith('infantMilestones_') or nm.startswith('lifeMilestone_Toddler_'):
             _log_new('성장 이정표', nm)
+    MS_JOB = {'lifeMilestone_GotJob': 'start', 'lifeMilestone_QuitJob': 'quit', 'lifeMilestone_GotFired': 'fired',
+              'lifeMilestone_GotLaidOff': 'laidoff', 'lifeMilestone_Retired': 'retire',
+              'lifeMilestone_ReachedTopOfCareer': 'top', 'lifeMilestone_FirstPromotion': 'promote'}
     _LIFE_OTHER = {'lifeMilestone_Adopted', 'lifeMilestone_AdoptedSim', 'lifeMilestone_BestFriend', 'lifeMilestone_Birthday',
                    'lifeMilestone_CaughtCheatingBySim', 'lifeMilestone_CaughtSimCheating', 'lifeMilestone_Died',
                    'lifeMilestone_EndedRomanticRel', 'lifeMilestone_Engaged', 'lifeMilestone_EngagementRejected',
@@ -1415,6 +1621,89 @@ try:                                                      # 성장 발달·인�
     _wrap(DevelopmentalMilestoneTracker, 'unlock_milestone', _after_ms)
 except Exception:
     _err('inject milestones')
+
+
+# ---------- 0.7: 직업·대학·특성 ----------
+TRAIT_MEM = {
+    'trait_HSExit_Graduate_Honors': ('school', '고등학교를 우등생으로 졸업함', STRONG, 'e9215f19daa7f3b5'),
+    'trait_HSExit_Graduate_Valedictorian': ('school', '졸업생 대표로 뽑힘', STRONG, '72fd7a05e9dc0f54'),
+    'trait_HSExit_Graduate_Early': ('school', '고등학교를 일찍 졸업함', MID, '67db92a73b6e84c7'),
+    'trait_reward_Child_Confidence_HighSelfEsteem': ('grow_trait', '자존감 높은 아이로 자람', MID, '37bfe473767a1254'),
+    'trait_reward_Child_Confidence_LowSelfEsteem': ('grow_trait', '자존감 낮은 아이로 자람', MID, '715470ddf3fa4c78'),
+    'trait_Top_Notch_Toddler': ('grow_trait', '엘리트 유아로 자람', MID, '218edd2f2235e60a'),
+    'trait_Happy_Toddler': ('grow_trait', '행복한 유아로 자람', MID, '7fdf41d5e03bf989'),
+    'trait_Reward_Infant_Happy': ('grow_trait', '행복한 영아로 자람', MID, 'd44d3c3481e51d0c'),
+    'trait_Reward_Infant_Unhappy': ('grow_trait', '불행한 영아로 자람', MID, 'ba5b8fe557889a67'),
+}
+UNIV_KO = {'britechester': '브라이트체스터 대학', 'foxbury': '폭스베리 대학'}
+
+
+def on_trait(si, trait):
+    try:
+        nm = getattr(trait, '__name__', '') or ''
+        t = TRAIT_MEM.get(nm)
+        if t is None:
+            return
+        kind, text, pw, ic0 = t
+        ic = None
+        try:
+            ic = '%016x' % int(trait.icon.instance)
+        except Exception:
+            pass
+        add_memory(si, kind, text, pw, None, once='trait:' + nm, ic=ic or ic0 or None)
+    except Exception:
+        _err('trait')
+
+
+def on_enroll(dt, major, univ):
+    try:
+        si = getattr(dt, '_sim_info', None) or getattr(dt, 'sim_info', None)
+        if si is None:
+            return
+        un = (getattr(univ, '__name__', '') or str(univ)).lower()
+        uko = next((v for k, v in UNIV_KO.items() if k in un), '대학')
+        mn = getattr(major, '__name__', '') or ''
+        mko = next((v for k, v in _DEG.items() if k.lower() in mn.lower()), '')
+        add_memory(si, 'univ', '%s에 입학함%s' % (uko, ' (%s 전공)' % mko if mko else ''), STRONG, None,
+                   once='univ:%s' % un, ref={'major': mn})
+    except Exception:
+        _err('enroll')
+
+
+try:                                                      # 직업: 시작·그만둠·해고·강등
+    from careers.career_base import CareerBase
+
+    def _after_start(self, r, *a, **k):
+        load = k.get('is_load', a[0] if a else False)
+        lvch = k.get('is_level_change', a[1] if len(a) > 1 else False)
+        if not load and not lvch:
+            on_career(self, 'start')
+    _wrap(CareerBase, 'career_start', _after_start)
+    _wrap(CareerBase, 'quit_career', lambda self, r, *a, **k: on_career(self, 'quit'))
+    _wrap(CareerBase, 'fire', lambda self, r, *a, **k: on_career(self, 'fired'))
+    _wrap(CareerBase, 'demote', lambda self, r, *a, **k: on_career(self, 'demote'))
+except Exception:
+    _err('inject career')
+
+try:                                                      # 대학 입학
+    from sims.university.degree_tracker import DegreeTracker
+
+    def _after_enroll(self, r, *a, **k):
+        on_enroll(self, k.get('major', a[0] if a else None), k.get('university', a[1] if len(a) > 1 else None))
+    _wrap(DegreeTracker, 'enroll', _after_enroll)
+except Exception:
+    _err('inject university')
+
+try:                                                      # 특성이 붙을 때 (졸업 특성·어린 시절 보상 특성)
+    from traits.trait_tracker import TraitTracker
+
+    def _after_trait(self, r, trait=None, *a, **k):
+        si = getattr(self, '_sim_info', None)
+        if si is not None and trait is not None and getattr(trait, '__name__', '') in TRAIT_MEM:
+            on_trait(si, trait)
+    _wrap(TraitTracker, '_add_trait', _after_trait)
+except Exception:
+    _err('inject trait')
 
 
 # ---------- 추억 보기 (이번 판: 치트 창 `memories`) ----------
