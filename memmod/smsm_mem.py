@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.13'
+VERSION = '0.14'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -1902,7 +1902,7 @@ def cmd_memmenu(_connection=None):
         ctx = InteractionContext(sim, InteractionSource.PIE_MENU, Priority.High)
         for n in ('visible', 'allow_user_directed', 'debug', 'cheat', 'target_type', 'category', 'is_super', '_saveable'):
             step(n, lambda n=n: getattr(cls, n, '?'))
-        step('목록에 있음', lambda: cls in tuple(sim.super_affordances()))
+        step('목록에 있음', lambda: cls in tuple(sim.super_affordances(ctx)))
         step('object_sim 목록', lambda: cls in type(sim)._super_affordances)
         step('supports_affordance', lambda: sim.supports_affordance(cls))
         step('is_affordance_available', lambda: cls.is_affordance_available(context=ctx))
@@ -1915,6 +1915,15 @@ def cmd_memmenu(_connection=None):
         out.append('! %s: %s' % (type(e).__name__, e))
     _pielog('진단\n    ' + '\n    '.join(str(x)[:400] for x in out))
     sims4.commands.output('메뉴기록.txt에 적었어요', _connection)
+
+
+def _sim_tuning():
+    """object_sim(14965) 튜닝 클래스 — 부지가 없을 때도 되게 types에서 바로 꺼냄 (OBJECT 관리자의 get은 부지가 있어야 함)"""
+    try:
+        from sims4.resources import Types, get_resource_key
+        return services.get_instance_manager(Types.OBJECT).types.get(get_resource_key(14965, Types.OBJECT))
+    except Exception:
+        return None
 
 
 def _inject_pie(at_load=False):
@@ -1982,19 +1991,13 @@ def _inject_pie(at_load=False):
         except Exception:
             pass
         if sim_t is None:
-            sim_t = services.get_instance_manager(Types.OBJECT).get(14965)
+            sim_t = _sim_tuning()
         if sim_t is None:
             _PIE['done'] = False                                           # 다음 불러오기 때 다시
             _err('pie: 심 클래스를 못 찾음')
             return
         sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
                                          if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
-        try:                                                               # 휴대폰 메뉴에도
-            ph = getattr(sim_t, '_phone_affordances', None)
-            if ph is not None:
-                sim_t._phone_affordances = tuple(x for x in ph if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
-        except Exception:
-            _err('pie: phone')
         _PIE['cls'] = cls
         _PIE['at_load'] = at_load
         fl = ', '.join('%s=%s' % (n, getattr(base, n, '?')) for n in ('debug', 'cheat', 'automation', 'visible', 'allow_user_directed', 'category'))
@@ -2014,9 +2017,7 @@ try:                                                      # 게임이 튜닝을 
         r = _orig_ldci(self, *a, **k)
         try:
             if getattr(self, 'TYPE', None) in (_T.OBJECT, _T.INTERACTION) and not _PIE['done']:
-                o = services.get_instance_manager(_T.OBJECT)
-                i = services.get_instance_manager(_T.INTERACTION)
-                if o is not None and i is not None and o.get(14965) is not None and i.get(169368) is not None:
+                if _sim_tuning() is not None and services.get_instance_manager(_T.INTERACTION).get(169368) is not None:
                     _inject_pie(at_load=True)
         except Exception:
             _err('pie: 불러올 때')
