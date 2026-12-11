@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.12'
+VERSION = '0.13'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -1884,32 +1884,6 @@ def _pielog(t):
         pass
 
 
-def _wrap_sa():
-    """심 메뉴 목록을 만들 때 '추억 보기'를 직접 끼워 넣음 (게임이 목록을 미리 기억해 두는 경우 대비)"""
-    if _PIE.get('sa'):
-        return
-    try:
-        from sims.sim import Sim
-        orig = Sim.super_affordances
-
-        def super_affordances(self, *a, **k):
-            r = orig(self, *a, **k)
-            c = _PIE.get('cls')
-            if c is None:
-                return r
-            r = tuple(r)
-            if c not in r:
-                r = r + (c,)
-            if not _PIE.get('seen'):
-                _PIE['seen'] = True
-                _pielog('심 메뉴 목록에 들어감 (%d개)' % len(r))
-            return r
-        Sim.super_affordances = super_affordances
-        _PIE['sa'] = True
-    except Exception:
-        _err('pie: super_affordances')
-
-
 @sims4.commands.Command('memmenu', command_type=sims4.commands.CommandType.Live)
 def cmd_memmenu(_connection=None):
     """메뉴가 안 뜰 때 어디서 막히는지 메뉴기록.txt에 적음"""
@@ -1935,6 +1909,7 @@ def cmd_memmenu(_connection=None):
         step('test(자기)', lambda: cls.test(target=sim, context=ctx))
         step('aops(자기)', lambda: list(cls.potential_interactions(sim, ctx)))
         step('심 메뉴 후보에 있음', lambda: any(getattr(a, 'affordance', None) is cls for a in sim.potential_interactions(ctx)))
+        step('불러올 때 붙임', lambda: _PIE.get('at_load'))
         step('이름', lambda: cls.display_name())
     except Exception as e:
         out.append('! %s: %s' % (type(e).__name__, e))
@@ -1942,8 +1917,9 @@ def cmd_memmenu(_connection=None):
     sims4.commands.output('메뉴기록.txt에 적었어요', _connection)
 
 
-def _inject_pie():
-    """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦"""
+def _inject_pie(at_load=False):
+    """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦.
+    게임이 심을 만들기 전(튜닝 불러올 때)에 붙여야 메뉴에 나옴 → 0.13부터 불러올 때 붙임"""
     if _PIE['done']:
         return
     _PIE['done'] = True
@@ -1999,7 +1975,7 @@ def _inject_pie():
             _err('pie: register')
         sim_t = None
         try:
-            c = services.client_manager().get_first_client()
+            c = services.client_manager().get_first_client() if not at_load else None
             a = c.active_sim if c else None
             if a is not None:
                 sim_t = type(a)                                            # 심 오브젝트 튜닝 클래스
@@ -2020,10 +1996,31 @@ def _inject_pie():
         except Exception:
             _err('pie: phone')
         _PIE['cls'] = cls
-        _wrap_sa()
+        _PIE['at_load'] = at_load
         fl = ', '.join('%s=%s' % (n, getattr(base, n, '?')) for n in ('debug', 'cheat', 'automation', 'visible', 'allow_user_directed', 'category'))
-        _pielog('붙임: 기본 %s · 심 클래스 %s · 메뉴 %d개 · 휴대폰 %s · %s' % (
+        _pielog(('[불러올 때] ' if at_load else '[부지 들어갈 때] ') + '붙임: 기본 %s · 심 클래스 %s · 메뉴 %d개 · 휴대폰 %s · %s' % (
             base.__name__, sim_t.__name__, len(sim_t._super_affordances),
             len(getattr(sim_t, '_phone_affordances', ()) or ()), fl))
     except Exception:
         _err('inject pie')
+
+
+try:                                                      # 게임이 튜닝을 불러올 때 심 메뉴에 붙임 (심이 만들어지기 전)
+    from sims4.tuning.instance_manager import InstanceManager
+    from sims4.resources import Types as _T
+    _orig_ldci = InstanceManager.load_data_into_class_instances
+
+    def _ldci(self, *a, **k):
+        r = _orig_ldci(self, *a, **k)
+        try:
+            if getattr(self, 'TYPE', None) in (_T.OBJECT, _T.INTERACTION) and not _PIE['done']:
+                o = services.get_instance_manager(_T.OBJECT)
+                i = services.get_instance_manager(_T.INTERACTION)
+                if o is not None and i is not None and o.get(14965) is not None and i.get(169368) is not None:
+                    _inject_pie(at_load=True)
+        except Exception:
+            _err('pie: 불러올 때')
+        return r
+    InstanceManager.load_data_into_class_instances = _ldci
+except Exception:
+    _err('inject instance manager')
