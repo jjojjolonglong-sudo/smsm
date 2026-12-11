@@ -14,7 +14,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.8'
+VERSION = '0.9'
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -1554,6 +1554,7 @@ try:
             _LIVE[0] = True
             refresh_households()
             _live()
+            _inject_pie()
             d = _load()
             n = sum(len(v['mem']) for v in d['sims'].values())
             _notify('추억 모드 %s' % VERSION, '켜졌어요 · 이 세이브 추억 %d개 (치트 창에 memories) — 추억은 게임을 저장할 때 같이 저장돼요' % n)
@@ -1776,3 +1777,130 @@ def show_memories(_connection=None):
     except Exception:
         _err('show_memories')
         sims4.commands.output('추억 보기 오류 — smsm_추억/오류.txt', _connection)
+
+
+# ---------- 0.9: 게임 안에서 추억 창 열기 (심 메뉴 '추억 보기' / 치트 memwin) ----------
+MEMWIN_URL = 'https://jjojjolonglong-sudo.github.io/smsm/?memwin=1'
+_PS = r'''$ErrorActionPreference = 'SilentlyContinue'
+$t = 'SMSM MEMORIES'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
+public class SmsmWin {
+  public delegate bool EP(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EP f, IntPtr l);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  public static IntPtr Find(string t) {
+    IntPtr r = IntPtr.Zero;
+    EnumWindows((h, l) => { if (!IsWindowVisible(h)) return true; var s = new StringBuilder(256); GetWindowText(h, s, 256);
+      if (s.ToString().StartsWith(t)) { r = h; return false; } return true; }, IntPtr.Zero);
+    return r; }
+}
+"@
+$h = [SmsmWin]::Find($t)
+if ($h -ne [IntPtr]::Zero) { [SmsmWin]::ShowWindow($h, 9) | Out-Null; [SmsmWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x43) | Out-Null; exit }
+$paths = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+  "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
+$exe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $exe) { exit }
+$wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$w = 380; $hh = [Math]::Min(700, $wa.Height - 80)
+Start-Process $exe -ArgumentList @("--app=__URL__", "--window-size=$w,$hh", "--window-position=$($wa.Right - $w - 16),$($wa.Top + 60)")
+for ($i = 0; $i -lt 60; $i++) {
+  Start-Sleep -Milliseconds 250
+  $h = [SmsmWin]::Find($t)
+  if ($h -ne [IntPtr]::Zero) { [SmsmWin]::SetWindowPos($h, [IntPtr](-1), $wa.Right - $w - 16, $wa.Top + 60, $w, $hh, 0x40) | Out-Null; break }
+}
+'''
+_VBS = 'CreateObject("WScript.Shell").Run "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""__PS__""", 0, False\r\n'
+
+
+def open_memwin():
+    """추억 창 열기 — 이미 열려 있으면 앞으로 + 항상 위"""
+    try:
+        d = _dir()
+        ps = os.path.join(d, '추억창.ps1')
+        with open(ps, 'w', encoding='utf-8-sig', newline='\r\n') as f:
+            f.write(_PS.replace('__URL__', MEMWIN_URL))
+        vbs = os.path.join(d, '추억창.vbs')
+        with open(vbs, 'w', encoding='utf-16') as f:          # 한글 경로가 깨지지 않게
+            f.write(_VBS.replace('__PS__', ps.replace('/', '\\')))
+        _live()
+        os.startfile(vbs)
+        return True
+    except Exception:
+        _err('open_memwin')
+        return False
+
+
+@sims4.commands.Command('memwin', command_type=sims4.commands.CommandType.Live)
+def cmd_memwin(_connection=None):
+    if not open_memwin():
+        sims4.commands.output('추억 창을 못 열었어요 — smsm_추억/오류.txt', _connection)
+
+
+_PIE = {'done': False}
+MEMWIN_GUID = 0x5D3A7C11E9A40001
+
+
+def _inject_pie():
+    """심을 누르면 나오는 메뉴에 '추억 보기' — 게임에 있는 즉시 상호작용을 본떠 만듦"""
+    if _PIE['done']:
+        return
+    _PIE['done'] = True
+    try:
+        from sims4.resources import Types, get_resource_key
+        from event_testing.results import TestResult
+        mgr = services.get_instance_manager(Types.INTERACTION)
+        base = None
+        for g in (169368, 169370):                    # sim_Add/Remove_CTCaregiver (기본 게임, 즉시 상호작용)
+            base = mgr.get(g)
+            if base is not None:
+                break
+        if base is None:
+            _err('pie: base 없음')
+            return
+
+        def _run(self, timeline):
+            try:
+                open_memwin()
+            except Exception:
+                _err('pie run')
+            return True
+            yield
+
+        def _test(cls, target, context, **kw):
+            return TestResult.TRUE
+
+        attrs = {
+            'display_name': lambda *a, **k: LocalizationHelperTuning.get_raw_text('추억 보기'),
+            '_run_interaction_gen': _run,
+            '_test': classmethod(_test),
+            'allow_autonomous': False,
+            'guid64': MEMWIN_GUID,
+            'category': None,
+        }
+        for nm in ('tests', 'test_globals', 'test_autonomous'):
+            try:
+                from event_testing.tests import TestList
+                attrs[nm] = TestList()
+            except Exception:
+                pass
+        cls = type('smsm_MemoriesWindow', (base,), attrs)
+        key = get_resource_key(MEMWIN_GUID, Types.INTERACTION)
+        try:
+            mgr._tuned_classes[key] = cls
+        except Exception:
+            _err('pie: register')
+        sim_t = services.get_instance_manager(Types.OBJECT).get(14965)    # object_sim
+        if sim_t is None:
+            _err('pie: object_sim 없음')
+            return
+        sim_t._super_affordances = tuple(x for x in sim_t._super_affordances
+                                         if getattr(x, '__name__', '') != 'smsm_MemoriesWindow') + (cls,)
+    except Exception:
+        _err('inject pie')

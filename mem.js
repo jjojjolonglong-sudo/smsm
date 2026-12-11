@@ -127,48 +127,63 @@ M.onClick=async function(a,t){const id=t.dataset.id,s=S.sim&&byId('sim',S.sim);
    모드가 쓰는 smsm_추억/실시간.json(지금 고른 심·저장 전 추억)을 1.5초마다 보고 따라감 */
 const W={win:null,dir:null,live:null,lt:0,file:null,ft:0,timer:0,weak:false};
 try{W.weak=localStorage.getItem('smsm:memwinweak')=='1'}catch(e){}
-W.open=async function(){
- if(!window.documentPictureInPicture){alert('추억 창은 PC 크롬·엣지에서만 돼요.');return}
- if(W.win&&!W.win.closed){W.win.focus();return}
- try{const RT=await playRoot();if(!RT.h){alert(RT.miss||'게임 폴더(The Sims 4)를 아직 못 찾았어요. 플레이 탭에서 Electronic Arts 폴더를 연결해 주세요.');return}
-  if(await RT.h.queryPermission({mode:'readwrite'})!=='granted'&&await RT.h.requestPermission({mode:'readwrite'})!=='granted')return;
-  W.dir=await RT.h.getDirectoryHandle('smsm_추억',{create:true})}catch(e){alert('게임 폴더를 못 열었어요 ('+e.message+')');return}
- let w;try{w=await documentPictureInPicture.requestWindow({width:360,height:620})}catch(e){alert('창을 못 띄웠어요 ('+e.message+')');return}
- W.win=w;W.lt=0;W.ft=0;W.live=null;W.file=null;
- /* 앱 글꼴·색·추억 줄 모양을 그대로 */
- for(const sh of document.styleSheets){try{const st=w.document.createElement('style');st.textContent=[...sh.cssRules].map(r=>r.cssText).join('\n');w.document.head.appendChild(st)}catch(e){if(sh.href){const l=w.document.createElement('link');l.rel='stylesheet';l.href=sh.href;w.document.head.appendChild(l)}}}
- const st=w.document.createElement('style');st.textContent=`
-html,body{margin:0;height:100%;overflow:hidden;background:var(--wall,#d1b6ad)}
-body{display:flex;flex-direction:column;font-size:13px}
+W.dirOf=async function(ask){const RT=await playRoot();if(!RT.h)throw new Error(RT.miss||'게임 폴더(The Sims 4)를 아직 못 찾았어요. smsm 플레이 탭에서 Electronic Arts 폴더를 연결해 주세요.');
+ if(await RT.h.queryPermission({mode:'readwrite'})!=='granted'){if(!ask)return null;if(await RT.h.requestPermission({mode:'readwrite'})!=='granted')return null}
+ return await RT.h.getDirectoryHandle('smsm_추억',{create:true})};
+W.css=`
+.mwroot{position:fixed;inset:0;display:flex;flex-direction:column;font-size:13px;background:var(--wall,#d1b6ad);z-index:50}
 .mwh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card,#f4f2e3);border-bottom:2px solid var(--blue,#2a60c6)}
-.mwh .ph{width:42px;height:42px;flex:none;border:1px solid var(--ln);border-radius:50%;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
-.mwh .ph{position:relative}.mwh .ph b{font-weight:400}.mwh .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}.mwh .ph img:not([src]){visibility:hidden}
+.mwh .ph{position:relative;width:42px;height:42px;flex:none;border:1px solid var(--ln);border-radius:50%;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+.mwh .ph b{font-weight:400}.mwh .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}.mwh .ph img:not([src]){visibility:hidden}
 .mwh .mwn{flex:1;min-width:0}.mwh .mwn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mwh .mwn span{display:block;font-size:11px;color:var(--mut)}
 .mwh button{height:26px;padding:0 8px;font-size:11px}
 .mwb{flex:1;overflow:auto;padding:4px 12px 12px;background:var(--paper,#e9e6cf)}
 .mwb .mmi{display:grid;grid-template-columns:40px 1fr;column-gap:10px;row-gap:1px;padding:8px 2px}.mwb .mmv{grid-row:1/3;align-self:start}.mwb .mmdt{grid-column:2;width:auto;flex-direction:row;flex-wrap:wrap;gap:0 6px;align-items:baseline;font-size:11px}.mwb .mmdt b{font-size:11px}.mwb .mmtx{grid-column:2}
 .mwnew{display:inline-block;margin-left:4px;padding:0 5px;font-size:10px;color:#fff;background:var(--sel,#e0283f);vertical-align:1px}
-.mwf{flex:none;padding:5px 12px;font-size:10px;color:var(--mut);background:var(--card,#f4f2e3);border-top:1px solid var(--ln)}
+.mwf{flex:none;display:flex;gap:8px;align-items:center;padding:5px 12px;font-size:10px;color:var(--mut);background:var(--card,#f4f2e3);border-top:1px solid var(--ln)}.mwf span{flex:1}.mwf button{height:22px;padding:0 7px;font-size:10px}
 .mwe{padding:30px 6px;text-align:center;color:var(--mut);line-height:1.6}`;
- w.document.head.appendChild(st);
- w.document.title='추억';
- w.document.body.innerHTML='<div class=mwh></div><div class=mwb></div><div class=mwf>게임에서 심을 고르면 따라가요 · 저장 전 추억은 빨간 표시</div>';
- w.document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+/* 화면 틀 만들기 (작은 창 문서나 smsm 본창 둘 다) */
+W.setup=function(d,embed){const st=d.createElement('style');st.textContent=W.css;d.head.appendChild(st);
+ const root=d.createElement('div');root.className='mwroot';
+ root.innerHTML=`<div class=mwh></div><div class=mwb></div><div class=mwf><span>게임에서 심을 고르면 따라가요 · 빨간 표시는 저장 전</span>${embed&&window.documentPictureInPicture?'<button data-a=mwpip title="이 창이 게임 뒤로 숨으면: 크롬의 \'항상 위\' 작은 창으로">위에 고정</button>':''}</div>`;
+ d.body.appendChild(root);W.root=root;W.doc=d;
+ root.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
   if(a=='mwweak'){W.weak=!W.weak;try{localStorage.setItem('smsm:memwinweak',W.weak?'1':'')}catch(x){}W.draw();return}
   if(a=='mwre'){W.lt=0;W.ft=0;W.tick();return}
-  if(a=='sim'){const x=document.createElement('span');x.dataset.a='sim';x.dataset.id=t.dataset.id;x.hidden=true;document.body.appendChild(x);x.click();x.remove();window.focus()}});
- w.addEventListener('pagehide',()=>{clearInterval(W.timer);W.win=null});
- clearInterval(W.timer);W.timer=setInterval(W.tick,1500);W.tick()};
-W.tick=async function(){if(!W.win||W.win.closed){clearInterval(W.timer);W.win=null;return}
+  if(a=='mwperm'){try{W.dir=await W.dirOf(true);W.need=!W.dir}catch(x){alert(x.message)}W.drawn=0;W.tick();return}
+  if(a=='mwpip'){W.open();return}
+  if(a=='sim'&&!W.embed){const x=document.createElement('span');x.dataset.a='sim';x.dataset.id=t.dataset.id;x.hidden=true;document.body.appendChild(x);x.click();x.remove();window.focus()}});
+ clearInterval(W.timer);W.timer=setInterval(W.tick,1500);W.drawn=0;W.tick()};
+W.open=async function(){
+ if(!window.documentPictureInPicture){alert('추억 창은 PC 크롬·엣지에서만 돼요.');return}
+ if(W.win&&!W.win.closed){W.win.focus();return}
+ try{W.dir=await W.dirOf(true);if(!W.dir)return}catch(e){alert(e.message);return}try{await icoInit()}catch(e){}
+ let w;try{w=await documentPictureInPicture.requestWindow({width:360,height:620})}catch(e){alert('창을 못 띄웠어요 ('+e.message+')');return}
+ W.win=w;W.embed=false;W.lt=0;W.ft=0;W.live=null;W.file=null;
+ for(const sh of document.styleSheets){try{const st=w.document.createElement('style');st.textContent=[...sh.cssRules].map(r=>r.cssText).join('\n');w.document.head.appendChild(st)}catch(e){if(sh.href){const l=w.document.createElement('link');l.rel='stylesheet';l.href=sh.href;w.document.head.appendChild(l)}}}
+ w.document.title='추억';const b=w.document.createElement('style');b.textContent='html,body{margin:0;height:100%;overflow:hidden}';w.document.head.appendChild(b);
+ w.addEventListener('pagehide',()=>{W.win=null;clearInterval(W.timer);if(W.wasEmbed){W.embed=true;W.setup(document,true);W.embedRoot=W.root}});
+ if(W.embedRoot){W.embedRoot.remove();W.embedRoot=null}
+ W.setup(w.document,false)};
+/* 게임 메뉴 '추억 보기'로 열린 창 (주소에 ?memwin) — smsm 본창 자리에 추억 창만 */
+W.mount=async function(){if(W.mounted)return;
+ let ok=false;try{ok=!!(PF.st&&D.play)}catch(e){}if(!ok){setTimeout(W.mount,400);return}
+ W.mounted=1;W.embed=true;W.wasEmbed=true;const app=document.getElementById('app');if(app)app.style.display='none';
+ try{await icoInit()}catch(e){}try{W.dir=await W.dirOf(false);W.need=!W.dir}catch(e){W.err=e.message}
+ W.setup(document,true);W.embedRoot=W.root};
+W.tick=async function(){if(!W.embed&&(!W.win||W.win.closed)){clearInterval(W.timer);W.win=null;return}
+ if(!W.dir){if(!W.drawn)W.draw();return}
+ if(!ICO.dir&&!W.icoT&&(W.icoN=(W.icoN||0)+1)<20){W.icoT=1;ICO.tried=false;icoInit().then(()=>{W.icoT=0;if(ICO.dir)W.draw()})}
  try{let ch=false;
   try{const f=await(await W.dir.getFileHandle('실시간.json')).getFile();if(f.lastModified!=W.lt){W.lt=f.lastModified;W.live=JSON.parse(await f.text());ch=true}}catch(e){if(!W.live){W.live=null}}
   let slot=W.live&&W.live.slot&&W.live.slot!='None'&&W.live.slot!='unknown'?W.live.slot:null;
   if(!slot){try{slot=String(JSON.parse(await(await(await W.dir.getFileHandle('지금.json')).getFile()).text()).slot)}catch(e){}}
   if(slot){try{const f=await(await W.dir.getFileHandle(slot+'.json')).getFile();const k=slot+':'+f.lastModified;if(k!=W.ft){W.ft=k;W.file=JSON.parse(await f.text());ch=true}}catch(e){if(W.file){W.file=null;ch=true}}}
   if(ch||!W.drawn)W.draw()}catch(e){}};
-W.draw=function(){const w=W.win;if(!w||w.closed)return;W.drawn=1;const d=w.document,L=W.live,F=W.file;
- const H=d.querySelector('.mwh'),B=d.querySelector('.mwb');
+W.draw=function(){if(!W.root||!W.root.isConnected)return;W.drawn=1;const d=W.doc,L=W.live,F=W.file;
+ const H=W.root.querySelector('.mwh'),B=W.root.querySelector('.mwb');
  const top=(ph,name,sub)=>`<div class=ph>${ph||''}</div><div class=mwn><b>${esc(name)}</b><span>${esc(sub)}</span></div><button data-a=mwweak title="세기 '약' 추억">${W.weak?'약 보이기':'약 숨기기'}</button><button data-a=mwre title="다시 읽기">↻</button>`;
+ if(!W.dir){H.innerHTML=top('','추억','');B.innerHTML=`<div class=mwe>${W.err?esc(W.err):'게임 폴더를 읽으려면 한 번 허용해 주세요.<br><br><button data-a=mwperm>게임 폴더 허용</button>'}</div>`;return}
  if(!L||!L.sel){H.innerHTML=top('','추억','');B.innerHTML=`<div class=mwe>${L?'게임에서 심을 골라 주세요.':'게임을 켜면 여기에 지금 고른 심의 추억이 나와요.<br>(추억 모드 0.8 이상)'}</div>`;return}
  const sid=String(L.sel),r=(F&&F.sims&&F.sims[sid])||{mem:[]},q=simByS4(sid);
  const drop=new Set((L.drop||[]).filter(x=>String(x[0])==sid).map(x=>x[1]));
@@ -186,5 +201,6 @@ W.draw=function(){const w=W.win;if(!w||w.closed)return;W.drawn=1;const d=w.docum
   :`<div class=mwe>${all?'약한 추억만 있어요.':'아직 추억이 없어요.'}</div>`;
  B.scrollTop=st;icoFill(d)};
 M.win=W;
+if(/[?&]memwin/.test(location.search)){document.title='SMSM MEMORIES';W.mount()}
 addEventListener('focus',()=>{if(M.loaded&&!M.ed&&!M.busy&&S.tab=='sim'&&S.sim){const sig=()=>M.cur+'|'+M.files.map(f=>f.slot+':'+f.d.saved+'|'+(f.d.app_saved||'')).join(',');const o=sig();M.reset();M.init(true).then(()=>{if(sig()!==o)redraw()})}});
 })();
