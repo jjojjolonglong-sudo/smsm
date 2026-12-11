@@ -253,7 +253,7 @@ header .top,nav{max-width:1372px}header .top{gap:8px}
 .pbk0{cursor:default}.pbk0:hover{background:none}.pbk0.on{background:var(--pale)}
 .pbtn{display:flex;gap:6px;margin-top:2px}.pbtn button{padding:3px 12px;font-size:12px}
 .pwarn{margin:2px 0;padding:5px 8px;background:#fff1d6;border-left:3px solid var(--new);font-size:12px;line-height:1.45;color:var(--ink)}
-.pst{font-size:12px;color:var(--mut)}.pst.on{color:var(--sel);font-weight:700}
+.oisy{display:flex;align-items:center;gap:8px;font-size:12px}.oisy button{margin-left:auto;padding:3px 12px;font-size:12px}.pst{font-size:12px;color:var(--mut)}.pst.on{color:var(--sel);font-weight:700}
 .warn{color:var(--sel)}
 .pfhow{margin:0 0 8px!important;padding:6px 10px;background:var(--pale);border-left:3px solid var(--sel);font-size:12.5px}
 .ply .pd>.sec:first-child,.pdm>.sec:first-child{margin-top:16px}
@@ -972,7 +972,9 @@ function pbBlocks(P){const pb=S.pb,st=PF.st,cur=st&&st.cur,live=!!(cur&&cur.id==
  +blk('cur','현재 플레이',`<b class=pnm>${E(pfLabel(P))}</b><span class=mut>${P.type=='dirty'?'Dirty':'Clean'} · ${P.start_date||'?'} ~ ${P.end_date||'진행 중'}</span>
    <span class="pst${live?' on':''}">${st&&st.plan?'전환 할 일이 기다리는 중':live?'▶ 게임에 들어 있어요':cur?`쉬는 중 · 게임에는 「${E(cp?pfLabel(cp):cur.name)}」`:st&&st.ea?'쉬는 중':'게임 폴더 연결 전'}</span>`)
  +blk('mc','MCCC 설정',`<span>${M.mcOk?(M.mcN?`바꾼 것 ${M.mcN}개 · <b class=warn>저장 안 함</b>`:M.where?'아직 이 플레이만의 설정 없음':'이 플레이 설정 · 저장됨'):M.mcErr?'<span class=mut>설정 파일을 못 찾았어요</span>':'<span class=mut>읽는 중…</span>'}</span>${M.def?`<span class=mut>새 플레이 기본: ★ ${E(M.def)}</span>`:''}`)
- +blk('opt','게임 설정',`<span>${M.oi?`수명 ${M.spd} · 모드 ${M.mods?'켜짐':'<b class=warn>꺼짐</b>'}${M.oiN?` · 바꾼 것 ${M.oiN}개 <b class=warn>저장 안 함</b>`:''}`:M.oiErr?'<span class=mut>Options.ini를 못 찾았어요</span>':'<span class=mut>Options.ini</span>'}</span><span class=mut>모든 플레이 공통</span>`)}
+ +blk('opt','게임 설정',`<span>${M.oi?`수명 ${M.spd} · 모드 ${M.mods?'켜짐':'<b class=warn>꺼짐</b>'}${M.oiN?` · 바꾼 것 ${M.oiN}개 <b class=warn>저장 안 함</b>`:''}`:M.oiErr?'<span class=mut>Options.ini를 못 찾았어요</span>':'<span class=mut>Options.ini</span>'}</span>
+   ${M.oi&&M.master?`<span class=oisy>${M.oiDiff?`<b class=warn>smsm 값과 다름 ${M.oiDiff}개</b>`:'smsm 값과 같음'}<button data-a=oisync title="게임을 끈 상태에서 — smsm에 저장한 값으로 Options.ini를 지금 되돌려요">지금 맞추기</button></span>`:''}
+   <span class=mut>${M.keep?`지킴이 ${E(String(M.keep.at||'').slice(11,16))} 확인 · ${E(M.keep.note||'')}`:'지킴이 없음 · 모든 플레이 공통'}</span>`)}
 function pbPanel(P){const pb=S.pb,sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
  if(S.pnew)return`<div class=sec>${sh('새 플레이')}<div id=mngf class=mngf></div></div>`;
  if(pb=='mc')return`<div class=mctop><div id=mcd></div><div id=mct class=mctool></div></div><div id=mcc></div>`;
@@ -1114,7 +1116,7 @@ case'sim':{if(S.tab=='sim'&&WIDE()&&$('.split .sl')){S.sim=id;S.ed=null;onRow('.
 case'back':S.sim=null;S.ed=null;render();scrollTo(0,S.ly||0);return;
 case'install':doInstall();return;case's4perm':{try{const h=S4.need;if(h&&await h.requestPermission({mode:'read'})==='granted')await s4Scan(h)}catch(x){}break}case'reload':location.reload();return;case'edx':S.ed=null;break;
 case'rmsim':if(!confirm(`「${nm(byId('sim',id))}」을(를) 앱에서 지울까요? (게임에는 그대로 남아요)`))return;await rm('sim',id);S.sim=null;S.ed=null;await sync();break;
-case'oiset':case'oisave':case'oirevert':case'oireload':case'oipick':return OIUI.onClick(a,t);
+case'oiset':case'oisave':case'oirevert':case'oireload':case'oipick':case'oisync':return OIUI.onClick(a,t);
 case'pdel':{const p=curP();if(!p||!confirm(`플레이 「${pfLabel(p)}」를 앱에서 지울까요?\n심·관계·앨범 태그 같은 이 플레이 기록이 같이 지워져요. 게임 폴더는 그대로예요.`))return;await rm('play',p.id);S.play='';S.pb='cur';S.pnew=0;break}
 case'pb':case'pnew':case'pnewx':{S.pnew=a=='pnew'?1:0;if(a=='pb')S.pb=id;else if(!S.pb||S.pb=='mng')S.pb='cur';
  if(WIDE()&&$('.split.ply')){document.querySelectorAll('.pbk').forEach(b=>b.classList.toggle('on',S.pnew?b.classList.contains('pbk0'):b.dataset.id==S.pb));$('.split.ply>.pd').classList.toggle('mcwrap',!S.pnew&&S.pb=='mc');$('.split.ply>.pd').classList.toggle('flush',!S.pnew&&S.pb=='opt');pdSet(pbPanel(curP()),1);return}

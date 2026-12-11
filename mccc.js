@@ -712,8 +712,22 @@ async function oiLoad(force){if(OI.p)return OI.p;if(OI.ini&&!force)return;
   const pr=(async()=>{await 0;OI.busy=true;OI.err='';try{const st=PF.st;if(!st||st.need||!st.ea){OI.err='「문서 › Electronic Arts」 폴더 허용이 필요해요.';OI.perm=1;return}OI.perm=0;
     let h=await remembered('fh:ini',OI.ask);if(!h){const root=await st.ea.getDirectoryHandle('The Sims 4');h=await root.getFileHandle('Options.ini')}
     const f=await h.getFile();OI.h=h;OI.txt=await f.text();OI.m=f.lastModified;OI.ini=iniParse(OI.txt);OI.orig={...OI.ini};try{await ltSync()}catch(e){}
-    try{const sh=await shareDir();if(sh){let has=true;try{await sh.getFileHandle('게임설정.txt')}catch(e){has=false}if(!has)await oiMaster()}}catch(e){}}
+    try{const sh=await shareDir();if(sh){let has=true;try{await sh.getFileHandle('게임설정.txt')}catch(e){has=false}if(!has)await oiMaster()}}catch(e){}
+    await oiAux()}
    catch(e){OI.ini=null;OI.err='게임 폴더의 Options.ini를 못 읽었어요 ('+(e.name||'')+': '+e.message+')'}finally{OI.busy=false}})();OI.p=pr;pr.finally(()=>{if(OI.p===pr)OI.p=null});return pr}
+/* smsm에 저장한 값(게임설정.txt)과 지킴이 상태(지킴이.txt) */
+async function oiAux(){OI.master=null;OI.keep=null;try{const sh=await shareDir();if(!sh)return;
+  try{OI.master=JSON.parse(await(await(await sh.getFileHandle('게임설정.txt')).getFile()).text())}catch(e){}
+  try{OI.keep=JSON.parse(await(await(await sh.getFileHandle('지킴이.txt')).getFile()).text())}catch(e){}}catch(e){}}
+const oiDiff=()=>OI.ini&&OI.master?[...OIK].filter(k=>OI.master[k]!=null&&k in OI.ini&&String(OI.master[k])!==OI.orig[k]):[];
+/* 「지금 맞추기」: smsm 값으로 Options.ini 되돌리기 (지킴이와 같은 칸만) */
+async function oiSync(){try{OI.ini=null;await oiLoad(1);if(!OI.ini)return alert(OI.err||'Options.ini를 못 읽었어요');
+  const d=oiDiff();if(!d.length){oiSay('이미 smsm 값과 같아요');if(G.pbRefresh)pbRefresh();return}
+  if(!confirm(`게임이 꺼져 있나요?\n\nsmsm에 저장한 값으로 ${d.length}개를 되돌려요:\n`+d.map(k=>{const f=GOPT.flatMap(g=>g[1]).find(x=>x[0]==k);return`· ${f?f[1]:k}`}).join('\n')))return;
+  if(await OI.h.queryPermission({mode:'readwrite'})!=='granted'&&await OI.h.requestPermission({mode:'readwrite'})!=='granted')return alert('파일을 고칠 허용이 필요해요.');
+  const o={};d.forEach(k=>o[k]=String(OI.master[k]));const txt=iniWrite(OI.txt,o);const w=await OI.h.createWritable();await w.write(txt);await w.close();
+  OI.ini=null;await oiLoad(1);try{await ltSync()}catch(e){}renderOpt();if(G.pbRefresh)pbRefresh();oiSay(`smsm 값으로 ${d.length}개 되돌렸어요`)}
+  catch(e){alert('맞추지 못했어요: '+e.message)}}
 async function oiMaster(){const sh=await shareDir();if(!sh)return;const o={};for(const k in OI.orig)if(!OIVOL.has(k))o[k]=OI.orig[k];
   const w=await(await sh.getFileHandle('게임설정.txt',{create:true})).createWritable();await w.write(JSON.stringify(o,null,1));await w.close()}
 async function oiSave(){const ch=oiChanged();if(!ch.length)return;try{
@@ -722,7 +736,7 @@ async function oiSave(){const ch=oiChanged();if(!ch.length)return;try{
   const sh=await shareDir();if(sh){let has=true;try{await sh.getFileHandle('게임설정_원본.txt')}catch(e){has=false}if(!has){const w=await(await sh.getFileHandle('게임설정_원본.txt',{create:true})).createWritable();await w.write(OI.txt);await w.close()}}
   const o={};ch.forEach(k=>o[k]=OI.ini[k]);const txt=iniWrite(OI.txt,o);const w=await OI.h.createWritable();await w.write(txt);await w.close();
   OI.txt=txt;OI.m=(await OI.h.getFile()).lastModified;OI.orig={...OI.ini};await oiMaster();if(MC.ini&&MC.live)Object.assign(MC.ini,o);
-  try{await ltSync()}catch(e){}renderOpt();oiSay(`저장했어요 (${ch.length}개) — 다른 플레이는 전환할 때 같은 값으로 맞춰져요`);if(typeof render=='function'&&!WIDEP())render()}
+  try{await ltSync()}catch(e){}renderOpt();oiSay(`저장했어요 (${ch.length}개) — 지킴이가 이 값을 지켜요`);if(typeof render=='function'&&!WIDEP())render()}
   catch(e){alert('저장하지 못했어요: '+e.message)}}
 const WIDEP=()=>matchMedia('(min-width:900px)').matches;
 const oiSay=t=>{const e=document.getElementById('oisay');if(e)e.textContent=t||''};
@@ -735,13 +749,14 @@ function renderOpt(){const C=document.getElementById('opc');if(G.pbRefresh)pbRef
   if(!OI.ini){C.innerHTML=`<div class=mcempty><p>${E(OI.err)}</p><div class=bar style="justify-content:center"><button data-a=oireload>${OI.perm?'폴더 허용':'다시 찾기'}</button><button data-a=oipick>Options.ini 직접 고르기</button></div></div>`;return}
   const ch=oiChanged(),raw=Object.keys(OI.ini).filter(k=>!OIK.has(k));
   C.innerHTML=`<div class=mcsv><b>게임 설정</b><span class=mut>모든 플레이 공통 · The Sims 4/Options.ini</span><span style="flex:1"></span><button data-a=oirevert ${ch.length?'':'disabled'}>취소</button><button class=pri data-a=oisave ${ch.length?'':'disabled'}>저장${ch.length?` (${ch.length})`:''}</button><button class=rl data-a=oireload title="파일 다시 읽기 (게임에서 바꾼 걸 바로 보고 싶을 때)">↻</button></div>
-   <div class=mcsay><span id=oisay></span><span class=mut>고치면 지금 게임 폴더에 바로 쓰고, 다른 플레이로 전환할 때 전환 도우미가 같은 값으로 맞춰요. <b>게임을 끈 상태에서</b> 저장하세요.</span></div>
+   <div class=mcsay><span id=oisay></span><span class=mut>고치면 지금 게임 폴더에 바로 써요. <b>게임을 끈 상태에서</b> 저장하세요. 지킴이를 설치해 두면 게임 업데이트로 바뀌어도 게임이 꺼져 있을 때 1분 안에 이 값으로 되돌려요(위 큰 칸들만, 아래 '그 밖의 설정'은 안 건드림).</span></div>
    <div class=mcp>${GOPT.map(([g,L])=>{const b=L.map(oiField).join('');return b?`<div class=mcgh><span class=hl>${g}</span></div>${b}`:''}).join('')}
    <details class=oiraw><summary>그 밖의 설정 ${raw.length}개 (화면·소리·카메라 등 — 원래 이름 그대로)</summary><table class=mctb>${raw.map(k=>`<tr class="${OI.ini[k]!==OI.orig[k]?'chg':''}"><th>${E(k)}</th><td><input class=mct data-oir="${E(k)}" value="${E(OI.ini[k])}"${OIVOL.has(k)?' disabled title="게임이 스스로 바꾸는 값이라 공통으로 맞추지 않아요"':''}></td></tr>`).join('')}</table></details></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.oi){OI.ini[t.dataset.oi]=t.dataset.inv?(t.checked?'0':'1'):(t.checked?'1':'0');renderOpt()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.oir!=null){OI.ini[t.dataset.oir]=t.value;t.closest('tr').classList.toggle('chg',t.value!==OI.orig[t.dataset.oir]);const b=document.querySelector('[data-a=oisave]'),n=oiChanged().length;if(b){b.disabled=!n;b.textContent='저장'+(n?` (${n})`:'')}const r=document.querySelector('[data-a=oirevert]');if(r)r.disabled=!n}});
 async function oiClick(a,b){const k=b.dataset.k;switch(a){
+  case'oisync':return oiSync();
   case'oiset':OI.ini[k]=b.dataset.v;return renderOpt();
   case'oisave':return oiSave();
   case'oirevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;OI.ini={...OI.orig};return renderOpt();
@@ -753,7 +768,8 @@ addEventListener('focus',async()=>{if(typeof S=='undefined'||S.tab!='play')retur
   if(MC.h&&MC.cfg&&!changed().length){const f=await MC.h.getFile();if(f.lastModified!==MC.mtime){MC.pid=null;await mcLoad(1);rerender()}}
   if(OI.h&&OI.ini&&!oiChanged().length){const f=await OI.h.getFile();if(f.lastModified!==OI.m){OI.ini=null;await oiLoad(1);renderOpt()}}}catch(e){}});
 G.MCST=()=>({mcN:MC.cfg?changed().length:0,mcOk:!!MC.cfg,mcErr:MC.err,live:MC.live,path:MC.path,where:MC.where,def:(PRE().find(x=>x.is_default)||{}).name||'',
-  oiN:oiChanged().length,oi:OI.ini,oiErr:OI.err,spd:{0:'짧게',1:'보통',2:'길게'}[spdV()],mods:OI.ini?OI.ini.modsdisabled=='0'&&OI.ini.scriptmodsenabled=='1':null});
+  oiN:oiChanged().length,oi:OI.ini,oiErr:OI.err,spd:{0:'짧게',1:'보통',2:'길게'}[spdV()],mods:OI.ini?OI.ini.modsdisabled=='0'&&OI.ini.scriptmodsenabled=='1':null,oiDiff:oiDiff().length,master:!!OI.master,keep:OI.keep});
+addEventListener('focus',()=>{if(OI.ini)oiAux().then(()=>{if(G.pbRefresh)pbRefresh()})});
 G.OIUI={mount:renderOpt,load:oiLoad,onClick:oiClick,count:()=>oiChanged().length};
 G.MCUI={mount(){renderMCTool();renderMC();renderMCDet()},load:mcLoad,onClick,ltSync:()=>ltSync(),count:()=>MC.cfg?changed().length+iniChanged().length:0,pid:()=>MC.pid,_:MC,_L:L,_G:GROUPS,_iniWrite:iniWrite,_iniParse:iniParse};
 })(window);
