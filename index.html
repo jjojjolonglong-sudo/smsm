@@ -97,7 +97,7 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .ppbar{display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:12.5px}
 .ppg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:56vh;overflow:auto;padding:2px}
 .ppcw{display:flex;gap:14px;align-items:flex-start}.ppc{position:relative;flex:1;min-width:0;touch-action:none;user-select:none;line-height:0;background:#000}.ppc img{width:100%;height:auto;display:block;pointer-events:none}
-.ppbx{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move}.ppbx i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#fff;border:2px solid var(--sel);cursor:nwse-resize}
+.ppfc{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;border:1.5px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.ppfc::before,.ppfc::after{content:'';position:absolute;background:rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.35)}.ppfc::before{left:50%;top:-9px;bottom:-9px;width:1px;margin-left:-.5px}.ppfc::after{top:50%;left:-9px;right:-9px;height:1px;margin-top:-.5px}.ppbx{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move}.ppbx i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#fff;border:2px solid var(--sel);cursor:nwse-resize}
 .ppc{overflow:hidden}.ppv{width:150px;flex:none;display:flex;flex-direction:column;gap:4px;font-size:11px}.ppv canvas{width:150px;height:200px;background:rgba(42,96,198,.1)}
 @media(max-width:600px){.ppcw{flex-direction:column}.ppc{width:100%;flex:none}.ppv{width:auto;flex-direction:row;align-items:flex-end}.ppv canvas{width:75px;height:100px}}
 .ppcur{display:flex;gap:12px;align-items:center;margin:10px 0}.ppcur .im{width:120px}
@@ -319,7 +319,10 @@ const SO={lover:'애인',bestie:'단짝',friend:'친구',old_friend:'지인',ex:
 const wed=(a,b)=>{const x=byId('sim',a),y=byId('sim',b);return!!(x&&y&&(x.partner==b||y.partner==a))};
 /* 생일 = 플레이 일수 기준 (1일차 = 1, 시작 전에 태어난 심은 0 이하) */
 const birth=s=>s.birth_day??0;
-const thumb=s=>{const p=D.profile.filter(x=>x.sim==s.id&&x.type=='formal').sort((a,b)=>ST.indexOf(a.stage)-ST.indexOf(b.stage)||(a.created_at||'~').localeCompare(b.created_at||'~'));return p.length?p[p.length-1].profile:''};
+/* 출생 후 N일 = 지금 게임 날(이 플레이 심들 중 가장 최근에 가져온 날) − 태어난 날 */
+const nowDay=()=>Math.max(0,...D.sim.filter(x=>x.play==S.play&&x.s4info&&x.s4info.day!=null).map(x=>+x.s4info.day));
+const ageTx=s=>{if(s.birth_day==null)return'';const T=nowDay();return T?'출생 후 '+Math.max(0,T-s.birth_day)+'일':''};
+const thumb=s=>{for(const t of['formal','informal']){const p=D.profile.filter(x=>x.sim==s.id&&x.type==t).sort((a,b)=>ST.indexOf(a.stage)-ST.indexOf(b.stage)||(a.created_at||'~').localeCompare(b.created_at||'~'));if(p.length)return p[p.length-1].profile}return''};
 const IM=h=>h?Media.img(h,'onerror="this.remove()"'):'';
 /* ---- 심즈4 갤러리(Tray) 기본 프로필: 증명사진이 없는 심만, PC에서 mnmn에 지정한 게임 폴더를 바로 읽어서 보여 줌 (서버에 올리지 않음) ---- */
 const s4k=s=>(s.first_name||'')+'|'+(s.family_name||'');
@@ -894,7 +897,7 @@ function ppGrid(){const d=$('#dg'),sim=PP.sim,mine=new Set(D.album.filter(a=>a.p
  <div class=ppbar><span class=mut>자를 스크린샷을 고르세요</span><span style="flex:1"></span>${mine.size?`<label class=chk style="margin:0;font-size:12px"><input type=checkbox id=ppall ${PP.all?'checked':''}> 모든 스크린샷 (끄면 이 심이 나온 것만)</label>`:''}</div>
  ${body}<div class=bar><span style="flex:1"></span><button type=button data-a=ppx>${PP.x?'‹ 돌아가기':'취소'}</button></div></div>`;
  ppBind();ssObserve()}
-function ppBind(){const ty=$('#ppty'),st=$('#ppst'),al=$('#ppall');if(ty)ty.onchange=()=>{PP.type=ty.value;if(PP.bm&&PP.type=='formal')ppFixApply();const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()};if(st)st.onchange=()=>PP.stage=st.value;if(al)al.onchange=()=>{PP.all=al.checked;ppGrid()}}
+function ppBind(){const ty=$('#ppty'),st=$('#ppst'),al=$('#ppall');if(ty)ty.onchange=()=>{PP.type=ty.value;if(PP.bm&&PP.type=='formal')ppFixApply();const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()};if(st)st.onchange=()=>{PP.stage=st.value;if(PP.bm&&PP.type=='formal')ppFixApply();const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()};if(al)al.onchange=()=>{PP.all=al.checked;ppGrid()}}
 function ppEdit(){const d=$('#dg'),x=PP.x;d.innerHTML=`<div class=svd><h3>증명사진 수정 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
  <div class=ppcur><div class=im>${IM(x.profile)}</div><button type=button data-a=ppchg>스크린샷에서 다시 자르기</button></div>
  <p id=er class=err></p><div class=bar><button type=button class=danger data-a=ppdel>삭제</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;if(!d.open)d.showModal();ppBind()}
@@ -902,7 +905,7 @@ async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$
  PP.f=f;PP.bm=await createImageBitmap(await f.h.getFile());const W=PP.bm.width,H=PP.bm.height,h=H*.8,w=h*3/4;PP.c={x:(W-w)/2,y:(H-h)/2,w};PP.fixed=PP.type=='formal'&&ppFixApply();
  d.innerHTML=`<div class=svd><h3>증명사진 자르기 <span class=mut style="font-size:13px;font-weight:400">${E(nm(PP.sim))}</span></h3>${ppTop()}
  <p class=mut style="font-size:12px;margin:6px 0">네모를 끌어 옮기고, 오른쪽 아래 모서리를 끌거나 휠로 크기를 바꿔요 (3:4 · 저장은 150×200 썸네일이라 네모는 그보다 작아지지 않아요)</p><p class=ppfx id=ppfx>${ppFixNote()}</p>
- <div class=ppcw><div class=ppc><img id=ppimg src="${SS.url.get(f.n+'|'+f.t)||''}" alt=""><div class=ppbx><i></i></div></div><div class=ppv><canvas id=ppcv width=150 height=200></canvas><span class=mut>미리보기</span></div></div>
+ <div class=ppcw><div class=ppc><img id=ppimg src="${SS.url.get(f.n+'|'+f.t)||''}" alt=""><div class=ppbx><b class=ppfc></b><i></i></div></div><div class=ppv><canvas id=ppcv width=150 height=200></canvas><span class=mut>미리보기</span></div></div>
  <p id=er class=err></p><div class=bar><button type=button data-a=ppback>‹ 다른 스크린샷</button><span style="flex:1"></span><button type=button data-a=x>취소</button><button type=button class=pri data-a=ppsave>저장</button></div></div>`;
  ppBind();const im=$('#ppimg');try{const u=URL.createObjectURL(await f.h.getFile());im.onload=()=>{ppDraw()};im.src=u;PP.u&&URL.revokeObjectURL(PP.u);PP.u=u}catch(e){}
  const box=$('.ppc');let drag=null;
@@ -914,9 +917,13 @@ async function ppPick(n){const f=SS.files.find(z=>z.n==n);if(!f)return;const d=$
  box.onpointerup=()=>drag=null;
  box.onwheel=e=>{e.preventDefault();const c=PP.c,w=Math.max(PPMIN,c.w*(e.deltaY>0?1.06:1/1.06)),cx=c.x+c.w/2,cy=c.y+c.w*2/3;PP.c={x:cx-w/2,y:cy-w*2/3,w};ppClamp()}}
 /* 포멀 사진 자르기 자리 기억 — CAS 클로즈업은 늘 같은 자리라, 한 번 정한 네모를 다음 포멀 사진에도 그대로(사진 크기가 다르면 비율로 맞춤) */
-const ppFixGet=()=>{try{return JSON.parse(localStorage.getItem('smsm:ppfix')||'null')}catch(e){return null}};
+/* 포멀 자르기 자리: 처음 저장한 자리가 기본, 성별·연령별로 따로 저장하면 그 자리(청소년~노년은 같은 칸) */
+const ppKey=()=>{const i=ST.indexOf(PP.stage);return(PP.sim&&PP.sim.gender||'x')+':'+(i>=4&&i<=7?'adult':PP.stage)};
+const ppKeyTx=()=>{const i=ST.indexOf(PP.stage),g=PP.sim&&PP.sim.gender;return(g=='m'?'남성':g=='f'?'여성':'성별 모름')+' · '+(i>=4&&i<=7?'청소년~노년':KO[i])};
+const ppFixAll=()=>{try{return JSON.parse(localStorage.getItem('smsm:ppfix2')||'{}')}catch(e){return{}}};
+const ppFixGet=()=>{const a=ppFixAll(),k=a[ppKey()];if(k)return{...k,own:1};try{return JSON.parse(localStorage.getItem('smsm:ppfix')||'null')}catch(e){return null}};
 function ppFixApply(){const f=ppFixGet();if(!f||!PP.bm)return false;const k=PP.bm.width/f.W;PP.c={x:f.x*k,y:f.y*k,w:f.w*k};ppClamp();return true}
-function ppFixNote(){const f=ppFixGet();if(PP.type!='formal')return'';return f?`포멀 자리 기억됨 — 저장하면 이 자리를 다음 포멀 사진에도 써요 <button type=button class=lk data-a=ppfixclr>기억 지우기</button>`:'포멀 사진은 저장할 때 이 네모 자리를 기억해서 다음에도 같은 자리로 열어요'}
+function ppFixNote(){const f=ppFixGet();if(PP.type!='formal')return'';return f?(f.own?`<b>${ppKeyTx()}</b> 자리로 열었어요 — 저장하면 이 자리를 기억해요 <button type=button class=lk data-a=ppfixclr>이 자리 기억 지우기</button>`:`기본 자리로 열었어요 — 저장하면 <b>${ppKeyTx()}</b> 자리로 따로 기억해요`):'포멀 사진은 저장할 때 이 네모 자리를 기억해서 다음에도 같은 자리로 열어요 (성별·연령마다 따로)'}
 const PPMIN=150;   /* 증명사진은 세로 200px(150×200)로 저장돼요 — 그보다 작게 자르면 흐려져서 최소 크기 */
 function ppClamp(){const W=PP.bm.width,H=PP.bm.height,c=PP.c;c.w=Math.max(Math.min(PPMIN,W,H*3/4),Math.min(c.w,W,H*3/4));c.x=Math.min(Math.max(0,c.x),W-c.w);c.y=Math.min(Math.max(0,c.y),H-c.w*4/3);ppDraw()}
 function ppDraw(){const b=$('.ppbx'),c=PP.c,W=PP.bm.width,H=PP.bm.height;if(b){b.style.left=c.x/W*100+'%';b.style.top=c.y/H*100+'%';b.style.width=c.w/W*100+'%';b.style.height=c.w*4/3/H*100+'%'}
@@ -925,10 +932,10 @@ const c0w=()=>Math.max(150,PP.c.w);
 async function ppSave(){const er=$('#er');let h=PP.x&&PP.x.profile;
  if(PP.bm){er.textContent='저장 중…';const cv=document.createElement('canvas');const ow=Math.min(450,Math.round(c0w())),oh=Math.round(ow*4/3);cv.width=ow;cv.height=oh;const c=PP.c;cv.getContext('2d').drawImage(PP.bm,c.x,c.y,c.w,c.w*4/3,0,0,ow,oh);
   const b=await new Promise(r=>cv.toBlob(r,'image/png'));h=await up(new File([b],'profile.png',{type:'image/png'}))}
- if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});if(PP.bm&&PP.type=='formal'){const c=PP.c;try{localStorage.setItem('smsm:ppfix',JSON.stringify({x:c.x,y:c.y,w:c.w,W:PP.bm.width,H:PP.bm.height}))}catch(e){}}ppClose();render()}
+ if(!h)throw new Error('스크린샷을 고르세요');await put('profile',{id:PP.x?PP.x.id:nid(),sim:PP.sim.id,profile:h,type:PP.type,stage:PP.stage});if(PP.bm&&PP.type=='formal'){const c=PP.c;const v={x:c.x,y:c.y,w:c.w,W:PP.bm.width,H:PP.bm.height};try{if(!localStorage.getItem('smsm:ppfix'))localStorage.setItem('smsm:ppfix',JSON.stringify(v));const a=ppFixAll();a[ppKey()]=v;localStorage.setItem('smsm:ppfix2',JSON.stringify(a))}catch(e){}}ppClose();render()}
 function ppClose(){const d=$('#dg');if(d.open)d.close();d.classList.remove('ppw');if(PP.u){URL.revokeObjectURL(PP.u);PP.u=null}PP.bm=null}
 async function ppAct(a,id){switch(a){case'pppick':return ppPick(id);case'ppback':PP.bm=null;return ppGrid();case'ppchg':if(!SS.loaded)await ssInit();return ppGrid();
- case'ppfixclr':try{localStorage.removeItem('smsm:ppfix')}catch(e){}{const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()}return;case'ppx':if(PP.x){PP.bm=null;return ppEdit()}return ppClose();case'ppsave':return ppSave().catch(x=>$('#er')?$('#er').textContent=x.message:alert(x.message));
+ case'ppfixclr':try{const a=ppFixAll();delete a[ppKey()];localStorage.setItem('smsm:ppfix2',JSON.stringify(a))}catch(e){}{const n=$('#ppfx');if(n)n.innerHTML=ppFixNote()}return;case'ppx':if(PP.x){PP.bm=null;return ppEdit()}return ppClose();case'ppsave':return ppSave().catch(x=>$('#er')?$('#er').textContent=x.message:alert(x.message));
  case'ppdel':if(!confirm('이 증명사진을 지울까요?'))return;await rm('profile',PP.x.id);ppClose();return render()}}
 function albForm(a,pre){const id=a?a.id:nid(),v=a||{sims:pre?[pre]:S.fs?[S.fs]:[]};
 modal(a?'스샷 수정':'스샷 추가',[{k:'photo',l:'사진 (원본은 연결된 폴더에 보관)',t:'p',w:1},{k:'sims',l:'관련 심',t:'spm',o:sims().map(q=>[q.id,nm(q)])}],v,async(o,f)=>{
@@ -954,7 +961,7 @@ const optLine=s=>{const o=s.opts;if(!o)return'';const yn=(k,t)=>o[k]==null?'':t+
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
 const WIDE=()=>matchMedia('(min-width:900px)').matches;
 function simList(){const cur=S.sim;return `<div class=pl data-keep=pl><div class="bar b3"><button data-a=svopen title="게임이 바뀔 때마다 — 세이브에서 이름·성별·나이·부모·배우자·특성·야망을 가져와요">가져오기</button><button data-a=wbopen title="앱에서 이름이나 나이를 고친 뒤에만 — 세이브에 써요(원래 세이브는 먼저 백업)">내보내기</button><button data-a=edopen title="세이브 속 심들의 임신·수유·소변·끌림·우후·질투 설정을 바로 세이브에 써요">일괄편집</button></div>
-<div class=sl>${sims().map(s=>`<div class="sr${s.id==cur?' on':''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><div class=sn><b>${E(nm(s))}</b><span class=mut>${GL(s)}${s.birth_day==null?'':' · 생일 '+s.birth_day+'일'}</span></div></div>`).join('')||'<p class=mut style="padding:12px">심이 없어요</p>'}</div></div>`}
+<div class=sl>${sims().map(s=>`<div class="sr${s.id==cur?' on':''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><div class=sn><b>${E(nm(s))}</b><span class=mut>${GL(s)}${ageTx(s)?' · '+ageTx(s):''}</span></div></div>`).join('')||'<p class=mut style="padding:12px">심이 없어요</p>'}</div></div>`}
 function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);
  if(!WIDE())return s?simView(s):simList();
  return `<div class=split>${simList()}<div class=pd data-keep=pd>${s?simView(s):'<p class="mut emp">왼쪽에서 심을 고르세요</p>'}</div></div>`}
@@ -1017,7 +1024,7 @@ function clanView(){const C=clans(),cur=C.find(c=>c.key==S.clan)||(WIDE()?[...C]
  if(!WIDE())return S.clan&&cur?`<div class=bar><button data-a=clanback>← BACK</button></div>${det}`:list;
  return`<div class=split>${list}<div class=pd data-keep=pd>${det}</div></div>`}
 function clanTree(c){const ids=new Set(c.g.map(s=>s.id)),seen=new Set(),K={};let gen=1;D.sim.forEach(s=>{if(s.play!=S.play)return;for(const p of[s.father,s.mother])if(p)(K[p]=K[p]||[]).push(s)});
- const card=(s,cls)=>`<div class="fc${cls?' '+cls:''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><span class=mut>${s.birth_day==null?'':s.birth_day+'일생'}</span></div>`;
+ const card=(s,cls)=>`<div class="fc${cls?' '+cls:''}" data-a=sim data-id=${s.id}><div class=im>${TH(s)}</div><b>${E(nm(s))}</b><span class=mut>${ageTx(s)}</span></div>`;
  const node=(s,d=1)=>{seen.add(s.id);if(d>gen)gen=d;const sp=s.partner&&byId('sim',s.partner);
   const ks=(K[s.id]||[]).filter(k=>!seen.has(k.id)).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9));
   const kids=ks.map(k=>ids.has(k.id)?node(k,d+1):(seen.add(k.id),`<li>${card(k,'out')}</li>`));   /* 다른 성씨 자녀는 이름만, 더 내려가지 않음 */
@@ -1086,7 +1093,7 @@ return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><
 <div class=rbb>${rd(g.out,s,o)}${rd(g.in,o,s)}</div></div></div>`}).join('')||'<p class="mut emp0">(비었음)</p>'}
 /* 기본정보 네 줄: ① 이름 + 성별·임신·지금 연령대·생일 ② 성격 특성 ③ 달성한 야망 / … · 지금 야망 ④ 아버지·어머니·배우자 */
 function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
- const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,s.birth_day==null?'':'생일 '+s.birth_day+'일'].filter(Boolean);
+ const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,ageTx(s)].filter(Boolean);
  const fam=[['아버지',s.father],['어머니',s.mother],['배우자',s.partner]].filter(([,id])=>id&&byId('sim',id)).map(([t,id])=>`<span class=mut>${t}</span> ${L(id)}`);
  const hint=!x?'<span class=mut>「가져오기」를 하면 특성·야망이 나와요</span>':'';
  return`<div class=sih><h2>${E(nm(s))}</h2>${a.length?`<span class=mut>${E(a.join(' · '))}</span>`:''}</div>
