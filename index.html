@@ -1122,7 +1122,7 @@ ${pr.length?`<div class=g>${pr.map(x=>`<div class=c data-a=ep data-id=${x.id}><d
 <div class=sec>${sh('관계',`<button data-a=addrel data-id=${s.id}>ADD</button>`)}${relSec(s)}</div>
 <div class=sec>${sh('가계도')}${treeView(s.id)}</div>
 ${window.MEM?MEM.sec(s):''}
-<div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<p class="mut emp0" title="앨범 탭에서 등장 심으로 넣어요">(비었음)</p>'})()}</div>`}
+<div class=sec>${sh('앨범')}${(()=>{if(!SS.loaded)ssInit().then(()=>render());const fs=as.map(a=>a.file&&SS.files.find(f=>f.n==a.file)).filter(Boolean).sort((a,b)=>a.t-b.t);return fs.length?`<div class=ssg style="padding:0">${fs.map(f=>`<div class=ssc data-a=ssgo data-id="${E(f.n)}"><div class=sim><img data-ss="${E(f.n)}"${ssSrc(f)} alt=""></div><div class=sscap><span>${ssDate(f.t)}</span></div></div>`).join('')}</div>`:'<p class="mut emp0" title="앨범 탭에서 등장 심으로 넣어요">(비었음)</p>'})()}</div>`}
 async function viewAlb(a){const v=$('#vw');v.innerHTML=`<img id=vi src="${Media.url(a.photo)}"><p class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</p><div class=bar><button data-a=vx>닫기</button><button data-a=ea data-id=${a.id}>수정</button></div>`;v.showModal();
 try{if(Media.folder.supported&&FN&&await Media.folder.ensure()){const u=await Media.folder.fileUrl(a.id);if(u)$('#vi').src=u}}catch(e){}}
 /* ---- 이벤트 ---- */
