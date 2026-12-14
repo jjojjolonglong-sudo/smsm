@@ -14,7 +14,7 @@ const T_SGD=0xD;
 const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824],frame:[136877,136878],cloth:[136879,136880]};  /* frame·cloth: 켬 = 남 */
 /* WickedWhims(12-14, 사용자 세이브 비교로 확인): 성기 = 특성(GENDER_OPTIONS) 하나 — HasPenis 3851100925·HasVagina 4027040388·HasBothGenitals 2320647173,
    성 역할 인식 = 상태 수치 GenderRecognition_State(기본 0·남성 1·여성 2, 없으면 0), 위치 = RoleRecognition_State(위 0·유동 1·아래 2, 없으면 1) — 심 30→2(수치 목록 {1 번호, 2 값 float, 3 0}) */
-const WWG={p:3851100925,v:4027040388,b:2320647173},WWS={gr:[13235810854964288631n,0],rr:[15509034359838414144n,1]};
+const WWG={p:3851100925,v:4027040388,b:2320647173},WWS={gr:[13235810854964288631n,0],rr:[15509034359838414144n,1],any:[16798747482129243999n,0]};   /* any = GenderRecognition_AllowAny(성 역할 '아무거나', 0/1) — 화면에선 gr 3으로 합침 */
 function optRead(tr){const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}return o}
 function refpack(b){const big=b[0]&0x80,n=big?4:3;let size=0;for(let i=0;i<n;i++)size=size*256+b[2+i];
   const o=new Uint8Array(size);let p=2+n,q=0;
@@ -78,7 +78,8 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
       const a6=pb(b,at.s,at.e).find(z=>z.f==6&&z.w==2);if(a6){const m1=pb(b,a6.s,a6.e).find(z=>z.f==1&&z.w==2);if(m1){const ms=[];let p=m1.s;while(p<m1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}ms.push(r)}s.ms=ms}}}
     if(s.tl){const tr=new Set((s.trs||[]).map(Number));s.ww={gen:tr.has(WWG.p)?'p':tr.has(WWG.v)?'v':tr.has(WWG.b)?'b':null,gr:WWS.gr[1],rr:WWS.rr[1]};
       const c2=pb(b,at.s,at.e).filter(z=>z.f==2&&z.w==2);for(const c of c2)for(const e of pb(b,c.s,c.e)){if(e.f!=1||e.w!=2)continue;const M=pb(b,e.s,e.e),i=M.find(z=>z.f==1&&z.w==0);if(!i)continue;
-        for(const k in WWS)if(i.v===WWS[k][0]){const v=R.flt(M,2);if(v!=null)s.ww[k]=Math.round(v)}}}
+        for(const k in WWS)if(i.v===WWS[k][0]){const v=R.flt(M,2);if(v!=null)s.ww[k]=Math.round(v)}}
+      if(s.ww.any===1)s.ww.gr=3;delete s.ww.any}
     s.asp=R.int(L,34);   /* 지금 야망(트랙 번호). 10번은 목소리라 헷갈리지 말 것 */
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
@@ -156,7 +157,7 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
       if(c.ww&&c.ww.gen){const G=Object.values(WWG).map(BigInt);nt=nt.filter(v=>!G.includes(v));nt.push(BigInt(WWG[c.ww.gen]))}
       ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))});
       if(c.ww&&(c.ww.gr!==undefined||c.ww.rr!==undefined)){const AL=scan(b,at.a,at.c),c2=AL.find(z=>z.f==2&&z.w==2),ent=(id,v)=>{const x=cat([key(1,0),venc(id),key(2,5),f32(v),key(3,0),venc(0)]);return cat([key(1,2),venc(x.length),x])};
-        const want={};for(const k in WWS)if(c.ww[k]!==undefined)want[k]=c.ww[k];
+        const want={};if(c.ww.gr!==undefined){want.gr=c.ww.gr===3?0:c.ww.gr;want.any=c.ww.gr===3?1:0}if(c.ww.rr!==undefined)want.rr=c.ww.rr;
         const keep=[];if(c2)for(const e of scan(b,c2.a,c2.c)){if(e.f==1&&e.w==2){const M=scan(b,e.a,e.c),i=M.find(z=>z.f==1&&z.w==0);let hit=null;if(i)for(const k in want)if(i.v===WWS[k][0])hit=k;if(hit)continue}keep.push(b.subarray(e.st,e.c))}
         for(const k in want)if(want[k]!==WWS[k][1])keep.push(ent(WWS[k][0],want[k]));
         const body=cat(keep);if(c2)ed.push({lo:c2.a,hi:c2.c,b:body});else if(body.length)ed.push({lo:at.a,hi:at.c,ins:true,b:cat([key(2,2),venc(body.length),body])})}}

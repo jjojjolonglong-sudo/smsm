@@ -517,7 +517,7 @@ async function wbRestore(n){if(!confirm(`${SV.fname}을(를) 백업 ${n}(으)로
    쓰기는 「게임에 쓰기」와 같은 길(백업 → S4SAVE.write → 다시 읽어 확인), 읽은 값·바꾼 값은 smsm_sim.opts·repro에도 기록 */
 const EDC=[['lact','모유 수유'],['stand','서서 소변'],['attrM','끌림 남'],['attrF','끌림 여'],['explore','지향 알아가는 중'],['wooM','우후 남'],['wooF','우후 여'],['jEmo','정서 질투'],['jPhy','신체 질투'],['jWoo','우후 질투'],['bound','경계선 알아가는 중'],['frame','신체 골격'],['cloth','선호 패션']];const EDS={frame:1,cloth:1};
 /* WickedWhims 칸(12-14): 성기·성 역할 인식·위치 — 세이브의 특성·상태 수치(s4save WWG·WWS) */
-const WWC=[['gen','WW 성기',[['p','남성기'],['v','여성기'],['b','둘 다']]],['gr','WW 성 역할',[[0,'기본'],[1,'남성'],[2,'여성']]],['rr','WW 위치',[[0,'위'],[1,'유동'],[2,'아래']]]];
+const WWC=[['gen','WW 성기',[['p','남성기'],['v','여성기']]],['gr','WW 성 역할',[[0,'기본'],[1,'남성'],[2,'여성'],[3,'아무거나']]],['rr','WW 위치',[[0,'위'],[1,'유동'],[2,'아래']]]];
 const WWL=k=>WWC.find(x=>x[0]==k);
 const edVal=(s,k)=>{const e=SV.ed.get(s.id);if(WWL(k))return e&&e.ww&&k in e.ww?e.ww[k]:(s.ww?s.ww[k]:null);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;return e&&e.opt&&k in e.opt?e.opt[k]:(s.opt?s.opt[k]:null)};
 const edCh=(s,k)=>{const e=SV.ed.get(s.id);if(WWL(k))return !!(e&&e.ww&&k in e.ww);return !!e&&(k=='repro'?e.repro!==undefined:!!(e.opt&&k in e.opt))};
@@ -989,7 +989,7 @@ const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</op
 const RL={preg:'임신 가능',impreg:'임신시킴',none:'임신 불가',both:'임신 가능·시킴'};
 /* 세이브에서 읽은 성별·연애 옵션(smsm_sim.opts) 한 줄 요약 */
 const optLine=s=>{const o=s.opts;if(!o)return'';const yn=(k,t)=>o[k]==null?'':t+(o[k]?' ○':' ✕'),j=(a,b,t)=>{const x=[a&&'남',b&&'여'].filter(Boolean);return a==null&&b==null?'':t+' '+(x.join('·')||'없음')};
- const L=[yn('lact','수유'),yn('stand','서서 소변'),j(o.attrM,o.attrF,'끌림'),yn('explore','지향 탐색'),j(o.wooM,o.wooF,'우후'),[['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].some(([k])=>o[k]!=null)?'질투 '+([['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].filter(([k])=>o[k]).map(([,t])=>t).join('·')||'없음'):'',yn('bound','경계선 탐색'),o.frame==null?'':'골격 '+(o.frame?'남':'여'),o.cloth==null?'':'패션 '+(o.cloth?'남':'여'),o.ww&&o.ww.gen?'WW '+({p:'남성기',v:'여성기',b:'둘 다'}[o.ww.gen])+' · 역할 '+(['기본','남성','여성'][o.ww.gr]||'?')+' · 위치 '+(['위','유동','아래'][o.ww.rr]||'?'):''].filter(Boolean);
+ const L=[yn('lact','수유'),yn('stand','서서 소변'),j(o.attrM,o.attrF,'끌림'),yn('explore','지향 탐색'),j(o.wooM,o.wooF,'우후'),[['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].some(([k])=>o[k]!=null)?'질투 '+([['jEmo','정서'],['jPhy','신체'],['jWoo','우후']].filter(([k])=>o[k]).map(([,t])=>t).join('·')||'없음'):'',yn('bound','경계선 탐색'),o.frame==null?'':'골격 '+(o.frame?'남':'여'),o.cloth==null?'':'패션 '+(o.cloth?'남':'여'),o.ww&&o.ww.gen?'WW '+({p:'남성기',v:'여성기',b:'둘 다'}[o.ww.gen])+' · 역할 '+(['기본','남성','여성','아무거나'][o.ww.gr]||'?')+' · 위치 '+(['위','유동','아래'][o.ww.rr]||'?'):''].filter(Boolean);
  return L.length?`<p class=mut style="font-size:12px;margin-top:4px">${E(L.join(' · '))}</p>`:''};
 const GL=s=>[s.gender=='m'?'남':s.gender=='f'?'여':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':''].filter(Boolean).join(' · ');
 const WIDE=()=>matchMedia('(min-width:900px)').matches;
