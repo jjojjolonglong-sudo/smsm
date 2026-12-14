@@ -1117,7 +1117,7 @@ function chrSim(s,T){const x=s.s4info||{},L=i=>stageLen(s,i),B=i=>stageLen({play
  for(let i=cur;i<7;i++)st[i+1]=st[i]+L(i);
  const ad=(d,k,t,i)=>ev.push({d,k,t,i,s,f:d>T+0.001});
  ad(st[0],'birth','탄생',0);
- for(let i=1;i<8;i++){if(mk!=null&&i==mk)continue;ad(st[i],'grow',KO[i]+ro(KO[i])+' 성장',i)}
+ for(let i=1;i<8;i++){if(mk!=null&&i==mk)continue;if(i>cur+1)break;ad(st[i],'grow',KO[i]+ro(KO[i])+' 성장',i)}   /* 앞으로의 성장은 바로 다음 연령대 하나만 */
  if(mk!=null)ad(mv,'move','마을로 이주 · '+KO[mk],mk);
  return ev}
 const CHR={k:new Set(['birth','grow','move']),fam:new Set(),sim:new Set(),fut:true};
