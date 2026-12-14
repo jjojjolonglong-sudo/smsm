@@ -50,11 +50,12 @@ function rd(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);return{
   at64:s=>dv.getBigUint64(s,true),
   u64:(L,f)=>{const x=L.find(z=>z.f==f&&z.w==1);return x?dv.getBigUint64(x.s,true):null},
   flt:(L,f)=>{const x=L.find(z=>z.f==f&&z.w==5);return x?dv.getFloat32(x.s,true):null}}}
+const DAYT=2160000;   /* 게임 시간 1일(심 1초 = 25) */
 const AGE={1:0,128:1,2:2,4:3,8:4,16:5,32:6,64:7};   /* smsm 연령대 순서(아기·영아·유아·어린이·청소년·청년·중년·노년) */
 async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
   const slot=top.find(x=>x.f==2&&x.w==2),sl=slot?pb(b,slot.s,slot.e):[],name=R.str(sl,9)||R.str(sl,21)||file.name;
   let ms=0;const g8=sl.find(x=>x.f==8&&x.w==2);if(g8){const L=pb(b,g8.s,g8.e);ms=R.int(L,1)||0}
-  const today=Math.floor(ms/86400000)+1;   /* 게임 몇째 날 */
+  const today=Math.floor(ms/DAYT)+1;   /* 게임 몇째 날 — 게임 시간 단위는 1일 = 2,160,000 (12-15 바로잡음, 전엔 ms로 잘못 봄) */
   const hh=new Map();
   for(const x of top){if(x.f!=5||x.w!=2)continue;const L=pb(b,x.s,x.e),id=R.u64(L,2);if(id==null)continue;
     hh.set(id.toString(),{id:id.toString(),name:R.str(L,3),npc:R.int(L,14)===1,sims:[]})}
@@ -80,6 +81,7 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
       const c2=pb(b,at.s,at.e).filter(z=>z.f==2&&z.w==2);for(const c of c2)for(const e of pb(b,c.s,c.e)){if(e.f!=1||e.w!=2)continue;const M=pb(b,e.s,e.e),i=M.find(z=>z.f==1&&z.w==0);if(!i)continue;
         for(const k in WWS)if(i.v===WWS[k][0]){const v=R.flt(M,2);if(v!=null)s.ww[k]=Math.round(v)}}
       if(s.ww.any===1)s.ww.gr=3;delete s.ww.any}
+    {const p47=L.find(z=>z.f==47&&z.w==2);if(p47){const t=R.int(pb(b,p47.s,p47.e),16);if(t!=null)s.alive=t/DAYT}}   /* 47.16 = 게임이 센 살아온 시간(CAS에서 만든 심은 만들 때까지를 게임 기본 수명으로 채워 둠) */
     s.asp=R.int(L,34);   /* 지금 야망(트랙 번호). 10번은 목소리라 헷갈리지 말 것 */
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}

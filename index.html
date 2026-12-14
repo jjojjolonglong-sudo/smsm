@@ -131,7 +131,7 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 #mmdv{font-size:11.5px;margin-left:4px}
 .mmb{display:flex;gap:6px;align-items:center}.mmb button{padding:2px 12px;font-size:12px}
 .mmi.ed{cursor:pointer}.mmi:not(.ed){cursor:default}.mmi:not(.ed):hover{background:none}.rmx{color:var(--mut)!important;font-size:12px!important}.rmx:hover{color:var(--sel)!important}
-.sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
+.sih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sih h2{margin:0;font-size:22px}.sih .mut{font-size:12.5px}.agl b{font-weight:600}.sil{margin:6px 0 0;line-height:1.5}.big .info label:first-child{margin-top:0}
 .rb{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);background:var(--card);padding:6px 10px;margin-bottom:6px}.rb>.im{width:36px;flex:none}
 .rbx{flex:1;min-width:0}.rbh{display:flex;align-items:center;gap:4px;white-space:nowrap}.rbh a{margin-right:2px}
 .tg{display:inline-block;border:1px solid var(--ln);padding:0 5px;font-size:11px;line-height:16px;white-space:nowrap;vertical-align:1px}.tg.bad{color:#c0392b;border-color:#c0392b}
@@ -330,6 +330,14 @@ const today=()=>todayKST();
 /* ---- 수명 단계 / 나이 ---- */
 const ST=['baby','infant','toddler','child','teen','young_adult','adult','elder','ghost'],KO=['아기','영아','유아','어린이','청소년','청년','중년','노년','유령'];
 const DEF={baby:3,infant:3,toddler:5,child:7,teen:7,young_adult:14,adult:14,elder:14,ghost:14};
+/* 특성에 따른 단계 길이 배율(게임 agingTransition_Human_* 튜닝의 trait_age_duration_mutliplier, 여러 개면 곱함) — 12-15 */
+const AGEMUL={5:{377826:1.25,414620:1.3572},6:{377826:1.25,414620:1.31},7:{199043:3.35,27081:2.175,27419:1.47,377826:1.25,414620:2.145}};
+const AGEMN={377826:'후회 없음',414620:'요정',199043:'인어',27081:'장수',27419:'활동적'};
+const ageMul=(tr,i)=>{const M=AGEMUL[i];if(!M||!tr)return{m:1,why:[]};const T=new Set(tr.map(String));let m=1;const why=[];for(const k in M)if(T.has(k)){m*=M[k];why.push(AGEMN[k]+' ×'+M[k])}return{m,why}};
+const stageLen=(s,i,pid)=>{const lt=D.lifetime.find(l=>l.play==(pid||s.play))||{};return(lt[ST[i]]??DEF[ST[i]])*ageMul(s.s4info&&s.s4info.tr,i).m};
+/* 지금 단계·그 단계에서 지난 날: 마지막 가져오기 때 게임 값(stage·prog·day)에서 그 뒤 지난 날만 더함 */
+function ageNow(s,T){const x=s.s4info;if(!x||x.stage==null||x.prog==null)return null;let i=x.stage,p=x.prog+Math.max(0,(T??nowDay())-(x.day||0));
+ while(i<7){const n=stageLen(s,i);if(p<n)break;p-=n;i++}return{i,p,n:stageLen(s,i)}}
 /* 사회적 관계는 하나만. 비워 두면 그냥 아는 사이(우호). 결혼은 배우자 칸에서 자동 계산 */
 const SO={lover:'애인',bestie:'단짝',friend:'친구',old_friend:'지인',ex:'전애인',enemy:'적대'};
 const wed=(a,b)=>{const x=byId('sim',a),y=byId('sim',b);return!!(x&&y&&(x.partner==b||y.partner==a))};
@@ -454,7 +462,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=r.today,lt=D.lifetime.find(l=>l
  const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
   const L=k=>s[k]&&map.get(s[k]),v=x||{};
   return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.repro?((s.repro=='preg'||s.repro=='both')?'womb':'testis'):(v.sex||(s.male?'testis':'womb')),repro:s.repro??v.repro??null,s4_id:s.id,gender:s.male?'m':'f',household:(()=>{const h=r.households.find(z=>z.id==s.hh);return h&&h.id!='0'?h.name:(v.household??null)})(),
-   birth_day:s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.g||TU.tab){x.tn=n.tr;x.an=n.asp;x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
+   birth_day:s.alive!=null?T-Math.floor(s.alive):s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,prog:s.stage!=null?Math.round(s.prog*1000)/1000:null,alive:s.alive!=null?Math.round(s.alive*100)/100:null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.g||TU.tab){x.tn=n.tr;x.an=n.asp;x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
  /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
  const ids=new Set(rows.map(o=>o.id));
  for(const o of rows)if(o.partner&&!ids.has(o.partner)){const q=byId('sim',o.partner);if(q&&q.partner!=o.id){await put('sim',{...q,partner:o.id});}}
@@ -463,7 +471,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=r.today,lt=D.lifetime.find(l=>l
  $('#er').textContent='관계 저장 중…';const nrel=await relImport(r,pid,map);
  const nw=pick.filter(p=>!p.x).length;$('#dg').innerHTML=`<div class=svd><h3>불러왔어요</h3><p>새로 ${nw}명 · 덮어씀 ${pick.length-nw}명 · 관계 ${nrel/2|0}쌍</p><div class=bar><span style="flex:1"></span><button type=button class=pri data-a=x>닫기</button></div></div>`;render()}
 /* ---- 게임에 쓰기: 이름·나이(그 연령에서 지난 날)만. 원래 세이브는 The Sims 4/smsm_원본/에 먼저 백업 ---- */
-function svStage(s,pid,T){const lt=D.lifetime.find(l=>l.play==pid)||{};if(s.birth_day==null)return null;let a=T-s.birth_day;if(a<0)return null;
+function svStage(s,pid,T){const g=ageNow(s,T);if(g)return{i:g.i,d:Math.floor(g.p)};const lt=D.lifetime.find(l=>l.play==pid)||{};if(s.birth_day==null)return null;let a=T-s.birth_day;if(a<0)return null;
  for(let i=0;i<8;i++){const n=lt[ST[i]]??DEF[ST[i]];if(i==7||a<n)return{i,d:a};a-=n}}
 function wbDiff(){const r=SV.r,pid=SV.play,T=r.today,out=[];
  for(const q of D.sim.filter(z=>z.play==pid&&z.s4_id)){const s=r.sims.find(z=>z.id==q.s4_id);if(!s)continue;
@@ -1011,7 +1019,7 @@ function sdayTx(P){if(Date.now()-SDAY.t>15000)sdayLoad(P);return SDAY.play==P.id
 async function sdayLoad(P){if(SDAY.busy||!window.S4SAVE)return;SDAY.busy=true;SDAY.t=Date.now();
  try{const{h}=await playRoot();if(!h||await h.queryPermission({mode:'read'})!=='granted')return;const sv=await h.getDirectoryHandle('saves');let best=null;
   for await(const[n,f]of sv.entries())if(f.kind=='file'&&/^Slot_[0-9a-f]+\.save$/i.test(n)){const x=await f.getFile();if(!best||x.lastModified>best.lastModified)best=x}
-  if(!best)return;const k=P.id+'|'+best.name+'|'+best.lastModified;if(k==SDAY.k&&SDAY.play==P.id)return;
+  if(!best)return;const k='v2|'+P.id+'|'+best.name+'|'+best.lastModified;if(k==SDAY.k&&SDAY.play==P.id)return;
   const r=await S4SAVE.parse(best);Object.assign(SDAY,{play:P.id,d:r.today,k});try{localStorage.setItem('smsm:sday',JSON.stringify({play:P.id,d:r.today,k}))}catch(e){}
   if(S.tab=='play')render()}catch(e){}finally{SDAY.busy=false}}
 function pbBlocks(P){const pb=S.pb,st=PF.st,cur=st&&st.cur,live=!!(cur&&cur.id==P.id),cp=cur&&byId('play',cur.id),M=window.MCST?MCST():{};
@@ -1182,7 +1190,9 @@ async function relImport(r,pid,map){const T=r.today,rows=[],seen=new Set(),keep=
  for(let i=0;i<rows.length;i+=200)await put('rel',rows.slice(i,i+200));return rows.length}
 /* 기본정보 네 줄: ① 이름 + 성별·임신·지금 연령대·생일 ② 성격 특성 ③ 달성한 야망 / … · 지금 야망 ④ 아버지·어머니·배우자 */
 function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
- const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,ageTx(s)].filter(Boolean);
+ const g=ageNow(s),a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',g?KO[g.i]:st,ageTx(s)].filter(Boolean);
+ const lw=g?(()=>{const mu=ageMul(x.tr,g.i),nx=g.i<7?ageMul(x.tr,g.i+1):null,r=n=>Math.round(n*10)/10;
+  return`<p class="sil agl"><b>${KO[g.i]}</b> ${r(g.n)}일 중 ${Math.floor(g.p)}일 지남 · <b>${Math.max(0,Math.floor(g.n-g.p))}일 남음</b>${mu.why.length?` <span class=mut>(${E(mu.why.join(', '))})</span>`:''}${g.i<7?` <span class=mut>· 다음 ${KO[g.i+1]} ${r(stageLen(s,g.i+1))}일${nx&&nx.why.length?' ('+E(nx.why.join(', '))+')':''}</span>`:''}</p>`})():'';
  const kids=D.sim.filter(q=>q.id!=s.id&&(q.father==s.id||q.mother==s.id)).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)||(nm(a)).localeCompare(nm(b)));
  const bo=(a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)||(nm(a)).localeCompare(nm(b)),sib=D.sim.filter(q=>q.id!=s.id&&((s.father&&q.father==s.father)||(s.mother&&q.mother==s.mother))).sort(bo);
  const it=(t,v)=>`<span class=mut>${t}</span> ${v}`,one=id=>id&&byId('sim',id)?L(id):'',
@@ -1193,7 +1203,7 @@ function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.fir
  return`<div class=sih><h2>${E(nm(s))}</h2>${a.length?`<span class=mut>${E(a.join(' · '))}</span>`:''}</div>
  ${hint?`<p class=sil>${hint}</p>`:`<p class=sil>${n.tr.length?E(n.tr.join(', ')):'<span class=mut>성격 특성 없음</span>'}${n.tr2&&n.tr2.length?` <span class=mut>/</span> <span title="나중에 얻은 특성">${E(n.tr2.join(', '))}</span>`:''}${n.kid&&n.kid.length?` <span class=mut style="font-size:12px">· 어릴 때 ${E(n.kid.join(', '))}</span>`:''}</p>
  <p class=sil>${n.done.length?`<span class=mut>${E(n.done.join(' / '))}</span>${n.asp?' · ':''}`:''}${n.asp?E(n.asp)+(n.lv?` <span class=mut style="font-size:12px">${n.lv}</span>`:''):n.done.length?'':'<span class=mut>야망 없음</span>'}</p>`}
- ${fam.map(r=>`<p class=sil>${r}</p>`).join('')}`}
+ ${lw}${fam.map(r=>`<p class=sil>${r}</p>`).join('')}`}
 /* 인물 화면: 기본정보 · 증명사진 · 관계 · 가계도 · 앨범 을 위에서부터 쌓아요 */
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id).sort((a,b)=>ST.indexOf(a.stage)-ST.indexOf(b.stage)||(a.type=='formal'?0:1)-(b.type=='formal'?0:1)||(a.created_at||'~').localeCompare(b.created_at||'~')),ed=S.ed==s.id,
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
