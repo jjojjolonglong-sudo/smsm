@@ -204,6 +204,7 @@ button.lnk{border:0;background:none;padding:0;color:var(--blue);text-decoration:
 .mcempty{padding:40px 20px;text-align:center;color:var(--mut)}.mcnote{margin:12px 16px 0;padding:8px 10px;background:var(--pale);border:1px dashed var(--sel);font-size:12.5px}
 .lk{border:0;background:none;color:var(--blue);cursor:pointer;font-size:11px;padding:0 0 0 6px;box-shadow:none}.st{display:inline-block;font-size:11px;margin-left:6px}
 .mcp{padding:12px 16px 40px;max-width:980px}
+.mctool #wwq{width:180px;flex:none}.mctool #wwslot{width:auto;max-width:240px}.wwsub{font-size:13px;font-weight:700;color:var(--blue);margin:16px 0 2px;padding-bottom:3px;border-bottom:1px solid var(--ln)}.wwsims{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.wwsims button{font-size:12px;padding:2px 8px;box-shadow:none}.wwsims button.on{background:var(--blue);color:var(--paper);border-color:var(--blue)}.mcbox.chgb{background:#fff6e4;box-shadow:inset 3px 0 0 var(--new)}
 .mcbox{background:var(--card);border:1px solid var(--ln);padding:10px 12px;margin-bottom:12px}
 .mcbh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.mcbh>b{font-size:13.5px}.mcbh .mut{font-size:11.5px}.mcbox .mcf{padding-left:0;padding-right:0}
 .mcgh{font-weight:800;font-size:18px;padding:26px 0 8px;margin-bottom:2px;border-bottom:2px solid var(--ink);display:flex;gap:8px;align-items:baseline;cursor:pointer;user-select:none;color:var(--ink)}.mcgh .fa{font-size:12px;width:12px;color:var(--blue)}.mcgh .hl{background:linear-gradient(transparent 52%,#f5c3bf 52%,#f5c3bf 92%,transparent 92%);padding:0 4px}.mcgh.off{cursor:default;color:#9a948a;border-bottom:1px dashed #b9b2a6;font-size:15px;padding-top:18px}.mcgh.off .hl{background:none;text-decoration:line-through}.mcgh.off .fa{color:#b9b2a6}.mcgh .lk{font-size:12px;font-weight:400}.mcgh.fold{border-bottom-style:dashed;padding-bottom:6px}.mcgh:hover .hl{background:linear-gradient(transparent 52%,var(--coral) 52%,var(--coral) 92%,transparent 92%)}.mcgh:first-child{padding-top:6px}.mcgh .mut{font-weight:400;font-size:12px}
@@ -298,6 +299,7 @@ header .top,nav{max-width:1372px}header .top{gap:8px}
 <script src="s4save.js"></script>
 <script src="mccc.js"></script>
 <script src="mem.js"></script>
+<script src="ww.js"></script>
 <script>
 const SA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;   // 설치된 앱으로 열었는지
 const CFG=window.APP_CONFIG||{};
@@ -1015,11 +1017,13 @@ function pbBlocks(P){const pb=S.pb,st=PF.st,cur=st&&st.cur,live=!!(cur&&cur.id==
  +blk('mc','MCCC 설정',`<span>${M.mcOk?(M.mcN?`바꾼 것 ${M.mcN}개 · <b class=warn>저장 안 함</b>`:M.where?'아직 이 플레이만의 설정 없음':'이 플레이 설정 · 저장됨'):M.mcErr?'<span class=mut>설정 파일을 못 찾았어요</span>':'<span class=mut>읽는 중…</span>'}</span>${M.def?`<span class=mut>새 플레이 기본: ★ ${E(M.def)}</span>`:''}`)
  +blk('opt','게임 설정',`<span>${M.oi?`수명 ${M.spd} · 모드 ${M.mods?'켜짐':'<b class=warn>꺼짐</b>'}${M.oiN?` · 바꾼 것 ${M.oiN}개 <b class=warn>저장 안 함</b>`:''}`:M.oiErr?'<span class=mut>Options.ini를 못 찾았어요</span>':'<span class=mut>Options.ini</span>'}</span>
    ${M.oi&&M.master?`<span class=oisy>${M.oiDiff?`<b class=warn>smsm 값과 다름 ${M.oiDiff}개</b>`:'smsm 값과 같음'}<button data-a=oisync title="게임을 끈 상태에서 — smsm에 저장한 값으로 Options.ini를 지금 되돌려요">지금 맞추기</button></span>`:''}
-   <span class=mut>${M.keep?`지킴이 ${E(String(M.keep.at||'').slice(11,16))} 확인 · ${E(M.keep.note||'')}`:'지킴이 없음 · 모든 플레이 공통'}</span>`)}
+   <span class=mut>${M.keep?`지킴이 ${E(String(M.keep.at||'').slice(11,16))} 확인 · ${E(M.keep.note||'')}`:'지킴이 없음 · 모든 플레이 공통'}</span>`)
+ +(()=>{const w=window.WWUI?WWUI.st():{};return blk('ww','WickedWhims 설정',`<span>${w.ok?(w.n?`바꾼 것 ${w.n}개 · <b class=warn>저장 안 함</b>`:'세이브 슬롯마다 따로'):w.err?'<span class=mut>'+E(w.err)+'</span>':'<span class=mut>노출·관계·성관계 설정, 모임</span>'}</span>${w.circ&&w.circ.length?`<span class=mut>모임 ${w.circ.map(c=>E(c.name)+' '+c.n+'명').join(' · ')}</span>`:''}`)})()}
 function pbPanel(P){const pb=S.pb,sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
  if(S.pnew)return`<div class=sec>${sh('새 플레이')}<div id=mngf class=mngf></div></div>`;
  if(pb=='mc')return`<div class=mctop><div id=mcd></div><div id=mct class=mctool></div></div><div id=mcc></div>`;
  if(pb=='opt')return`<div id=opc></div>`;
+ if(pb=='ww')return`<div id=wwc></div>`;
  const l=D.lifetime.find(x=>x.play==P.id),M=window.MCST?MCST():{},st=PF.st,reg=st&&st.dirs?st.dirs.filter(d=>!D.play.some(p=>p.folder==d||(!p.folder&&pfName(p)==d))):[];
  return`<div class=sec>${sh('플레이 정보',`<button data-a=endplay>${P.end_date?'다시 진행 중으로':'완료 처리'}</button>`)}<div id=mngf class=mngf></div></div>
   <div class=sec>${sh('게임 폴더 · 전환')}${pfBox(P)}</div>
@@ -1030,13 +1034,14 @@ function pbPanel(P){const pb=S.pb,sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}
   ${reg.length?`<div class=sec>${sh('앱에 없는 옛 플레이 폴더')}<div class=pfd>${reg.map(d=>`<div><span>The Sims 4 - ${E(d)}</span><button data-a=pfreg data-id="${E(d)}">플레이로 등록</button></div>`).join('')}</div></div>`:''}
   <div class=sec>${sh('이 PC','<button data-a=logout>로그아웃</button>')}<p class=mut style="font-size:12px;line-height:1.6">mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'에 The Sims 4 폴더를 지정하면, 증명사진이 없는 심에 심즈4 갤러리 사진이 나와요(서버에 안 올려요). ${S4.idx?'갤러리 심 '+S4.idx.size+'명 찾음':S4.need?'폴더 읽기 허용이 필요해요':''}</p></div>`}
 function playView(P){if((!S.pb||S.pb=='mng')&&WIDE())S.pb='cur';const list=`<div class=pl data-keep=pl><div class=pbl>${pbBlocks(P)}</div></div>`;
- if(!WIDE())return S.pb||S.pnew?`<div class=bar><button data-a=pbback>← BACK</button></div><div class="pdm${!S.pnew&&S.pb=='mc'?' mcwrap':''}">${pbPanel(P)}</div>`:list;
- return`<div class="split ply">${list}<div class="pd${S.pnew?'':S.pb=='mc'?' mcwrap':S.pb=='opt'?' flush':''}" data-keep=pd>${pbPanel(P)}</div></div>`}
+ if(!WIDE())return S.pb||S.pnew?`<div class=bar><button data-a=pbback>← BACK</button></div><div class="pdm${!S.pnew&&(S.pb=='mc'||S.pb=='ww')?' mcwrap':''}">${pbPanel(P)}</div>`:list;
+ return`<div class="split ply">${list}<div class="pd${S.pnew?'':S.pb=='mc'||S.pb=='ww'?' mcwrap':S.pb=='opt'?' flush':''}" data-keep=pd>${pbPanel(P)}</div></div>`}
 /* 오른쪽 칸을 그린 뒤 채우기 */
 function pMount(){const P=curP();if(!P)return;
  if($('#mngf')&&!$('#mngf').firstChild)playForm(S.pnew?null:P,$('#mngf'));if(!S.pnew)document.querySelectorAll('#mngf .bar button.pri').forEach(b=>b.textContent='저장');
  if($('#mcc')&&window.MCUI)MCUI.mount();
  if($('#opc')&&window.OIUI)OIUI.mount();
+ if($('#wwc')&&window.WWUI)WWUI.mount();
  if($('#curpg')&&window.MCUI)MCUI.load().then(()=>{const e=$('#curpg');if(e&&window.pgBox)e.innerHTML=pgBox();const m=$('#curmc');if(m){const M=MCST();m.innerHTML=M.mcOk?`${E(M.path||'아직 이 플레이만의 설정 파일이 없어요')}${M.mcN?` · <b class=warn>바꾼 것 ${M.mcN}개 저장 안 함</b>`:''}${M.where?'<br>'+E(M.where):''}`:E(M.mcErr||'읽는 중…')}pbRefresh()});
  if(S.tab=='play'&&window.OIUI&&!$('#opc'))OIUI.load().then(()=>pbRefresh())}
 function pbRefresh(){const l=$('.pbl'),P=curP();if(!l||!P)return;if(document.activeElement&&document.activeElement.id=='ps')return;l.innerHTML=pbBlocks(P)}
