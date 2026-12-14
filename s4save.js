@@ -12,6 +12,9 @@ const T_SGD=0xD;
    trait_GenderOptions_Lactate_Can/CanNot · Toilet_Standing/Sitting · AttractedTo_Male/NotMale · AttractedTo_Female/NotFemale · Sexuality_Exploring/NotExploring
    trait_SexualOrientation_WooHooInterests_Male/NotMale · _Female/NotFemale · trait_RelExpectations_EmotionalExclusivity·PhysicalExclusivity·WoohooExclusivity_Yes/No(질투함) · OpenToChange_Yes/No(경계선 알아가는 중) */
 const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824],frame:[136877,136878],cloth:[136879,136880]};  /* frame·cloth: 켬 = 남 */
+/* WickedWhims(12-14, 사용자 세이브 비교로 확인): 성기 = 특성(GENDER_OPTIONS) 하나 — HasPenis 3851100925·HasVagina 4027040388·HasBothGenitals 2320647173,
+   성 역할 인식 = 상태 수치 GenderRecognition_State(기본 0·남성 1·여성 2, 없으면 0), 위치 = RoleRecognition_State(위 0·유동 1·아래 2, 없으면 1) — 심 30→2(수치 목록 {1 번호, 2 값 float, 3 0}) */
+const WWG={p:3851100925,v:4027040388,b:2320647173},WWS={gr:[13235810854964288631n,0],rr:[15509034359838414144n,1]};
 function optRead(tr){const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}return o}
 function refpack(b){const big=b[0]&0x80,n=big?4:3;let size=0;for(let i=0;i<n;i++)size=size*256+b[2+i];
   const o=new Uint8Array(size);let p=2+n,q=0;
@@ -73,6 +76,9 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
         s.frame=tr.has(136878)?'f':tr.has(136877)?'m':null;s.opt=optRead(tr);s.trs=trs}}   /* trs = 글자 번호(CC 특성은 64비트라 BigInt로) */
       /* 30→6→1 = 달성한 야망 단계(목표) 번호 묶음 — 트랙의 단계가 모두 있으면 그 야망 달성(12-09, 갤러리 원본으로 확인) */
       const a6=pb(b,at.s,at.e).find(z=>z.f==6&&z.w==2);if(a6){const m1=pb(b,a6.s,a6.e).find(z=>z.f==1&&z.w==2);if(m1){const ms=[];let p=m1.s;while(p<m1.e){let r=0,sh=0;for(;;){const x=b[p++];r+=(x&127)*2**sh;sh+=7;if(x<128)break}ms.push(r)}s.ms=ms}}}
+    if(s.tl){const tr=new Set((s.trs||[]).map(Number));s.ww={gen:tr.has(WWG.p)?'p':tr.has(WWG.v)?'v':tr.has(WWG.b)?'b':null,gr:WWS.gr[1],rr:WWS.rr[1]};
+      const c2=pb(b,at.s,at.e).filter(z=>z.f==2&&z.w==2);for(const c of c2)for(const e of pb(b,c.s,c.e)){if(e.f!=1||e.w!=2)continue;const M=pb(b,e.s,e.e),i=M.find(z=>z.f==1&&z.w==0);if(!i)continue;
+        for(const k in WWS)if(i.v===WWS[k][0]){const v=R.flt(M,2);if(v!=null)s.ww[k]=Math.round(v)}}}
     s.asp=R.int(L,34);   /* 지금 야망(트랙 번호). 10번은 목소리라 헷갈리지 말 것 */
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}
@@ -141,13 +147,19 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   for(const x of top){if(x.f!=6||x.w!=2)continue;const L=scan(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
     const id=dv.getBigUint64(idF.a,true),c=C.get(id);if(!c)continue;done.add(id);
     if(c.first!==undefined)setStr(L,5,c.first,x.a,x.c,ed);if(c.last!==undefined)setStr(L,6,c.last,x.a,x.c,ed);
-    if(c.repro!==undefined||c.opt){const at=L.find(z=>z.f==30&&z.w==2),t10=at&&scan(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&scan(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
+    if(c.repro!==undefined||c.opt||c.ww){const at=L.find(z=>z.f==30&&z.w==2),t10=at&&scan(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&scan(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
       if(!t1)throw new Error('임신 설정을 쓸 수 없는 심이 있어요(게임에서 한 번도 불러온 적 없는 심)');
       const tr=[];let p=t1.a;while(p<t1.c){let r=0n,sh=0n;for(;;){const x=b[p++];r|=BigInt(x&127)<<sh;sh+=7n;if(x<128)break}tr.push(r)}
       let nt=tr;
       if(c.repro!==undefined){const RT=[136874n,136875n,137716n,137717n],r=c.repro;nt=nt.filter(v=>!RT.includes(v));nt.push((r=='preg'||r=='both')?136875n:137716n,(r=='impreg'||r=='both')?136874n:137717n)}
       if(c.opt)for(const k in c.opt){const P=OPT[k];if(!P||typeof c.opt[k]!=='boolean')continue;const pr=P.map(BigInt);nt=nt.filter(v=>!pr.includes(v));nt.push(c.opt[k]?pr[0]:pr[1])}
-      ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))})}
+      if(c.ww&&c.ww.gen){const G=Object.values(WWG).map(BigInt);nt=nt.filter(v=>!G.includes(v));nt.push(BigInt(WWG[c.ww.gen]))}
+      ed.push({lo:t1.a,hi:t1.c,b:cat(nt.map(venc))});
+      if(c.ww&&(c.ww.gr!==undefined||c.ww.rr!==undefined)){const AL=scan(b,at.a,at.c),c2=AL.find(z=>z.f==2&&z.w==2),ent=(id,v)=>{const x=cat([key(1,0),venc(id),key(2,5),f32(v),key(3,0),venc(0)]);return cat([key(1,2),venc(x.length),x])};
+        const want={};for(const k in WWS)if(c.ww[k]!==undefined)want[k]=c.ww[k];
+        const keep=[];if(c2)for(const e of scan(b,c2.a,c2.c)){if(e.f==1&&e.w==2){const M=scan(b,e.a,e.c),i=M.find(z=>z.f==1&&z.w==0);let hit=null;if(i)for(const k in want)if(i.v===WWS[k][0])hit=k;if(hit)continue}keep.push(b.subarray(e.st,e.c))}
+        for(const k in want)if(want[k]!==WWS[k][1])keep.push(ent(WWS[k][0],want[k]));
+        const body=cat(keep);if(c2)ed.push({lo:c2.a,hi:c2.c,b:body});else if(body.length)ed.push({lo:at.a,hi:at.c,ins:true,b:cat([key(2,2),venc(body.length),body])})}}
     if(c.prog!==undefined){const p=L.find(z=>z.f==13&&z.w==5);if(p)ed.push({lo:p.a,hi:p.c,b:f32(c.prog)});else ed.push({lo:x.a,hi:x.c,ins:true,b:cat([key(13,5),f32(c.prog)])})}}
   if(done.size!==C.size)throw new Error('세이브에서 못 찾은 심이 있어요 (세이브가 바뀌었을 수 있어요)');
   /* 이름 모음 */
@@ -161,7 +173,7 @@ async function write(file,changes){const{u,es}=await readAll(file);const k=es.fi
   const r=await parse(new Blob([out]));const old=await parse(new Blob([u]));
   if(r.sims.length!==old.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
   for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s)throw new Error('확인 실패 — 저장하지 않았어요');
-    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>!s.opt||s.opt[k]!==c.opt[k]))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+    if(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>!s.opt||s.opt[k]!==c.opt[k])||c.ww&&Object.keys(c.ww).some(k=>!s.ww||s.ww[k]!==c.ww[k]))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
   return out}
-G.S4SAVE={parse,write,OPT};
+G.S4SAVE={parse,write,OPT,WWG};
 })(window);
