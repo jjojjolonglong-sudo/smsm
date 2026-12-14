@@ -79,7 +79,16 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
   const list=[...hh.values()].filter(h=>h.sims.length);const none=sims.filter(s=>!hh.has(s.hh));
   if(none.length)list.push({id:'0',name:'가구 없는 심 (가계도에만 남은 심 등)',npc:true,sims:none});
   list.sort((a,b)=>(a.npc-b.npc)||a.name.localeCompare(b.name,'ko'));
-  return{name,today,households:list,sims}}
+  /* 관계(2→8→13): 1 심 A · 2 심 B · 3 둘이 같이 쓰는 것{1 관계 표시 번호 묶음, 3 트랙{1 번호(16650 우정·16651 로맨스), 2 값}} · 4 A 쪽 표시(A가 주어) · 5 B 쪽 표시 */
+  const rels=[],ids=new Set(sims.map(s=>s.id)),pk=(x)=>{const o=[];let p=x.s;while(p<x.e){let v=0,sh=0,c;do{c=b[p++];v+=(c&127)*2**sh;sh+=7}while(c>127);o.push(v)}return o},
+   bitsOf=L=>{const x=L&&L.find(z=>z.f==1&&z.w==2);return x?pk(x):[]};
+  const r13=g8&&pb(b,g8.s,g8.e).find(x=>x.f==13&&x.w==2);
+  if(r13)for(const x of pb(b,r13.s,r13.e)){if(x.f!=1||x.w!=2)continue;let L;try{L=pb(b,x.s,x.e)}catch(e){continue}const vv=f=>{const z=L.find(q=>q.f==f);return z?(z.w==0?z.v:z.w==1?R.at64(z.s):null):null},A=vv(1),B=vv(2);if(A==null||B==null)continue;
+    const a=A.toString(),c=B.toString();if(!ids.has(a)||!ids.has(c))continue;
+    const sub=f=>{const y=L.find(z=>z.f==f&&z.w==2);try{return y?pb(b,y.s,y.e):null}catch(e){return null}},S3=sub(3);let fr=0,ro=0;
+    if(S3)for(const t of S3){if(t.f!=3||t.w!=2)continue;const T=pb(b,t.s,t.e),id=R.int(T,1),v=R.flt(T,2)||0;if(id===16650)fr=v;else if(id===16651)ro=v}
+    rels.push({a,b:c,fr:Math.round(fr),ro:Math.round(ro),bb:bitsOf(S3),da:bitsOf(sub(4)),db:bitsOf(sub(5))})}
+  return{name,today,households:list,sims,rels}}
 /* ===== 게임에 쓰기: 이름·나이 진행(그 연령에서 지난 날)만 고침 =====
    SaveGameData 안에서 바꾸는 곳: 심(6)의 5 이름·6 성·13 나이 진행, 이름 모음(2→8→62→1→1, 1 번호·2 이름·3 성)
    나머지 바이트는 그대로 두고, 고친 곳을 감싼 칸의 길이만 다시 셈. 다른 자료(사진 등)는 그대로 복사 */
