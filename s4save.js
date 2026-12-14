@@ -82,6 +82,7 @@ async function parse(file){const b=await sgd(file),R=rd(b),top=pb(b,0,b.length);
         for(const k in WWS)if(i.v===WWS[k][0]){const v=R.flt(M,2);if(v!=null)s.ww[k]=Math.round(v)}}
       if(s.ww.any===1)s.ww.gr=3;delete s.ww.any}
     {const p47=L.find(z=>z.f==47&&z.w==2);if(p47){const t=R.int(pb(b,p47.s,p47.e),16);if(t!=null)s.alive=t/DAYT}}   /* 47.16 = 게임이 센 살아온 시간(CAS에서 만든 심은 만들 때까지를 게임 기본 수명으로 채워 둠) */
+    s.born=R.int(L,57)===1;   /* 57 = 1이면 게임 안에서 태어난 심(임신·출산), 0/없음이면 CAS 등에서 만든 심 (12-15, 사용자 세이브로 확인) */
     s.asp=R.int(L,34);   /* 지금 야망(트랙 번호). 10번은 목소리라 헷갈리지 말 것 */
     s.preg=s.repro?(s.repro=='preg'||s.repro=='both'):null;
     sims.push(s);const h=hh.get(s.hh);if(h)h.sims.push(s)}

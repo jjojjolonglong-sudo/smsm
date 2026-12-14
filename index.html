@@ -94,6 +94,15 @@ dialog h3{margin:0 0 6px}label{display:block;margin:10px 0 2px;color:var(--mut);
 .chk{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin:4px 0}.chk input{width:auto}
 .ms{display:flex;flex-wrap:wrap;gap:0 14px}.pv{width:120px;margin-top:6px}.pv.w{width:200px}.pv:empty{display:none}
 .ppw{width:min(980px,96vw)!important}
+.chf{padding:12px 14px 4px;border-bottom:1.5px solid var(--blue,#2a60c6)}.chg{margin-bottom:10px}.chg h4{margin:0 0 6px;font-size:12px;color:var(--blue,#2a60c6);display:flex;gap:8px;align-items:center}.chg h4 .lk{font-size:11px;font-weight:400}
+.chcs{display:flex;flex-wrap:wrap;gap:5px}.chc{height:26px;padding:0 9px;font-size:12px;border:1px solid var(--blue,#2a60c6);background:transparent;color:var(--blue,#2a60c6)}.chc.on{background:var(--blue,#2a60c6);color:#fff}.chc.on .mut{color:#dfe6f7}
+.chd{display:grid;grid-template-columns:110px 1fr;border-bottom:1px solid var(--ln)}.chdt{grid-row:1/99;padding:14px 0 0;font-size:13px;font-weight:700;color:var(--blue,#2a60c6)}
+.chr{grid-column:2;display:flex;align-items:center;gap:10px;padding:5px 0;cursor:pointer;font-size:13.5px}.chr .im{width:26px;height:35px;flex:none;overflow:hidden}.chr .im img{width:100%;height:100%;object-fit:cover}.chr b{font-weight:600;white-space:nowrap}.chr:hover b{text-decoration:underline}
+.chr.birth span{color:var(--sel,#e0283f);font-weight:600}.chr.move span{color:var(--blue,#2a60c6);font-weight:600}
+.chd.fut .chdt,.chr.fut{opacity:.42}.chr i{font-style:normal;font-size:11px;border:1px solid currentColor;padding:0 4px;margin-left:4px}
+.chnow{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--sel,#e0283f);font-size:12px;font-weight:700}.chnow::after{content:'';flex:1;border-top:2px solid var(--sel,#e0283f)}
+.chn{font-size:12px;margin:0 0 8px}.chh{margin-top:16px}.chm{margin-top:14px;background:var(--paper);border:2px solid var(--blue,#2a60c6);padding:0 12px 12px}@media(max-width:899px){.chd{grid-template-columns:84px 1fr}}
+
 .split>.pd:has(>.pv){padding:0;overflow:hidden}
 .pv{display:flex;flex-direction:column;height:100%;width:100%;min-height:420px}
 .pvh .pvl{white-space:nowrap}.pvh button{white-space:nowrap}
@@ -476,7 +485,7 @@ async function svGo(){const r=SV.r,pid=SV.play,T=r.today,lt=D.lifetime.find(l=>l
  const rows=pick.map(({s,x,id})=>{let sum=0;if(s.stage!=null)for(let j=0;j<s.stage;j++)sum+=lt[ST[j]]??DEF[ST[j]];
   const L=k=>s[k]&&map.get(s[k]),v=x||{};
   return{id,play:pid,first_name:s.first||null,family_name:s.last||null,sex:s.repro?((s.repro=='preg'||s.repro=='both')?'womb':'testis'):(v.sex||(s.male?'testis':'womb')),repro:s.repro??v.repro??null,s4_id:s.id,gender:s.male?'m':'f',household:(()=>{const h=r.households.find(z=>z.id==s.hh);return h&&h.id!='0'?h.name:(v.household??null)})(),
-   birth_day:s.alive!=null?T-Math.floor(s.alive):s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,prog:s.stage!=null?Math.round(s.prog*1000)/1000:null,alive:s.alive!=null?Math.round(s.alive*100)/100:null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.g||TU.tab){x.tn=n.tr;x.an=n.asp;x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
+   birth_day:s.alive!=null?T-Math.floor(s.alive):s.stage!=null?T-(sum+Math.floor(s.prog)):(v.birth_day??null),s4info:(()=>{const x={stage:s.stage??null,prog:s.stage!=null?Math.round(s.prog*1000)/1000:null,alive:s.alive!=null?Math.round(s.alive*100)/100:null,born:s.alive!=null?!!s.born:null,day:T,at:new Date().toISOString(),tr:s.trs||(v.s4info&&v.s4info.tr)||[],asp:s.asp||null,ms:s.ms||[]},n=s4Names(x,s.male,s.first);if(TU.g||TU.tab){x.tn=n.tr;x.an=n.asp;x.dn=n.done}return x})(),father:L('father')||v.father||null,mother:L('mother')||v.mother||null,partner:L('spouse')||v.partner||null}});
  /* 배우자가 이번에 안 고른(이미 있는) 심이면 그쪽에도 연결 */
  const ids=new Set(rows.map(o=>o.id));
  for(const o of rows)if(o.partner&&!ids.has(o.partner)){const q=byId('sim',o.partner);if(q&&q.partner!=o.id){await put('sim',{...q,partner:o.id});}}
@@ -1004,7 +1013,7 @@ await put('rel',{id,sim1:x.sim1,sim2:x.sim2,blood:r?r.blood:null,marry:wed(x.sim
 function render(){const KP={},KL={};document.querySelectorAll('[data-keep]').forEach(e=>{KP[e.dataset.keep]=e.scrollTop;KL[e.dataset.keep]=e.scrollLeft});if(S.resetPd){delete KP.pd;S.resetPd=0}requestAnimationFrame(()=>{document.querySelectorAll('[data-keep]').forEach(e=>{if(KP[e.dataset.keep])e.scrollTop=KP[e.dataset.keep];if(KL[e.dataset.keep])e.scrollLeft=KL[e.dataset.keep]});const h=$('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');const sb=$('.ssb');if(sb)document.documentElement.style.setProperty('--ssbh',sb.offsetHeight+'px');ssObserve();if($('#ssimg'))ssShowFull()});const P=curP()||D.play[0];S.play=P?P.id:'';if(P)try{localStorage.setItem('smsm_play',P.id)}catch(e){}
 const live=P&&PF.st&&PF.st.cur&&PF.st.cur.id==P.id;
 $('#app').innerHTML=`<header><div class=top><span class=logo data-a=tab data-id=play title="SMSM — 플레이 탭으로">SMSM</span><span style="flex:1"></span>${P?`<button class=curp data-a=tab data-id=play title="${live?'게임에 들어 있는 플레이예요':'보고 있는 플레이 (게임에는 없음) — 누르면 플레이 탭'}"><i class="${live?'on':''}">▶</i>${E(pfLabel(P))}</button>`:''}${S4.need?'<button data-a=s4perm title="심즈4 게임 폴더 읽기를 허용하면 증명사진이 없는 심에 갤러리 사진이 나와요">심즈 폴더 허용</button>':''}${SA?'':'<button class=ib data-a=install title="앱 설치">⤓</button>'}<button class=ib data-a=reload title="새로고침">↻</button></div>
-${P?`<nav>${[['play','플레이'],['sim','심'],['clan','가문'],['alb','앨범']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
+${P?`<nav>${[['play','플레이'],['sim','심'],['clan','가문'],['alb','앨범'],['chr','연보']].map(([k,l])=>`<button data-a=tab data-id=${k} class="${S.tab==k?'on':''}">${l}</button>`).join('')}</nav>`:''}</header>
 <main>${P?view(P):'<div class=sec style="max-width:520px"><div class=sh><h3>첫 플레이 만들기</h3></div><div id=mngf></div><p class=mut style="font-size:12px">플레이를 만든 뒤 「플레이」 탭에서 게임 폴더(The Sims 4)를 연결해요.</p></div>'}</main>`;if(!P&&$('#mngf'))playForm(null,$('#mngf'));if(S.ed&&$('#sinfo')){const x=byId('sim',S.ed);if(x)simForm(x,$('#sinfo'))}const m=$('.tn.me'),t=m&&m.closest('.tr');if(m&&t){t.scrollLeft=m.offsetLeft-t.clientWidth/2+m.offsetWidth/2;t.scrollTop=m.offsetTop-t.clientHeight/2+m.offsetHeight/2}
  pMount();if(window.MCUI&&P&&S.tab!='play'&&MCUI.pid()!==P.id&&PF.st&&!PF.st.need)MCUI.load()}
 const fsel=()=>`<select id=fs style="width:auto"><option value="">전체 심</option>${sims().map(s=>`<option value=${s.id} ${S.fs==s.id?'selected':''}>${E(nm(s))}</option>`).join('')}</select>`;
@@ -1022,6 +1031,7 @@ function view(P){const t=S.tab;if(t=='sim'){const s=S.sim&&byId('sim',S.sim);
  return `<div class=split>${simList()}<div class=pd data-keep=pd>${s?simView(s):'<p class="mut emp">왼쪽에서 심을 고르세요</p>'}</div></div>`}
 if(t=='tree'||t=='clan')return clanView();
 if(t=='alb')return ssView();
+if(t=='chr')return chrView();
 if(0){const as=[];
 return`<div class=bar><button class=pri data-a=addalb>＋ 스샷</button>${fsel()}</div><div class="g w">${as.map(a=>`<div class=c data-a=va data-id=${a.id}><div class="im w">${IM(a.photo)}</div><div class=mut>${E((a.sims||[]).map(i=>byId('sim',i)).filter(Boolean).map(nm).join(', '))}</div></div>`).join('')}</div>`}
 return playView(P)}
@@ -1085,6 +1095,54 @@ function clans(){const ss=sims(),by={};ss.forEach(s=>{const f=(s.family_name||''
   gs.forEach((x,i)=>{x.n=gs.length>1?i+1:0;x.key=f+'#'+x.root.id;out.push(x)})}
  return out.sort((a,b)=>a.f.localeCompare(b.f,'ko')||a.n-b.n)}
 const CIR='①②③④⑤⑥⑦⑧⑨⑩';
+/* ---- 연보: 심마다 탄생·성장·이주를 게임 날로 계산해 시간순으로 ----
+   게임 안에서 태어난 심(세이브 57=1): 탄생 = 가져온 날 − 살아온 날.
+   만든 심(CAS 등): 게임은 만들 때까지를 기본 수명(GDEF)으로 채워 둠 → 만든 연령대 k(1일째 이후에 만들어졌고, 그 뒤 수명표와 가장 잘 맞는 것 — 특성 배율은 나중에 생겼을 수 있어 있음/없음 둘 다 봄)를 골라 이주 날 = 가져온 날 − (살아온 날 − 그 전 기본 수명 합),
+   이주 전 탄생·성장은 이 플레이 수명표(특성 배율 포함)로 거꾸로 계산. 지금 연령대 시작 = 오늘 − 지난 날, 앞으로의 성장은 수명표로 앞으로. */
+const GDEF=[1,5,7,14,21,28,42,14];
+const ro=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28&&c%28!=8?'으로':'로'};
+function chrSim(s,T){const x=s.s4info||{},L=i=>stageLen(s,i),ev=[];let g=ageNow(s,T);
+ if(!g){const v=svStage(s,s.play,T);if(!v)return ev;g={i:v.i,p:v.d}}
+ const cur=g.i,st=[];st[cur]=T-g.p;for(let i=cur-1;i>=0;i--)st[i]=st[i+1]-L(i);
+ let mv=null,mk=null;
+ if(x.born===false&&x.alive!=null&&x.stage!=null&&x.day!=null){let best=1e9;
+  for(let k=0;k<=x.stage;k++){let pre=0;for(let j=0;j<k;j++)pre+=GDEF[j];const el=x.alive-pre;if(el<-0.5)continue;
+   if(x.day-el<-1)continue;   /* 게임 1일째보다 먼저 만들 수는 없음 */
+   let need=0,nb=0;for(let j=k;j<x.stage;j++){need+=L(j);nb+=stageLen({play:s.play},j)}const r=el-(x.prog||0),sc=Math.min(Math.abs(r-need),Math.abs(r-nb));if(sc<best){best=sc;mk=k;mv=x.day-el}}
+  if(mk!=null){st[mk]=Math.min(mv,st[mk+1]??mv);for(let i=mk-1;i>=0;i--)st[i]=st[i+1]-L(i)}}
+ else if(x.born===true&&x.alive!=null&&x.day!=null){st[0]=x.day-x.alive;for(let i=1;i<=cur;i++)if(st[i]<st[0])st[i]=st[0]}
+ for(let i=cur;i<7;i++)st[i+1]=st[i]+L(i);
+ const ad=(d,k,t,i)=>ev.push({d,k,t,i,s,f:d>T+0.001});
+ ad(st[0],'birth','탄생',0);
+ for(let i=1;i<8;i++){if(mk!=null&&i==mk)continue;ad(st[i],'grow',KO[i]+ro(KO[i])+' 성장',i)}
+ if(mk!=null)ad(mv,'move','마을로 이주 · '+KO[mk],mk);
+ return ev}
+const CHR={k:new Set(['birth','grow','move']),fam:new Set(),sim:new Set(),fut:true};
+const chrDay=d=>d>=1?d+'일째':'플레이 전 '+(1-d)+'일';
+function chrView(){const all=sims(),T=nowDay(),fams={};all.forEach(s=>{const f=(s.family_name||'').trim()||'(성 없음)';fams[f]=(fams[f]||0)+1});
+ const pick=all.filter(s=>CHR.sim.size?CHR.sim.has(s.id):CHR.fam.size?CHR.fam.has((s.family_name||'').trim()||'(성 없음)'):true);
+ const chip=(on,a,id,t)=>`<button class="chc${on?' on':''}" data-a=${a} data-id="${E(id)}">${t}</button>`;
+ const left=`<div class=pl data-keep=pl><div class=chf>
+  <div class=chg><h4>사건</h4><div class=chcs>${[['birth','탄생'],['grow','성장'],['move','이주']].map(([k,t])=>chip(CHR.k.has(k),'chk',k,t)).join('')}${chip(CHR.fut,'chfut','','앞으로의 성장')}</div></div>
+  <div class=chg><h4>가문 ${CHR.fam.size?'<button class=lk data-a=chfam data-id="">모두</button>':''}</h4><div class=chcs>${Object.keys(fams).sort((a,b)=>fams[b]-fams[a]||a.localeCompare(b,'ko')).map(f=>chip(CHR.fam.has(f),'chfam',f,E(f)+` <span class=mut>${fams[f]}</span>`)).join('')||'<span class=mut>없음</span>'}</div></div>
+  <div class=chg><h4>심 ${CHR.sim.size?'<button class=lk data-a=chsim data-id="">모두</button>':''}</h4></div></div>
+  <div class=sl>${all.slice().sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)).map(s=>`<div class="sr${CHR.sim.has(s.id)?' on':''}" data-a=chsim data-id=${s.id}><div class=im>${TH(s)}</div><div class=sn><b>${E(nm(s))}</b><span class=mut>${ageTx(s)}</span></div></div>`).join('')||'<p class=mut style="padding:12px">심이 없어요</p>'}</div></div>`;
+ if(!WIDE())return`${left}<div class=chm>${chrList(pick,T)}</div>`;
+ return`<div class=split>${left}<div class=pd data-keep=pd>${chrList(pick,T)}</div></div>`}
+function chrList(pick,T){if(!T)return'<p class="mut emp">심 탭에서 「가져오기」를 하면 게임 날짜로 연보가 만들어져요</p>';
+ let ev=pick.flatMap(s=>chrSim(s,T)).filter(e=>CHR.k.has(e.k)&&(CHR.fut||!e.f));ev.forEach(e=>e.n=Math.round(e.d));
+ ev.sort((a,b)=>a.d-b.d||(a.k=='move')-(b.k=='move'));
+ if(!ev.length)return'<p class="mut emp">보여 줄 기록이 없어요</p>';
+ const unk=pick.filter(s=>!s.s4info||s.s4info.born==null).length;
+ let h=`<div class="sh chh"><h3>연보</h3><span class=mut style="font-size:12px">${ev.filter(e=>!e.f).length}개${ev.some(e=>e.f)?` · 앞으로 ${ev.filter(e=>e.f).length}개`:''}</span></div>`+(unk?`<p class="mut chn">${unk}명은 태어난 심인지 만든 심인지 몰라서 이주 기록이 없어요 — 심 탭 「가져오기」를 한 번 다시 하면 들어가요</p>`:'');
+ let last=null,now=false;
+ for(const e of ev){if(e.f&&!now){now=true;if(last!==null)h+='</div>';h+=`<div class=chnow><span>오늘 · ${chrDay(T)}</span></div>`;last=null}
+  if(e.n!==last){if(last!==null)h+='</div>';h+=`<div class="chd${e.f?' fut':''}"><div class=chdt>${chrDay(e.n)}</div>`;last=e.n}
+  h+=`<div class="chr ${e.k}${e.f?' fut':''}" data-a=sim data-id=${e.s.id}><div class=im>${TH(e.s)}</div><b>${E(nm(e.s))}</b><span>${e.t}${e.f?' <i>예정</i>':''}</span></div>`}
+ if(last!==null)h+='</div>';
+ if(!now&&CHR.fut)h+=`<div class=chnow><span>오늘 · ${chrDay(T)}</span></div>`;
+ return h}
+const chrRefresh=()=>render();
 function clanView(){const C=clans(),cur=C.find(c=>c.key==S.clan)||(WIDE()?[...C].sort((a,b)=>b.g.length-a.g.length)[0]:null);
  const list=`<div class=pl data-keep=pl><div class=sl>${C.map(c=>`<div class="sr${cur&&c.key==cur.key?' on':''}" data-a=clan data-id="${E(c.key)}"><div class=im>${TH(c.root)}</div><div class=sn><b>${E(c.f)} 가문${c.n?' '+CIR[c.n-1]:''}</b><span class=mut>${c.g.length}명 · 시조 ${E(nm(c.root))}</span></div></div>`).join('')||'<p class=mut style="padding:12px">성이 있는 심이 없어요</p>'}</div></div>`;
  const det=cur?clanTree(cur):'<p class="mut emp">왼쪽에서 가문을 고르세요</p>';
@@ -1277,7 +1335,7 @@ case'relmemo':return relMemo(t,id);
 case'addalb':return albForm(null,id);case'ea':$('#vw').close();return albForm(byId('album',id));
 case'va':return viewAlb(byId('album',id));case'vx':$('#vw').close();$('#vw').classList.remove('ssfull');return;
 
-case'tree':S.tf=id;break;case'clan':S.clan=id;if(WIDE()&&$('.split')){const c=clans().find(x=>x.key==id);if(c){onRow('.sl .sr',id);pdSet(clanTree(c),1);return}}S.resetPd=1;if(!WIDE())S.ly=scrollY;render();if(!WIDE())scrollTo(0,0);return;case'clanback':S.clan=null;render();scrollTo(0,S.ly||0);return;
+case'tree':S.tf=id;break;case'chk':CHR.k.has(id)?CHR.k.delete(id):CHR.k.add(id);return chrRefresh();case'chfut':CHR.fut=!CHR.fut;return chrRefresh();case'chfam':if(!id)CHR.fam.clear();else CHR.fam.has(id)?CHR.fam.delete(id):CHR.fam.add(id);CHR.sim.clear();return chrRefresh();case'chsim':if(!id)CHR.sim.clear();else CHR.sim.has(id)?CHR.sim.delete(id):CHR.sim.add(id);return chrRefresh();case'clan':S.clan=id;if(WIDE()&&$('.split')){const c=clans().find(x=>x.key==id);if(c){onRow('.sl .sr',id);pdSet(clanTree(c),1);return}}S.resetPd=1;if(!WIDE())S.ly=scrollY;render();if(!WIDE())scrollTo(0,0);return;case'clanback':S.clan=null;render();scrollTo(0,S.ly||0);return;
 case'x':$('#dg').close();$('#dg').classList.remove('ppw','edw');return;
 case'rm':if(!confirm('삭제할까요?'))return;try{await RM();if($('#dg').open)$('#dg').close();S.ed=null;render()}catch(x){$('#er').textContent=x.message}return;
 case'logout':{const s=SES();setSES(null);try{s&&await fetch(`${SB}/auth/v1/logout`,{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}})}catch(x){}return boot()}}render()}catch(x){alert(x.message)}});
