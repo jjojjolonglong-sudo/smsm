@@ -260,6 +260,12 @@ header .top,nav{max-width:1372px}header .top{gap:8px}
 .ply .pd .pfb{max-width:none;margin:0;box-shadow:none;border:1px solid var(--ln)}
 .ltb th{text-align:center;padding:2px 10px 2px 0}.ltb td{padding:2px 10px 2px 0;text-align:center}
 .mngf{max-width:520px}.mngf label:first-child{margin-top:0}
+.mngf:has(.pfg){max-width:none}.pfg{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:12px 14px;align-items:start}
+.pfg .pff{min-width:0}.pfg .pff>label{margin-top:0}.pfg .pff input:not([type=checkbox]),.pfg .pff select{width:100%;height:36px;box-sizing:border-box}
+.pfg .pf-folder{grid-column:1/2}.pfg .pf-van{grid-column:2/5;padding-top:27px}.pfg .pf-van label.chk{margin:0}
+.pfg .pfh{margin:5px 0 0;font-size:11.5px;color:var(--mut,#7a7a8c);line-height:1.4}.pfg .pf-van .pfh{padding-left:24px}
+.pfg>.err,.pfg>p.mut{grid-column:1/-1}.pfg>.bar{grid-column:4/5;grid-row:2;margin:0!important;padding-top:var(--pfl,19px);justify-content:flex-end}.pfg>.bar button{height:36px}.pfg>.bar{gap:8px}.pfg>.bar>span{display:none}.pfg .pf-van{grid-column:2/4!important}
+@media(max-width:760px){.pfg{grid-template-columns:1fr 1fr}.pfg .pf-goal,.pfg .pf-folder,.pfg .pf-van{grid-column:1/-1!important}.pfg .pf-van{padding-top:0}.pfg>.bar{grid-column:1/-1;grid-row:auto;padding-top:0}}.pfg>p.err:empty{display:none}
 .mctop{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1.5px solid var(--blue)}
 .mctop .mctool{position:static;border-bottom:0;border-top:1px solid var(--ln);padding:8px 16px}
 .mctop .mctool[hidden]{display:none}
@@ -845,7 +851,7 @@ async function up(file,id){const s=await Media.save(file,id?{id}:{});const h=s.h
 const simOpts=(ex,blank=true)=>[...(blank?[['','—']]:[]),...sims().filter(s=>s.id!=ex).map(s=>[s.id,nm(s)])];
 function playForm(p,host){const v={type:'clean',start_date:today(),...(p||{})};
 const hb=host?{k:'hb',t:'h',h:`<div class=bar style="margin-top:14px">${p?'':'<button type=button data-a=pnewx>취소</button>'}<span style="flex:1"></span><button class=pri>${p?'저장':'만들기'}</button></div>${p?'':`<p class=mut style="font-size:12px">${(D.preset||[]).some(x=>x.is_default)?`MCCC 설정은 ★ 기본 프리셋 「${E(D.preset.find(x=>x.is_default).name)}」으로 시작해요.`:'MCCC 설정은 바닐라 틀이나 지금 게임 설정에서 시작해요. (③ MCCC 설정에서 프리셋에 ★를 달면 그걸로 시작)'}</p>`}`}:null;
-modal(p?'플레이 수정':'새 플레이',[{k:'goal',l:'플레이 이름 (골, 한 줄)',t:'t'},{k:'type',l:'종류',t:'s',o:[['clean','Clean'],['dirty','Dirty']]},{k:'start_date',l:'시작일',t:'d'},{k:'end_date',l:'종료일 (비우면 진행 중)',t:'d'},{k:'folder',l:'게임 폴더 이름 (쉴 때 「The Sims 4 - 이 이름」, 비우면 플레이 이름)',t:'t'},{k:'vanilla',l:'바닐라 틀 — 새 플레이를 만들 때 이 플레이 폴더를 복사해서 시작 (하나만)',t:'c'},...(hb?[hb]:[])],v,async o=>{
+modal(p?'플레이 수정':'새 플레이',[{k:'goal',l:'플레이 이름',t:'t'},{k:'type',l:'종류',t:'s',o:[['clean','Clean'],['dirty','Dirty']]},{k:'start_date',l:'시작일',t:'d'},{k:'end_date',l:'종료일 <span class=mut>(비우면 진행 중)</span>',t:'d'},{k:'folder',l:'게임 폴더 이름',t:'t'},{k:'vanilla',l:'바닐라 틀로 쓰기',t:'c'},...(hb?[hb]:[])],v,async o=>{
 const pid=p?p.id:nid();let fd=fsafe(o.folder)||null;
 if(p&&p.folder&&fd!=p.folder&&PF.st&&PF.st.dirs&&PF.st.dirs.includes(p.folder)&&!(PF.st.cur&&PF.st.cur.id==p.id))throw new Error(`이 플레이는 「The Sims 4 - ${p.folder}」 폴더로 쉬고 있어서 이름을 바꿀 수 없어요. (윈도우에서 폴더 이름을 직접 바꾼 뒤 「옛 플레이 폴더 → 플레이로 등록」을 쓰세요)`);
 if(fd&&D.play.some(x=>x.id!=pid&&pfName(x)==fd))throw new Error('다른 플레이가 같은 게임 폴더 이름을 써요.');
@@ -853,7 +859,12 @@ await put('play',{id:pid,type:o.type||'clean',goal:o.goal,folder:fd,start_date:o
 if(o.vanilla)for(const x of D.play.filter(x=>x.id!=pid&&x.vanilla))await put('play',{id:x.id,vanilla:false});
 S.play=pid;try{localStorage.setItem('smsm_play',pid)}catch(e){}
 if(!p){S.pnew=0;S.pb='cur';if(window.MCUI){MCUI._.src='me';MCUI._.oth={}}try{if(window.mcDefault)await mcDefault(byId('play',pid))}catch(e){console.warn(e)}}},
-null,host)}
+null,host);if(host)pfGrid(host,v)}
+/* 플레이 정보 칸: 이름·종류·시작일·종료일 한 줄, 게임 폴더·바닐라 틀 한 줄 (라벨과 칸을 묶어 격자로) */
+function pfGrid(host,v){const f=host.querySelector('form');if(!f)return;f.classList.add('pfg');
+ [...f.children].forEach(el=>{if(el.tagName!='LABEL'||el.classList.contains('chk'))return;const c=el.nextElementSibling;if(!c||!c.name)return;const w=document.createElement('div');w.className='pff pf-'+c.name;el.before(w);w.append(el,c)});
+ const fo=f.querySelector('.pf-folder');if(fo){const h=document.createElement('p');h.className='pfh';h.textContent='쉴 때 「The Sims 4 - 이 이름」 폴더가 돼요. 비우면 플레이 이름';fo.append(h);fo.querySelector('input').placeholder=v.goal||'플레이 이름'}
+ const ck=f.querySelector('label.chk');if(ck){const w=document.createElement('div');w.className='pff pf-van';ck.before(w);w.append(ck);const h=document.createElement('p');h.className='pfh';h.textContent='새 플레이를 만들 때 이 플레이 폴더를 복사해서 시작해요 (하나만)';w.append(h)}}
 /* 생일 계산: 연령대(0~8)·일차(1~)를 나이(일)로 바꿔서, 기준 심의 생일에서 이 심의 생일을 구함 */
 function calcBirth(md,a,v){const lt=D.lifetime.find(l=>l.play==S.play)||{},age=(i,d)=>{let t=0;for(let j=0;j<i;j++)t+=lt[ST[j]]||0;return t+d-1},
 chk=(i,d)=>{if(!(d>=1))throw new Error('일차는 1 이상이에요');const n=i<8?lt[ST[i]]:null;if(n!=null&&d>n)throw new Error(`${KO[i]}는 ${n}일까지예요`)};
@@ -1105,12 +1116,16 @@ return`<div class=rb><div class=im>${TH(o)}</div><div class=rbx><div class=rbh><
 function simInfo(s,L){const x=s.s4info,male=s.gender=='m',n=s4Names(x,male,s.first_name),st=x&&x.stage!=null?KO[x.stage]:'';
  const a=[s.gender=='m'?'남성':s.gender=='f'?'여성':'',s.repro?RL[s.repro]:s.sex=='womb'?'임신 가능':s.sex=='testis'?'임신 불가':'',st,ageTx(s)].filter(Boolean);
  const kids=D.sim.filter(q=>q.id!=s.id&&(q.father==s.id||q.mother==s.id)).sort((a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)||(nm(a)).localeCompare(nm(b)));
- const fam=[['아버지',s.father],['어머니',s.mother],['배우자',s.partner]].filter(([,id])=>id&&byId('sim',id)).map(([t,id])=>`<span class=mut>${t}</span> ${L(id)}`);if(kids.length)fam.push(`<span class=mut>자녀</span> ${kids.map(q=>L(q.id)).join(', ')}`);
+ const bo=(a,b)=>(a.birth_day??1e9)-(b.birth_day??1e9)||(nm(a)).localeCompare(nm(b)),sib=D.sim.filter(q=>q.id!=s.id&&((s.father&&q.father==s.father)||(s.mother&&q.mother==s.mother))).sort(bo);
+ const it=(t,v)=>`<span class=mut>${t}</span> ${v}`,one=id=>id&&byId('sim',id)?L(id):'',
+  r1=[s.father&&one(s.father)?it('부',one(s.father)):'',s.mother&&one(s.mother)?it('모',one(s.mother)):'',sib.length?it('형제',sib.map(q=>L(q.id)).join(', ')):''].filter(Boolean),
+  r2=[s.partner&&one(s.partner)?it('배우자',one(s.partner)):'',kids.length?it('자녀',kids.map(q=>L(q.id)).join(', ')):''].filter(Boolean),
+  fam=[r1,r2].filter(r=>r.length).map(r=>r.join(' / '));
  const hint=!x?'<span class=mut>「가져오기」를 하면 특성·야망이 나와요</span>':'';
  return`<div class=sih><h2>${E(nm(s))}</h2>${a.length?`<span class=mut>${E(a.join(' · '))}</span>`:''}</div>
  ${hint?`<p class=sil>${hint}</p>`:`<p class=sil>${n.tr.length?E(n.tr.join(' · ')):'<span class=mut>성격 특성 없음</span>'}</p>
  <p class=sil>${n.done.length?`<span class=mut>${E(n.done.join(' / '))}</span>${n.asp?' · ':''}`:''}${n.asp?E(n.asp)+(n.lv?` <span class=mut style="font-size:12px">${n.lv}</span>`:''):n.done.length?'':'<span class=mut>야망 없음</span>'}</p>`}
- ${fam.length?`<p class=sil>${fam.join(' · ')}</p>`:''}`}
+ ${fam.map(r=>`<p class=sil>${r}</p>`).join('')}`}
 /* 인물 화면: 기본정보 · 증명사진 · 관계 · 가계도 · 앨범 을 위에서부터 쌓아요 */
 function simView(s){const L=id=>{const q=id&&byId('sim',id);return q?`<a data-a=sim data-id=${id}>${E(nm(q))}</a>`:'-'},pr=D.profile.filter(x=>x.sim==s.id).sort((a,b)=>ST.indexOf(a.stage)-ST.indexOf(b.stage)||(a.type=='formal'?0:1)-(b.type=='formal'?0:1)||(a.created_at||'~').localeCompare(b.created_at||'~')),ed=S.ed==s.id,
 as=D.album.filter(a=>a.play==S.play&&(a.sims||[]).includes(s.id)).reverse(),sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
