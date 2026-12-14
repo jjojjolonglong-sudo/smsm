@@ -410,7 +410,7 @@ function mcLoad(force){const P=curP();if(!P)return Promise.resolve();if(MCP)retu
     const tp=D.play.find(x=>x.vanilla&&x.id!=P.id);
     if(tp&&!(st.dirs||[]).includes(pfName(P))&&!(cur&&cur.id==tp.id)){const td=await playDir(tp.id,false);let tb=null,tf=null;
       if(td)for(const nm of['mc_settings.cfg','mc_settings.txt']){try{const h=await td.getFileHandle(nm),f=await h.getFile();if(!tf||f.lastModified>tf.lastModified){tb=h;tf=f}}catch(e){}}
-      if(tb){await readCfg(tb,'');MC.h=null;MC.where=`아직 이 플레이만의 설정이 없어서 바닐라 틀 「${pfLabel(tp)}」의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.`;return}}
+      if(tb){await readCfg(tb,'');MC.h=null;MC.where=`아직 이 플레이만의 설정이 없어서 디폴트 플레이 「${pfLabel(tp)}」의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.`;return}}
     const h=await liveCfg();if(!h){MC.err='지금 게임의 MCCC 설정 파일을 못 찾아서 시작할 설정이 없어요.';return}
     await readCfg(h,'');MC.h=null;MC.where='아직 이 플레이만의 설정이 없어서 지금 게임 플레이의 설정에서 시작해요. 저장하면 이 플레이 것으로 따로 보관돼요.'}
   catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')';dg('읽기',false,en(e))}

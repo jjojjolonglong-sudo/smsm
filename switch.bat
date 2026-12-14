@@ -175,12 +175,12 @@ try {
       $tpl = $plan.to.tpl; $src = $null
       if ($tpl) { $src = if ($tpl.id -eq $cur.id) { $curDir } else { Join-Path $ea ('The Sims 4 - ' + (Safe-Name $tpl.folder)) } }
       if ($src -and (Test-Path -LiteralPath $src)) {
-        # 바닐라 틀 복사: 연결 폴더(Mods·Tray)·스크린샷·영상·캐시·기록 파일은 빼고
+        # 디폴트 플레이 복사: 연결 폴더(Mods·Tray)·스크린샷·영상·캐시·기록 파일은 빼고
         $null = & robocopy $src $ts /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XD Mods Tray Screenshots 'Recorded Videos' smsm_휴지통 smsm_원본 cachestr onlinethumbnailcache /XF localthumbcache.package localsimtexturecache.package avatarcache.package UserData.lock 'lastException*.txt' '*.log'
-        if ($LASTEXITCODE -ge 8) { throw "바닐라 틀을 복사하지 못했어요 (robocopy $LASTEXITCODE)" }
-        L "바닐라 틀(「$($tpl.name)」)을 복사해서 새 플레이 폴더를 만들었어요"
+        if ($LASTEXITCODE -ge 8) { throw "디폴트 플레이를 복사하지 못했어요 (robocopy $LASTEXITCODE)" }
+        L "디폴트 플레이(「$($tpl.name)」)을 복사해서 새 플레이 폴더를 만들었어요"
       } else {
-        if ($tpl) { L "바닐라 틀 폴더를 못 찾아서 빈 폴더로 만들었어요" }
+        if ($tpl) { L "디폴트 플레이 폴더를 못 찾아서 빈 폴더로 만들었어요" }
         L '새 플레이용 빈 The Sims 4 폴더를 만들었어요 (게임을 처음 깐 상태 — 게임을 켜면 설정에서 모드 허용을 켜 주세요)'
       }
     }
@@ -197,7 +197,7 @@ try {
     if (-not $saved -and $plan.to.tpl -and $plan.to.tpl.id -ne $cur.id) {
       $sd = Join-Path $share ('플레이설정\' + $plan.to.tpl.id)
       foreach ($nm in 'mc_settings.cfg', 'mc_settings.txt') { $f = Join-Path $sd $nm; if ((Test-Path -LiteralPath $f) -and (-not $saved -or (Get-Item -LiteralPath $f).LastWriteTime -gt (Get-Item -LiteralPath $saved).LastWriteTime)) { $saved = $f } }
-      if ($saved) { L "MCCC 설정은 바닐라 틀 「$($plan.to.tpl.name)」 것으로 시작해요" }
+      if ($saved) { L "MCCC 설정은 디폴트 플레이 「$($plan.to.tpl.name)」 것으로 시작해요" }
     }
     if ($mc -and $saved) { Copy-Item -LiteralPath $saved -Destination $mc.FullName -Force; L "「$($plan.to.name)」의 MCCC 설정으로 바꿨어요" }
     elseif ($mc) { L 'MCCC 설정은 지금 것을 그대로 이어 써요 (이 플레이 것으로 처음 보관돼요)' }
