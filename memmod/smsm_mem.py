@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.20 (2026-12-19)
+# smsm 추억 모드 — 0.21 (2026-12-19)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -20,6 +20,8 @@
 #       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
 #       mems가 없으면 예전처럼 모드 기본 추억 전부
 # 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.21: 과학의 힘으로 아기를 가지면 '임신함'은 남기지 않음 (상대 없음·자기 자신·SCIENCE 출처, 시작 6시간 안에 태어나면 바꿔 줌)
+#       0.19에서 빠뜨린 부모 목록(ps)을 되살림 — 아이가 태어남·손주·조카·동생 추억
 # 0.20: 입양된 아이도 태어남(추정)·연령 추억(추정)을 받음 (태어남(추정)에는 입양 부모 이름을 붙이지 않음)
 # 오류: 같은 폴더 오류.txt / 처음 보는 관계 표시 이름: 기록_시험.txt
 # 추억 보기(이번 판): 치트 창(Ctrl+Shift+C)에 memories
@@ -31,7 +33,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.20'
+VERSION = '0.21'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -1143,7 +1145,10 @@ def on_born(parent, babies):
     for b in babies:
         if b is None:
             continue
+        ps = [_si(x) for x in _parents(b)] or [parent]
         pn = _pnames(b) or _pnames(b, [parent])
+        for p in ps:
+            _science_fix(p)
         add_memory(b, 'born_home', '집에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
         done = set()
         for p in ps:
@@ -1626,8 +1631,30 @@ def _alien(si):
         return False
 
 
-def on_pregnant(si, partner):
-    if partner is None:
+def _science_fix(p):
+    """시작하고 6시간 안에 태어났으면 진짜 임신이 아님 → '임신함'을 '과학의 힘으로 아기를 가짐'으로"""
+    try:
+        if p is None:
+            return
+        r = _DATA.get('sims', {}).get(str(p.sim_id))
+        now = _tick()
+        for m in list(r['mem'] if r else []):
+            if m.get('kind') == 'pregnant' and now - (m.get('tick') or 0) <= 6 * 60 * TPM:
+                m2 = dict(m, kind='pregnant_science', text='과학의 힘으로 아기를 가짐', id=uuid.uuid4().hex[:12])
+                for k in ('other', 'oname', 'named', 'ospec'):
+                    m2.pop(k, None)
+                ic = icon_for('pregnant_science', None)
+                if ic:
+                    m2['ic'] = ic
+                _forget(str(p.sim_id), lambda x: x is m)
+                r['mem'].append(m2)
+                _PEND.append((str(p.sim_id), r['name'], m2))
+    except Exception:
+        _err('science_fix')
+
+
+def on_pregnant(si, partner, science=False):
+    if science or partner is None or str(partner.sim_id) == str(si.sim_id):
         add_memory(si, 'pregnant_science', '과학의 힘으로 아기를 가짐', STRONG, None, once='day')
     elif _alien(partner) and not _alien(si):
         add_memory(si, 'pregnant_alien', '외계인 아이를 임신함', STRONG, None, once='day')
@@ -2010,11 +2037,11 @@ try:                                                      # 임신
             pa = parent_a.sim_info if hasattr(parent_a, 'sim_info') else parent_a
             pb = parent_b.sim_info if hasattr(parent_b, 'sim_info') else parent_b
             other = pb if pb is not None and pb is not me else pa
-            org = str(a[0] if a else k.get('pregnancy_origin', '')).upper()
-            if 'SCIENCE' in org:
-                other = None
+            org = ' '.join(str(x) for x in list(a) + list(k.values())).upper()
+            _log_new('임신 인자', org[:200] or '없음')
+            sci = 'SCIENCE' in org or 'SCIENTIFIC' in org
             if me is not None:
-                on_pregnant(me, other if other is not me else None)
+                on_pregnant(me, None if sci or other is me else other, sci)
     _wrap(PregnancyTracker, 'start_pregnancy', _after_preg)
 except Exception:
     _err('inject pregnancy')
