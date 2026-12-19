@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.26 (2026-12-20)
+# smsm 추억 모드 — 0.27 (2026-12-20)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -20,6 +20,9 @@
 #       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
 #       mems가 없으면 예전처럼 모드 기본 추억 전부
 # 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.27: 문구 조각 — 사건이 넘겨주는 {나이}{생일}{부모}{원인}{관계}{직업}{단계}{직업변화}{기술}{야망}{금액}{분야}{대학}{전공}{가구}
+#       만든 추억마다 per(사건별 문구)·cases(경우별 말: {생일} 축하함/잊혀짐, {직업변화} 취직/해고…)
+#       경우별 말을 바꾸면 {기본} 안의 그 말도 같이 바뀜
 # 0.26: '과학의 힘으로 아이를 얻음'을 따로 된 사건(kind:child_science)으로 — sscc에서 문구·아이콘을 따로 고칠 수 있게
 # 0.25: 과학의 힘으로 가진 아기는 임신 때 따로 남기지 않고, 태어날 때 '과학의 힘으로 아이를 얻음 — 아기' 하나로
 # 0.24: '나를 알게 됨' → '자아 발견 · <얻은 특성>' + 특성 아이콘 배지 (특성이 이정표 앞뒤 30분 안에 생기면)
@@ -31,7 +34,7 @@
 # 0.20: 입양된 아이도 태어남(추정)·연령 추억(추정)을 받음 (태어남(추정)에는 입양 부모 이름을 붙이지 않음)
 # 오류: 같은 폴더 오류.txt / 처음 보는 관계 표시 이름: 기록_시험.txt
 # 추억 보기(이번 판): 치트 창(Ctrl+Shift+C)에 memories
-import os, json, time, traceback, uuid, math
+import os, json, time, traceback, uuid, math, re
 
 import services
 import sims4.commands
@@ -39,7 +42,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.26'
+VERSION = '0.27'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -915,7 +918,7 @@ def _fill(text, oname):
     return text.replace('{o}', oname)
 
 
-def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None, ic=None, ic2=None, at=None, rk=None):
+def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None, ic=None, ic2=None, at=None, rk=None, parts=None):
     """once: 'pair' 같은 상대와 한 번 · 'day' 같은 상대와 하루 한 번 · 'ever' 평생 한 번 · 그 밖의 글이면 그 열쇠로 한 번
     at: (when, tick) — 사건이 실제로 일어난 시각을 미리 잡아 둔 경우(나이 먹기·추정 추억)
     rk: 사건 열쇠(ms:·bit:·buff:·trait:) — 없으면 kind:<종류>
@@ -926,25 +929,80 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=No
         Ms = _RULES['idx'].get(rk or 'kind:' + kind) or []
         res = False
         for M in Ms:
-            res = _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M) or res
+            res = _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M, parts) or res
         return res
-    return _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, None)
+    return _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, None, parts)
 
 
-def _mtext(M, si, base, other):
-    t = M.get('text') or '{기본}'
-    t = t.replace('{기본}', base).replace('{나}', _name(si))
-    if '{상대종류}' in t:
-        t = t.replace('{상대종류}', _species_ko(other) if other is not None else '')
-    return ' '.join(t.replace('{상대}', '{o}').split())
+JPAIR = {'이': ('이', '가'), '가': ('이', '가'), '을': ('을', '를'), '를': ('을', '를'), '은': ('은', '는'), '는': ('은', '는'),
+         '와': ('과', '와'), '과': ('과', '와'), '으로': ('으로', '로'), '로': ('으로', '로')}
 
 
-def _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M):
+def _jfix(ch, j):
+    """앞 글자 받침에 맞는 조사"""
+    a, b = JPAIR[j]
+    o = ord(ch)
+    if not 0xAC00 <= o <= 0xD7A3:
+        return j
+    jong = (o - 0xAC00) % 28
+    if j in ('으로', '로'):
+        return b if jong in (0, 8) else a          # 받침 없거나 ㄹ이면 '로'
+    return a if jong else b
+
+
+# 경우에 따라 갈리는 말 (sscc에서 바꿀 수 있음) — 사건이 ('case', 열쇠)로 넘김
+CASE_DEF = {
+    '생일': {'party': '생일을 축하함', 'forgot': '잊혀진 생일'},
+    '직업변화': {'start': '일을 시작함', 'parttime': '첫 아르바이트를 시작함', 'promote1': '처음 승진함', 'promote': '승진함',
+              'quit': '일을 그만둠', 'fired': '일에서 해고당함', 'laidoff': '일에서 정리 해고당함', 'retire': '일에서 은퇴함',
+              'top': '일에서 정상에 오름', 'demote': '일에서 강등됨'},
+}
+
+
+def _mtext(M, si, base, other, src=None, parts=None):
+    """만든 추억의 문구 — 사건별 문구 > 추억 문구 > {기본}, 그 안의 {조각}을 채움"""
+    cases = M.get('cases') or {}
+    vals = {}
+    for k, v in (parts or {}).items():
+        if isinstance(v, tuple):
+            d = CASE_DEF.get(k, {}).get(v[1], '')
+            c = (cases.get(k) or {}).get(v[1])
+            if c and d and d in base:
+                base = base.replace(d, c)              # {기본} 안의 말도 바꿔 줌
+            vals[k] = c if c is not None else d
+        else:
+            vals[k] = '' if v is None else str(v)
+    t = (M.get('per') or {}).get(src) or M.get('text') or '{기본}'
+    vals['나'] = _name(si)
+    vals['상대종류'] = _species_ko(other) if other is not None else ''
+    # 괄호 안 조각이 모두 비면 괄호째 뺌: '({단계}단계)' → ''
+    def grp(mm):
+        toks = re.findall(r'\{([^{}]+)\}', mm.group(1))
+        toks = [x for x in toks if x not in ('기본', 'o', '상대')]
+        return '' if toks and all(not vals.get(x) for x in toks) else mm.group(0)
+    t = re.sub(r'\(([^()]*)\)', grp, t)
+    t = t.replace('{기본}', base)
+    for k, v in vals.items():                     # 조각 뒤 조사를 받침에 맞춤: {나이}가 → 청년이
+        t = t.replace('{%s}' % k, v + '\x01' if v else '')
+    t = re.sub('(.)\x01(이|가|을|를|은|는|와|과|으로|로)(?=[\\s·,)\\]—]|$)', lambda mm: mm.group(1) + _jfix(mm.group(1), mm.group(2)), t)
+    t = t.replace('\x01', '')
+    t = t.replace('{상대}', '\x00')
+    t = re.sub(r'\{(?!o\})[^{}]*\}', '', t)            # 이 사건에 없는 조각은 비움
+    t = t.replace('\x00', '{o}').replace('()', '').replace('( )', '')
+    t = re.sub(r'^\s*(의|이|가|을|를|은|는|와|과|으로|로)\s+', '', t)      # 앞 조각이 비어서 남은 조사
+    t = ' '.join(t.split())
+    for a in (' ·', ' —', ' -', ','):
+        if t.endswith(a):
+            t = t[:-len(a)].rstrip()
+    return t.replace('· ·', '·')
+
+
+def _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M, parts=None):
     r = _rec(si)
     w = dict(at[0]) if at else _when(si)
     oid = str(other.sim_id) if other is not None else ''
     if M is not None:
-        text = _mtext(M, si, text, other)
+        text = _mtext(M, si, text, other, rk or 'kind:' + kind, parts)
         if M.get('p') in (1, 2, 3):
             power = M['p']
         if M.get('ic'):
@@ -1098,12 +1156,12 @@ def _parents_event(parent, partner, kind):
             if both:
                 add_memory(c, 'p_marry', '부모님이 결혼함', STRONG, None, once='p_marry:' + pair)
             else:
-                add_memory(c, 'p_remarry', '%s가 재혼함' % rel, STRONG, partner, once='p_remarry:' + pair)
+                add_memory(c, 'p_remarry', '%s가 재혼함' % rel, STRONG, partner, once='p_remarry:' + pair, parts={'부모': rel})
         else:
             if both:
                 add_memory(c, 'p_divorce', '부모님이 이혼함', STRONG, None, once='p_divorce:' + pair)
             else:
-                add_memory(c, 'p_divorce', '%s가 이혼함' % rel, MID, partner, once='p_divorce:' + pair)
+                add_memory(c, 'p_divorce', '%s가 이혼함' % rel, MID, partner, once='p_divorce:' + pair, parts={'부모': rel})
 
 
 # ---------- 출생·임신·죽음 ----------
@@ -1144,7 +1202,8 @@ def _born_hospital(baby):
             _PEND.append((str(baby.sim_id), r['name'], m2))
             return
     pn = _pnames(baby)
-    add_memory(baby, 'born_hospital', '병원에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
+    add_memory(baby, 'born_hospital', '병원에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False,
+               parts={'부모': pn})
 
 
 def on_born(parent, babies):
@@ -1156,7 +1215,8 @@ def on_born(parent, babies):
         pn = _pnames(b) or _pnames(b, [parent])
         if sci is None:
             sci = {str(p.sim_id) for p in ps if p is not None and _science_fix(p)}
-        add_memory(b, 'born_home', '집에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
+        add_memory(b, 'born_home', '집에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False,
+                   parts={'부모': pn})
         done = set()
         for p in ps:
             if p is None:
@@ -1204,7 +1264,7 @@ def on_adopted(parent, child):
     if parent is not None and parent not in ps:
         ps.append(parent)
     pn = _pnames(child, [parent])
-    add_memory(child, 'adopted', '입양됨' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='adopted')
+    add_memory(child, 'adopted', '입양됨' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='adopted', parts={'부모': pn})
     try:
         _prehistory(child)                              # 입양 전 삶(태어남·연령)을 추정으로
     except Exception:
@@ -1293,7 +1353,7 @@ def on_skill(si, skill, level):
             text = '어린이 기술 %s 최고 레벨' % ko
         else:
             text = '%s 기술 최고 레벨' % ko
-        add_memory(si, 'skill', text, MID, None, once='skill:' + nm, ref={'skill': g},
+        add_memory(si, 'skill', text, MID, None, once='skill:' + nm, ref={'skill': g}, parts={'기술': ko},
                    ic=_ICO['id'].get(str(g)))
     except Exception:
         _err('skill')
@@ -1361,7 +1421,8 @@ def _job(si, act, ci, level=None, rk=None):
         ref['level'] = level
         text, pw = (('처음 승진함 (%s %s단계)', MID) if first else ('%s %s단계로 승진함', WEAK))
         return add_memory(si, 'job', text % (ko, level), pw, None, once='promo:%s:%s' % (n, level), ref=ref,
-                          ic=ic, ic2=JOB_BADGE['promote'], rk=rk)
+                          ic=ic, ic2=JOB_BADGE['promote'], rk=rk,
+                          parts={'직업': ko, '단계': level, '직업변화': ('case', 'promote1' if first else 'promote')})
     text, pw = JOB_TEXT[act]
     if act == 'start' and cat in ('TeenPartTime', 'AdultPartTime', 'TeenSideHustle'):
         if not any(m.get('kind') == 'job' and (m.get('ref') or {}).get('pt') for m in _rec(si)['mem']):
@@ -1375,7 +1436,8 @@ def _job(si, act, ci, level=None, rk=None):
             if _END.get((old[0].get('ref') or {}).get('act'), 0) >= _END[act]:
                 return
             _forget(sid, lambda m: m.get('key') == key)
-    m = add_memory(si, 'job', text % ko if '%s' in text else text, pw, None, once=key, ref=ref, ic=ic, ic2=JOB_BADGE[act], rk=rk)
+    m = add_memory(si, 'job', text % ko if '%s' in text else text, pw, None, once=key, ref=ref, ic=ic, ic2=JOB_BADGE[act], rk=rk,
+                   parts={'직업': ko, '직업변화': ('case', 'parttime' if ref.get('pt') else act)})
     _CAR[sid] = _careers(si)
     return m
 
@@ -1459,9 +1521,10 @@ def on_aspiration(si, asp):
         tn = ASP_TR.get(str(tg)) or ASP_TR.get(tg) or (_short(tr) if tr is not None else _short(asp))
         aic = _ICO['id'].get(str(tg))
         add_memory(si, 'asp_stage', ('야망 %s단계를 이룸 (%s)' % (st[1], tn) if st else '야망 한 단계를 이룸 (%s)' % tn), MID, None, once='asp:%s' % g,
+                   parts={'야망': tn, '단계': st[1] if st else ''},
                    ref={'asp': g, 'track': tg}, ic=aic)
         if last:
-            add_memory(si, 'asp_done', '평생의 야망을 이룸 (%s)' % tn, STRONG, None, once='aspd:%s' % tg,
+            add_memory(si, 'asp_done', '평생의 야망을 이룸 (%s)' % tn, STRONG, None, once='aspd:%s' % tg, parts={'야망': tn},
                        ref={'track': tg}, ic=aic)
     except Exception:
         _err('aspiration')
@@ -1498,7 +1561,7 @@ def on_asp_changed(si):
         ic = _ICO['id'].get(str(g))
         day = _when(None).get('day')
         if old is None or old[1] != now[1]:
-            add_memory(si, 'asp_set', '평생 야망을 정함 (%s)' % nm, MID, None, once='aspset:%s' % g, ref={'track': g}, ic=ic)
+            add_memory(si, 'asp_set', '평생 야망을 정함 (%s)' % nm, MID, None, once='aspset:%s' % g, ref={'track': g}, ic=ic, parts={'야망': nm})
         else:
             add_memory(si, 'asp_change', '평생 야망을 바꿈 (%s → %s)' % (_asp_name(old[0]), nm), MID, None,
                        once='aspch:%s:%s' % (g, day), ref={'track': g, 'from': old[0]}, ic=ic)
@@ -1514,7 +1577,8 @@ def on_money(sim, amount):
         si = getattr(sim, 'sim_info', sim)
         if si is None or amount is None or int(amount) < BIG_MONEY:
             return
-        add_memory(si, 'money', '한 번에 큰돈을 벎 (§%s)' % format(int(amount), ','), STRONG, None, once='day')
+        add_memory(si, 'money', '한 번에 큰돈을 벎 (§%s)' % format(int(amount), ','), STRONG, None, once='day',
+                   parts={'금액': '§' + format(int(amount), ',')})
     except Exception:
         _err('money')
 
@@ -1525,6 +1589,7 @@ def on_crafted(si, obj, skill, masterwork):
             return
         k = _short(skill) if skill is not None else ''
         add_memory(si, 'masterwork', '처음 걸작을 만듦' + (' (%s)' % SKILL_KO.get(k, k) if k else ''), MID, None,
+                   parts={'분야': SKILL_KO.get(k, k) if k else ''},
                    once='mw:%s' % k)
     except Exception:
         _err('crafted')
@@ -1563,7 +1628,7 @@ def on_aged(si):
             k = AGE_KIND.get(int(si.age), 'age')
             ic = _pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),)))
             if int(si.age) == 128:                   # 아기 → 영아: 케이크가 없어서 생일 문구 없이
-                add_memory(si, k, '%s%s 됨' % (a, _josa(a, '이', '가')), MID, None, once='age:%s' % a, ic=ic,
+                add_memory(si, k, '%s%s 됨' % (a, _josa(a, '이', '가')), MID, None, once='age:%s' % a, ic=ic, parts={'나이': a},
                            at=(w0, t0) if w0 else None)
                 return
             c, fg = _CANDLE.get(sid), _FORGOT.get(sid)
@@ -1573,6 +1638,7 @@ def on_aged(si):
             b = 1 if party else 0
             add_memory(si, k, '%s%s 됨 · %s' % (a, _josa(a, '이', '가'), '생일을 축하함' if party else '잊혀진 생일'),
                        MID, None, once='age:%s' % a, ref={'bday': b}, ic=ic, ic2=_pick(BDAY_BADGE[b]),
+                       parts={'나이': a, '생일': ('case', 'party' if party else 'forgot')},
                        at=(w0, t0) if w0 else None)
         except Exception:
             _err('aged')
@@ -1690,7 +1756,8 @@ def on_death(dead):
     gc, gic = _ghost(dead)
     cause = _ro(gc or _death_cause(dead))
     gic = gic or ICON_DEF.get('died')
-    add_memory(dead, 'died', '%s 죽음' % cause, STRONG, None, once='died', notify=False, ref={'cause': cause}, ic=gic)
+    add_memory(dead, 'died', '%s 죽음' % cause, STRONG, None, once='died', notify=False, ref={'cause': cause}, ic=gic,
+               parts={'원인': cause})
     seen = set()
     groups = [_parents(dead), _children(dead), _siblings(dead)]
     for p in _parents(dead):
@@ -1711,6 +1778,7 @@ def on_death(dead):
             rel = _relation(me, dead)
             if rel:
                 add_memory(me, 'family_died', '%s%s %s 죽음' % (rel, _josa(rel, '이', '가'), cause), STRONG, dead, once='fd:%s' % dead.sim_id,
+                           parts={'관계': rel, '원인': cause},
                            ic=gic)
 
 
@@ -1772,13 +1840,14 @@ def refresh_households():
                 mates = (by_hh_new.get(v[0], set()) - {sid}) & set(old.keys())
                 if any(m.get('kind') == 'join' and (m.get('ref') or {}).get('hh') == v[0] for m in _rec(si)['mem']):
                     continue                                  # 이미 이 가구에 들어온 추억이 있음
-                add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day', ref={'hh': v[0]})
+                add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day', ref={'hh': v[0]},
+                           parts={'가구': v[2]})
                 for m in mates:
                     add_memory(_si(m), 'mate_in', '동거인이 생김', MID, si, once='day')
             elif o[0] != v[0]:
                 was = by_hh_old.get(v[0], set())
                 if was - {sid}:
-                    add_memory(si, 'merge', '합가함' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day')
+                    add_memory(si, 'merge', '합가함' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day', parts={'가구': v[2]})
                 else:
                     add_memory(si, 'split', '분가함', MID, None, once='day')
                 for m in (by_hh_old.get(o[0], set()) - {sid}):
@@ -1867,9 +1936,10 @@ def _prehistory(si):
         if a == st[0]:
             if not has_born:
                 pn = '' if adopted else _pnames(si)              # 입양된 아이의 가계도 부모는 입양 부모
-                add_memory(si, 'born', '태어남 (추정)' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False, at=at)
+                add_memory(si, 'born', '태어남 (추정)' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False, at=at,
+                           parts={'부모': pn})
         else:
-            add_memory(si, AGE_KIND.get(a, 'age'), '%s%s 됨 (추정)' % (nm, _josa(nm, '이', '가')), MID, None,
+            add_memory(si, AGE_KIND.get(a, 'age'), '%s%s 됨 (추정)' % (nm, _josa(nm, '이', '가')), MID, None, parts={'나이': nm},
                        once='age:%s' % nm, notify=False, at=at)
 
 
@@ -2295,7 +2365,7 @@ def on_enroll(dt, major, univ):
         mn = getattr(major, '__name__', '') or ''
         mko = next((v for k, v in _DEG.items() if k.lower() in mn.lower()), '')
         add_memory(si, 'univ', '%s에 입학함%s' % (uko, ' (%s 전공)' % mko if mko else ''), STRONG, None,
-                   once='univ:%s' % un, ref={'major': mn})
+                   once='univ:%s' % un, ref={'major': mn}, parts={'대학': uko, '전공': mko or ''})
     except Exception:
         _err('enroll')
 
