@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.24 (2026-12-19)
+# smsm 추억 모드 — 0.25 (2026-12-19)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -20,6 +20,7 @@
 #       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
 #       mems가 없으면 예전처럼 모드 기본 추억 전부
 # 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.25: 과학의 힘으로 가진 아기는 임신 때 따로 남기지 않고, 태어날 때 '과학의 힘으로 아이를 얻음 — 아기' 하나로
 # 0.24: '나를 알게 됨' → '자아 발견 · <얻은 특성>' + 특성 아이콘 배지 (특성이 이정표 앞뒤 30분 안에 생기면)
 # 0.23: 아기가 영아가 되는 것도 추억으로(생일 문구 없이) · 나이 먹기 추억에 작은 배지 — 생일을 축하함(이정표 아이콘)/잊혀진 생일(무드렛 아이콘)
 #       게임이 '잊혀진 생일' 무드렛을 주면 그걸로도 판별
@@ -37,7 +38,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.24'
+VERSION = '0.25'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -1146,13 +1147,14 @@ def _born_hospital(baby):
 
 
 def on_born(parent, babies):
+    sci = None                                   # 쌍둥이도 같이 — 처음 한 번만 판별
     for b in babies:
         if b is None:
             continue
         ps = [_si(x) for x in _parents(b)] or [parent]
         pn = _pnames(b) or _pnames(b, [parent])
-        for p in ps:
-            _science_fix(p)
+        if sci is None:
+            sci = {str(p.sim_id) for p in ps if p is not None and _science_fix(p)}
         add_memory(b, 'born_home', '집에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
         done = set()
         for p in ps:
@@ -1160,7 +1162,11 @@ def on_born(parent, babies):
                 continue
             if int(p.sim_id) not in done:
                 done.add(int(p.sim_id))
-                add_memory(p, 'child_born', '아이가 태어남', STRONG, b, once='child_born:%s' % b.sim_id)
+                if str(p.sim_id) in sci:
+                    add_memory(p, 'child_born', '과학의 힘으로 아이를 얻음', STRONG, b, once='child_born:%s' % b.sim_id,
+                               ref={'science': 1}, ic=ICON_DEF.get('child_born'))
+                else:
+                    add_memory(p, 'child_born', '아이가 태어남', STRONG, b, once='child_born:%s' % b.sim_id)
             for gp in _parents(p):                               # 조부모 → 손주
                 g = _si(gp)
                 if g is not None and gp not in done:
@@ -1645,31 +1651,32 @@ def _alien(si):
         return False
 
 
+_SCI = {}          # 심 번호 → 과학의 힘으로 아기를 가진 게임 시각
+
+
 def _science_fix(p):
-    """시작하고 6시간 안에 태어났으면 진짜 임신이 아님 → '임신함'을 '과학의 힘으로 아기를 가짐'으로"""
+    """과학의 힘으로 가진 아기인가 — 임신 시작 6시간 안에 태어났거나 과학 출처. 맞으면 남아 있던 '임신함'은 지움"""
     try:
         if p is None:
-            return
-        r = _DATA.get('sims', {}).get(str(p.sim_id))
+            return False
+        sid = str(p.sim_id)
         now = _tick()
+        sci = sid in _SCI and now - _SCI[sid] <= 6 * 60 * TPM
+        r = _DATA.get('sims', {}).get(sid)
         for m in list(r['mem'] if r else []):
-            if m.get('kind') == 'pregnant' and now - (m.get('tick') or 0) <= 6 * 60 * TPM:
-                m2 = dict(m, kind='pregnant_science', text='과학의 힘으로 아기를 가짐', id=uuid.uuid4().hex[:12])
-                for k in ('other', 'oname', 'named', 'ospec'):
-                    m2.pop(k, None)
-                ic = icon_for('pregnant_science', None)
-                if ic:
-                    m2['ic'] = ic
-                _forget(str(p.sim_id), lambda x: x is m)
-                r['mem'].append(m2)
-                _PEND.append((str(p.sim_id), r['name'], m2))
+            if m.get('kind') in ('pregnant', 'pregnant_science') and now - (m.get('tick') or 0) <= 6 * 60 * TPM:
+                sci = True
+                _forget(sid, lambda x: x is m)
+        _SCI.pop(sid, None)
+        return sci
     except Exception:
         _err('science_fix')
+        return False
 
 
 def on_pregnant(si, partner, science=False):
     if science or partner is None or str(partner.sim_id) == str(si.sim_id):
-        add_memory(si, 'pregnant_science', '과학의 힘으로 아기를 가짐', STRONG, None, once='day')
+        _SCI[str(si.sim_id)] = _tick()          # 따로 남기지 않음 — 태어날 때 '과학의 힘으로 아이를 얻음'으로
     elif _alien(partner) and not _alien(si):
         add_memory(si, 'pregnant_alien', '외계인 아이를 임신함', STRONG, None, once='day')
     else:
