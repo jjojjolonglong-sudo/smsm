@@ -23,11 +23,22 @@ const simByS4=id=>id&&D.sim.find(x=>x.play==S.play&&String(x.s4_id||'')==String(
 function mvis(m){const ic=icOf(m),q=m.other&&simByS4(m.other),icon=ic?`<img data-mic="${ic}" alt="">`:'';
  if(q){return`<span class="mmv av" data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}${ic?`<img class=mmbd data-mic="${ic}" alt="">`:''}</span>`}
  return`<span class=mmv>${icon||'<i class=mmdot0></i>'}${ic&&m.ic2?`<img class=mmbd data-mic="${m.ic2}" alt="">`:''}</span>`}
-const M=window.MEM={loaded:false,busy:false,err:'',need:null,files:[],cur:null,ed:null,edit:false,hideWeak:false};
+/* 타임라인 카드: 큰 아이콘(또는 프로필 사진) → 제목 → 나이 (왼쪽 → 오른쪽 시간순) */
+function cvis(m,s){const ic=icOf(m),q=m.other&&simByS4(m.other);
+ const face=x=>`<span class="mtv av" data-a=sim data-id="${x.id}" title="${esc(nm(x))}"><b>${esc((nm(x)||'?').slice(-2))}</b>${TH(x)}${ic?`<img class=mtb data-mic="${ic}" alt="">`:''}</span>`;
+ if(m.pic=='other'&&q)return face(q);if(m.pic=='me'&&s)return face(s);
+ return`<span class=mtv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mtv0></i>'}${ic&&m.ic2?`<img class=mtb data-mic="${m.ic2}" alt="">`:''}${q?`<span class=mtw data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}</span>`:''}</span>`}
+function ageTxt(w){w=w||{};return w.age?`${w.age} ${w.aday||'?'}일차`:''}
+function whenTip(w){w=w||{};return[w.season?`${w.year?w.year+'년차 ':''}${w.season} ${w.sday||'?'}일`:'',w.day?(w.day>=1?`게임 ${w.day}일째`:`게임 시작 ${1-w.day}일 전`):'',w.hm||''].filter(Boolean).join(' · ')}
+const M=window.MEM={sl:{},loaded:false,busy:false,err:'',need:null,files:[],cur:null,ed:null,edit:false,hideWeak:false};
 try{M.hideWeak=localStorage.getItem('smsm:memweak')=='1'}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function redraw(){const s=S.sim&&byId('sim',S.sim);if(s&&WIDE()&&document.querySelector('.split .sl')&&pdSet(simView(s))){icoFill();return}render();icoFill()}
-M.after=()=>icoFill();M._ico=ICO;
+function redraw(){const s=S.sim&&byId("sim",S.sim);if(s&&WIDE()&&document.querySelector(".split .sl")&&pdSet(simView(s))){M.after();return}render();M.after()}
+function stripScroll(){document.querySelectorAll('#memsec .mmstrip').forEach(el=>{const k=el.dataset.sid,v=M.sl[k];el.scrollLeft=v==null?el.scrollWidth:v})}
+M.after=()=>{stripScroll();icoFill()};
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mmstrip'))M.sl[t.dataset.sid]=t.scrollLeft},true);
+/* PC 마우스 휠을 가로 스크롤로 */
+document.addEventListener('wheel',e=>{const t=e.target.closest&&e.target.closest('.mmstrip');if(!t||Math.abs(e.deltaX)>Math.abs(e.deltaY)||t.scrollWidth<=t.clientWidth)return;e.preventDefault();t.scrollLeft+=e.deltaY},{passive:false});M._ico=ICO;
 M.init=async function(force){if(M.busy||(M.loaded&&!force))return;M.busy=true;M.err='';M.need=null;
  try{if(force)ICO.tried=false,ICO.map={};await icoInit();const RT=await playRoot(),h=RT.h;M.files=[];M.cur=null;
   if(RT.miss){M.err=RT.miss;return}
@@ -77,13 +88,15 @@ M.sec=function(s){const sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
  if(!s.s4_id)return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">게임 심과 이어지지 않은 심이에요. 「가져오기」로 세이브에서 불러오면 이어져요.</p></div>`;
  if(!f)return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">(비었음)</p></div>`;
  const rr=r||{mem:[]},ms=(rr.mem||[]).slice().sort(cmp);
- const row=m=>M.edit&&M.ed==m.id?form(m,f.d,rr):
-  `<div class="mmi p${m.p||2}${M.edit?' ed':''}"${M.edit?` data-a=mmed data-id="${esc(m.id)}"`:''}>${mvis(m)}<div class=mmdt>${dateH(m.when)}</div><div class=mmtx><span class=mmdot title="${PW[m.p]||''}"></span>${esc(m.text)}${m.oname&&!m.named&&!(m.text||'').includes(m.oname)?` <span class=mmon>— ${esc(m.oname)}</span>`:''}${m.src=='smsm'?' <span class=tg title="smsm에서 더함">직접</span>':m.edited?' <span class=tg title="smsm에서 고침">고침</span>':''}</div></div>`;
+ const row=m=>`<div class="mmc p${m.p||2}${M.edit?' ed':''}${M.ed==m.id?' on':''}"${M.edit?` data-a=mmed data-id="${esc(m.id)}"`:''} title="${esc(whenTip(m.when))}${m.p?' · 세기 '+(PW[m.p]||''):''}">${cvis(m,s)}
+  <b class=mtt>${esc(m.text)}${m.oname&&!m.named&&!(m.text||'').includes(m.oname)?` <span class=mmon>— ${esc(m.oname)}</span>`:''}</b>
+  <span class=mta>${esc(ageTxt(m.when))||'&nbsp;'}</span>${m.src=='smsm'?'<span class=mtg>직접</span>':m.edited?'<span class=mtg>고침</span>':''}</div>`;
+ const edm=M.edit&&M.ed&&M.ed!='new'&&ms.find(m=>m.id==M.ed);
  const vis=ms.filter(m=>!(M.hideWeak&&m.p==1&&M.ed!=m.id));
  const hid=ms.length-vis.length;
  return`<div class="sec${M.edit?' mmedit':''}" id=memsec>${sh('추억 <span class=mut style="font-weight:400;font-size:12px">'+ms.length+'개</span>'+tag,btn)}
  ${M.edit&&M.ed=='new'?form({p:2,when:{}},f.d,rr):''}
- <div class=mml>${vis.map(row).join('')||'<p class="mut emp0">(비었음)</p>'}</div>${hid?`<p class="mut emp0" style="font-size:12px">'약' 추억 ${hid}개 숨김</p>`:''}
+ ${vis.length?`<div class=mmstrip data-sid="${esc(s.id)}">${vis.map(row).join('')}</div>`:'<p class="mut emp0">(비었음)</p>'}${edm?form(edm,f.d,rr):''}${hid?`<p class="mut emp0" style="font-size:12px">'약' 추억 ${hid}개 숨김</p>`:''}
  ${M.edit?'<p class="mut mmft">줄을 누르면 고쳐요. 게임을 저장할 때 추억 모드는 새 추억만 덧붙여서, 여기서 고친 것은 그대로 남아요.</p>':''}</div>`};
 function readForm(){const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
  const day=parseInt(v('mmd'),10),hm=v('mmh');let h=null;if(hm){const m=/^(\d{1,2}):?(\d{2})$/.exec(hm);if(m)h=String(+m[1]).padStart(2,'0')+':'+m[2]}

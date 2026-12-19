@@ -1,12 +1,29 @@
-# smsm 추억 모드 — 0.6 (2026-12-11)
+# smsm 추억 모드 — 0.20 (2026-12-19)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
-#   추억 하나 = {id, kind, text, p, when, tick, (other, oname, key, src='smsm', edited)}
+#   추억 하나 = {id, kind, text, p, when, tick, (other, oname, key, src='smsm', edited, est)}
 #   심마다 gone = smsm에서 지운 추억의 key 목록(같은 사건이 다시 들어오지 않게)
+#   심마다 astart = {연령 숫자: 그 연령이 된 게임 날짜}  pre = 생성 전 추억(추정)을 만들었음
+# 0.16: 연령 일수 = 그 연령이 된 날을 1일차로 달력으로 셈(모든 심이 자정에 같이 넘어감)
+#       정렬 = tick(게임 시각, 1분=1500) — tick 없는 추억은 날짜·시각으로 채움
+#       나이 먹기 추억 = 30분 뒤가 아니라 실제로 나이 먹은 시각
+#       불러올 때 파일과 세이브 시점이 다르면 가족 구성을 비교하지 않음(가짜 '동거인이 생김' 막기)
+#       처음 알아본 심에게 수명 설정대로 거꾸로 계산한 태어남·연령 추억(추정)을 만듦
+# 0.17: 모드에 없던 게임 이정표도 모두 추억으로(이름은 게임 한국어 이름)
+# 0.18: smsm_공용/추억설정.json v2 (sscc 「추억모드 만들기」가 씀)
+#       mems = 만든 추억 목록 [{id, on, src:[사건 열쇠…], text, p, once, pic, ic}] — 목록에 있는 것만 남김
+#       사건 열쇠: kind:<모드 사건> · ms:<이정표> · bit:<관계 표시> · buff:<무드렛> · trait:<특성>
+#       여러 사건을 한 추억으로 묶을 수 있음(집에서 태어남 + 병원에서 태어남 → 태어남)
+#       문구: {기본} 모드 기본 문구 · {상대} 상대 이름 · {상대종류} 사람/강아지/고양이/말… · {나} 이 심 이름
+#       pic: other = 상대 프로필 사진 · me = 이 심 프로필 사진 (smsm·알림이 보여 줌)
+#       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
+#       mems가 없으면 예전처럼 모드 기본 추억 전부
+# 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.20: 입양된 아이도 태어남(추정)·연령 추억(추정)을 받음 (태어남(추정)에는 입양 부모 이름을 붙이지 않음)
 # 오류: 같은 폴더 오류.txt / 처음 보는 관계 표시 이름: 기록_시험.txt
 # 추억 보기(이번 판): 치트 창(Ctrl+Shift+C)에 memories
-import os, json, time, traceback, uuid
+import os, json, time, traceback, uuid, math
 
 import services
 import sims4.commands
@@ -14,7 +31,12 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.15'
+VERSION = '0.20'
+TPM = 1500                  # 게임 1분 = 1500 tick
+TPD = TPM * 1440            # 게임 하루
+AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
+# 수명 '보통' 기본 일수 — 게임에서 못 읽을 때만 씀
+AGE_DAYS_DEF = {1: 3, 128: 3, 2: 3, 4: 7, 8: 13, 16: 24, 32: 24}
 AGE_KO = {1: '아기', 128: '영아', 2: '유아', 4: '어린이', 8: '청소년', 16: '청년', 32: '중년', 64: '노년'}
 SEASON_KO = {'SPRING': '봄', 'SUMMER': '여름', 'FALL': '가을', 'WINTER': '겨울'}
 STRONG, MID, WEAK = 3, 2, 1
@@ -291,10 +313,37 @@ _DATA = {'slot': None, 'sims': {}, 'snap': {}}   # 지금 보이는 모양 = 파
 _PEND = []          # 저장 안 된 새 추억 [(sid, name, mem)]
 _DROP = []          # 저장 안 된 지우기 [(sid, id)] — 모드가 스스로 바꾼 것(헤어짐 → 차임 등)
 _SNAP = {'tick': 0}  # 가족 구성 기록을 마지막으로 바꾼 게임 시각
+_META = {}          # 저장 안 된 심 정보 {sid: {'astart': {연령: 날}, 'pre': 1}}
+_TRUST = {'snap': False}   # 불러온 가족 구성 기록이 지금 세이브 시점과 맞는지
 
 
 def _path(slot):
     return os.path.join(_dir(), '%s.json' % slot)
+
+
+def _tick_of(w):
+    """날짜·시각 → tick (tick 없는 옛 추억, smsm에서 더한 추억용). 시각이 없으면 그날 0시"""
+    try:
+        day = int(w.get('day'))
+    except Exception:
+        return None
+    mins = 0
+    hm = w.get('hm')
+    if hm:
+        try:
+            h, mi = str(hm).split(':')[:2]
+            mins = int(h) * 60 + int(mi)
+        except Exception:
+            mins = 0
+    return ((day - 1) * 1440 + mins) * TPM
+
+
+def _mtick(m):
+    t = m.get('tick')
+    if isinstance(t, (int, float)):
+        return t
+    t = _tick_of(m.get('when') or {})
+    return t if t is not None else 0
 
 
 def _norm(d):
@@ -305,6 +354,10 @@ def _norm(d):
         for m in r['mem']:
             if not m.get('id'):
                 m['id'] = uuid.uuid4().hex[:12]
+            if not isinstance(m.get('tick'), (int, float)):
+                t = _tick_of(m.get('when') or {})
+                if t is not None:
+                    m['tick'] = t
     return d
 
 
@@ -342,8 +395,16 @@ def _load():
     return _DATA
 
 
-def _apply(d, pend, drop):
+def _apply(d, pend, drop, meta=None):
     """파일 모양 d에 새 추억·지우기를 얹음 (smsm에서 지운 key는 건너뜀)"""
+    for sid, x in (meta if meta is not None else _META).items():
+        r = d['sims'].setdefault(sid, {'name': x.get('name', ''), 'mem': []})
+        r.setdefault('mem', [])
+        a = r.setdefault('astart', {})
+        for k, v in (x.get('astart') or {}).items():
+            a[k] = v                                   # 모드가 실제로 본 날짜가 이김
+        if x.get('pre'):
+            r['pre'] = 1
     for sid, did in drop:
         r = d['sims'].get(sid)
         if r:
@@ -370,15 +431,24 @@ def reload_data(keep_travel=True):
         pend = [x for x in _PEND if x[2].get('tick', 0) <= now]
         drop = list(_DROP) if len(pend) == len(_PEND) else []
         snap = _DATA.get('snap') if _SNAP['tick'] <= now else None
+        meta = dict(_META) if len(pend) == len(_PEND) else {}
     else:
-        pend, drop, snap = [], [], None
-    d = _apply(_read(s), pend, drop)
+        pend, drop, snap, meta = [], [], None, {}
+    f = _read(s)
+    d = _apply(f, pend, drop, meta)
     if snap is not None:
         d['snap'] = snap
+        _TRUST['snap'] = True                          # 여행처럼 시간이 이어짐 — 이번 판에서 본 그대로
     else:
         _SNAP['tick'] = 0
+        # 파일을 저장한 게임 시각이 지금 불러온 시각과 같아야(같은 저장 시점) 가족 구성을 비교함.
+        # 다르면(다른 세이브에서 넘어온 파일·옛 파일) 지금 모습을 새 기준으로만 삼음.
+        at = f.get('at_tick')
+        _TRUST['snap'] = isinstance(at, (int, float)) and abs(now - at) <= TPM * 10
     _PEND[:] = pend
     _DROP[:] = drop
+    _META.clear()
+    _META.update(meta)
     _DATA.clear()
     _DATA.update(d)
     _DATA['slot'] = s
@@ -447,13 +517,16 @@ def commit(slot):
     """게임 저장이 끝났을 때 — 지금 파일에 새 추억을 합쳐 그 세이브 번호 파일로"""
     slot = str(slot)
     src = _DATA.get('slot')
-    d = _apply(_read(src if src not in (None, 'unknown') else slot), list(_PEND), list(_DROP))
+    d = _apply(_read(src if src not in (None, 'unknown') else slot), list(_PEND), list(_DROP), dict(_META))
     d['snap'] = _DATA.get('snap') or d.get('snap') or {}
+    d['at_tick'] = _tick()                             # 이 파일이 세이브의 어느 시점과 짝인지
     _stamp(d)
     _write(str(slot), d)
     _mark_current(slot)
     _PEND[:] = []
     _DROP[:] = []
+    _META.clear()
+    _TRUST['snap'] = True
     _DATA.clear()
     _DATA.update(d)
     _DATA['slot'] = str(slot)
@@ -512,6 +585,55 @@ def _forget(sid, pred):
 
 
 # ---------- 날짜 ----------
+def _set_astart(si, age, day):
+    sid = str(si.sim_id)
+    x = _META.setdefault(sid, {'name': _name(si)})
+    x.setdefault('astart', {})[str(age)] = int(day)
+    r = _DATA.get('sims', {}).get(sid)
+    if r is not None:
+        r.setdefault('astart', {})[str(age)] = int(day)
+
+
+def _age_start(si):
+    """지금 연령이 된 게임 날짜. 모드가 본 날짜가 있으면 그것, 없으면 게임의 나이 진행값으로 거꾸로 셈(한 번 정하면 고정)"""
+    sid, age = str(si.sim_id), str(int(si.age))
+    x = (_META.get(sid) or {}).get('astart', {}).get(age)
+    if x is None:
+        r = _DATA.get('sims', {}).get(sid)
+        x = (r or {}).get('astart', {}).get(age)
+    if x is not None:
+        return int(x)
+    now_f = services.time_service().sim_now.absolute_ticks() / TPD
+    start = int(math.floor(now_f - float(si.age_progress))) + 1
+    if _played(si):
+        _set_astart(si, age, start)
+    return start
+
+
+def _cal_of(day):
+    """게임 날짜 → 계절·계절 몇 일·연차 (지금 계절 달력 기준으로 거꾸로·앞으로 셈)"""
+    try:
+        ss = services.season_service()
+        if ss is None or ss.season is None:
+            return {}
+        now = services.time_service().sim_now
+        ln = int(ss.season_content.length.in_days())
+        if ln <= 0:
+            return {}
+        order = ['SPRING', 'SUMMER', 'FALL', 'WINTER']
+        today = int(now.absolute_days()) + 1
+        si_now = order.index(ss.season.name) if ss.season.name in order else 0
+        sday_now = int((now - ss.season_content.start_time).in_days()) + 1
+        year_now = int(now.absolute_days() // (ln * 4)) + 1
+        pos_now = (year_now - 1) * ln * 4 + si_now * ln + (sday_now - 1)   # 1년차 봄 1일 = 0
+        pos = pos_now + (int(day) - today)
+        y, rem = divmod(pos, ln * 4)
+        s, sd = divmod(rem, ln)
+        return {'season': SEASON_KO.get(order[s], order[s]), 'sday': sd + 1, 'year': y + 1}
+    except Exception:
+        return {}
+
+
 def _when(si):
     w = {}
     try:
@@ -531,7 +653,7 @@ def _when(si):
         if si is not None:
             w['age'] = AGE_KO.get(int(si.age), str(si.age))
             try:
-                w['aday'] = int(si.age_progress) + 1
+                w['aday'] = max(1, w['day'] - _age_start(si) + 1)   # 그 연령이 된 날 = 1일차
             except Exception:
                 pass
     except Exception:
@@ -541,10 +663,10 @@ def _when(si):
 
 def _when_text(w):
     a = []
-    if 'season' in w:
+    if 'season' in w and w.get('year', 1) >= 1:
         a.append('%s%s %d일' % ('%d년차 ' % w['year'] if 'year' in w else '', w['season'], w.get('sday', 0)))
     if 'day' in w:
-        a.append('게임 %d일째' % w['day'])
+        a.append('게임 %d일째' % w['day'] if w['day'] >= 1 else '게임 시작 %d일 전' % (1 - w['day']))
     if 'age' in w:
         a.append('%s %s일째' % (w['age'], w.get('aday', '?')))
     return ' · '.join(a) + ((' ' + w['hm']) if 'hm' in w else '')
@@ -646,7 +768,8 @@ def _rec(si):
 # ---------- 아이콘 ----------
 # 기본(sscc 「추억 연결」 표의 첫 후보) — smsm_공용/아이콘/연결.json에서 고른 것이 이김
 ICON_DEF = {"born_home": "99ebd3c4d1ac0a61", "born_hospital": "1572ce132c261c66", "age_toddler": "a1847ddf19ea3be8", "age_child": "ca10865f1fddbf3e", "age_teen": "d435cebaf36bc698", "age_ya": "be62795c4c1d04ac", "age_adult": "810e3a4d4bf15fbc", "age_elder": "566c5f2e67902290", "adopted": "ec4e093cb1550b35", "adopt": "b28c1e1696e2b57b", "pregnant": "4b5e23d510bc76f9", "pregnant_science": "b28c1e1696e2b57b", "child_born": "b28c1e1696e2b57b", "sibling_born": "b28c1e1696e2b57b", "family_died": "32ff5633a557d8ed", "died": "22e281de88774eea", "p_marry": "a8040c17812c7c52", "p_divorce": "b97a363277bb5a96", "mate_in": "7d35e9c0d2b2e8b2", "move": "66a318b404dac312", "friend": "1938d6109bf1d45d", "bff": "5ea9ca81f19f4512", "love": "a87ed788d64cc2e2", "lover": "eb2eab5f7ac07a3f", "kiss": "27b68971f89133b4", "woohoo": "ef4e01230212303b", "engage": "f9de31eb7b5b5355", "marry": "a8040c17812c7c52", "divorce": "b97a363277bb5a96", "dumped": "8d3755a6d8c7a214", "dump": "4bca5cfc8266136b", "fight": "e8f814877d6a4718", "cheated_on": "b884b5dca15256c0", "affair": "2f2bd79266c50add", "widow": "9c5c85632381a8d5", "jilted": "855edd78700cfbbd", "ask_no": "1ca2fbb4c391c212", "propose_no": "91450a56c205a13c", "ask_refuse": "91450a56c205a13c", "money": "f40c409f759555db", "masterwork": "ba6940722d1ed2f6", "dynasty": "3c61541ddeb06b65", "sibling_adopted": "910cf1185f2afbe0", "grandchild_born": "b28c1e1696e2b57b", "nephew_born": "b28c1e1696e2b57b", "mate_out": "7d35e9c0d2b2e8b2", "propose_refuse": "91450a56c205a13c", "bff_no": "1ca2fbb4c391c212", "caught": "2f2bd79266c50add", "p_remarry": "a8040c17812c7c52", "crush": "b505f69d87361710", "hurt_deep": "8c6272e56e16b359", "grudge": "eec6b0c554e68823", "romance_inlaw": "1b724241319d8279", "romance_step": "0cb6add8e65c1786", "mentee": "13cf7437c9954722", "mentor": "13cf7437c9954722", "age_infant": "037d3ac5fd4264a8", "job": "bfe893508b16b25c", "school": "52901024c1b28b59", "univ": "bc25135ef974f4c1", "asp_set": "f97409a4620954e2", "asp_change": "f97409a4620954e2", "grow_trait": "7fdf41d5e03bf989"}
-_ICO = {'map': {}, 'ms': {}, 'id': {}, 'have': set(), 'at': 0}
+_ICO = {'map': {}, 'ms': {}, 'id': {}, 'have': set(), 'at': 0, 'ko': {}, 'nm': {}}
+_RULES = {'at': None, 'mode': 'default', 'idx': {}, 'buff': False}   # 추억설정.json
 AGE_ICONS = {'age_infant': ('037d3ac5fd4264a8', '30f0846c783606f9'), 'age_toddler': ('a1847ddf19ea3be8', 'ca10865f1fddbf3e')}
 
 
@@ -660,6 +783,8 @@ def _icons_load():
             _ICO['ms'] = {r['n']: r['i'] for r in L if r.get('g') == 'developmental_milestone'}
             _ICO['id'] = {str(r.get('id')): r['i'] for r in L if r.get('id')}
             _ICO['have'] = set(r['i'] for r in L)
+            _ICO['ko'] = {'%s|%s' % (r.get('g'), r.get('n')): r.get('ko') or '' for r in L}
+            _ICO['nm'] = {'%s|%s' % (r.get('g'), r.get('n')): r['i'] for r in L}
             _ICO['at'] = os.path.getmtime(p)
         p = os.path.join(d, '연결.json')
         if os.path.exists(p):
@@ -667,6 +792,73 @@ def _icons_load():
                 _ICO['map'] = json.load(f).get('map', {})
     except Exception:
         _err('icons_load')
+    _rules_load()
+
+
+def _rules_load():
+    """smsm_공용/추억설정.json — 바뀌었을 때만 다시 읽음. mems가 있으면 그 목록대로만 남김"""
+    try:
+        p = os.path.join(os.path.dirname(_root()), 'smsm_공용', '추억설정.json')
+        if not os.path.exists(p):
+            _RULES.update(at=None, mode='default', idx={}, buff=False)
+            return
+        t = os.path.getmtime(p)
+        if t == _RULES['at']:
+            return
+        with open(p, encoding='utf-8') as f:
+            d = json.load(f)
+        mems = d.get('mems')
+        idx = {}
+        if isinstance(mems, list):
+            for M in mems:
+                if not isinstance(M, dict) or M.get('on') is False:
+                    continue
+                for k in M.get('src') or []:
+                    idx.setdefault(k, []).append(M)
+        _RULES.update(at=t, mode='mems' if isinstance(mems, list) else 'default', idx=idx,
+                      buff=any(k.startswith('buff:') for k in idx))
+    except Exception:
+        _err('rules_load')
+
+
+def _wants(src):
+    """만든 추억 목록에 이 사건이 들어 있나 (목록 모드일 때만 참)"""
+    return _RULES.get('mode') == 'mems' and src in _RULES.get('idx', {})
+
+
+SPECIES_KO = {'HUMAN': '사람', 'DOG': '강아지', 'SMALLDOG': '강아지', 'CAT': '고양이', 'HORSE': '말', 'FOX': '여우'}
+
+
+def _species_ko(x):
+    try:
+        n = getattr(x.species, 'name', str(x.species))
+        return SPECIES_KO.get(n, n.lower())
+    except Exception:
+        return ''
+
+
+GROUP_OF = {'ms': 'developmental_milestone', 'bit': 'relbit', 'buff': 'buff', 'trait': 'trait'}
+
+
+def _gname(rk):
+    """규칙 열쇠 → 게임 한국어 이름 (아이콘.json)"""
+    try:
+        a, n = rk.split(':', 1)
+        return _ICO['ko'].get('%s|%s' % (GROUP_OF.get(a, a), n)) or ''
+    except Exception:
+        return ''
+
+
+def _gicon(rk):
+    try:
+        a, n = rk.split(':', 1)
+        return _ICO['nm'].get('%s|%s' % (GROUP_OF.get(a, a), n))
+    except Exception:
+        return None
+
+
+def rule(rk):
+    return {}          # 0.17 규칙(rules)은 0.18부터 쓰지 않음 — sscc가 mems로 옮겨 줌
 
 
 def _pick(*cands):
@@ -715,39 +907,99 @@ def _fill(text, oname):
     return text.replace('{o}', oname)
 
 
-def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None, ic=None, ic2=None):
-    """once: 'pair' 같은 상대와 한 번 · 'day' 같은 상대와 하루 한 번 · 'ever' 평생 한 번 · 그 밖의 글이면 그 열쇠로 한 번"""
+def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=None, ic=None, ic2=None, at=None, rk=None):
+    """once: 'pair' 같은 상대와 한 번 · 'day' 같은 상대와 하루 한 번 · 'ever' 평생 한 번 · 그 밖의 글이면 그 열쇠로 한 번
+    at: (when, tick) — 사건이 실제로 일어난 시각을 미리 잡아 둔 경우(나이 먹기·추정 추억)
+    rk: 사건 열쇠(ms:·bit:·buff:·trait:) — 없으면 kind:<종류>
+    추억설정에 만든 추억 목록(mems)이 있으면 그 사건이 든 추억마다 하나씩 남기고, 목록에 없으면 남기지 않음"""
     if not _played(si):
         return False
+    if _RULES.get('mode') == 'mems':
+        Ms = _RULES['idx'].get(rk or 'kind:' + kind) or []
+        res = False
+        for M in Ms:
+            res = _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M) or res
+        return res
+    return _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, None)
+
+
+def _mtext(M, si, base, other):
+    t = M.get('text') or '{기본}'
+    t = t.replace('{기본}', base).replace('{나}', _name(si))
+    if '{상대종류}' in t:
+        t = t.replace('{상대종류}', _species_ko(other) if other is not None else '')
+    return ' '.join(t.replace('{상대}', '{o}').split())
+
+
+def _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M):
     r = _rec(si)
-    w = _when(si)
+    w = dict(at[0]) if at else _when(si)
     oid = str(other.sim_id) if other is not None else ''
+    if M is not None:
+        text = _mtext(M, si, text, other)
+        if M.get('p') in (1, 2, 3):
+            power = M['p']
+        if M.get('ic'):
+            ic = M['ic']
     key = None
-    if once == 'pair':
-        key = '%s:%s' % (kind, oid)
+    kb = rk if rk and not (rk.startswith('bit:') and rk[4:] in BITS) else kind   # 원래 있던 관계 표시는 예전 열쇠 그대로
+    mo = (M or {}).get('once')
+    if mo:                                    # 만든 추억이 정한 횟수 — 묶은 사건끼리 같이 셈
+        mk = 'mem:' + str(M.get('id'))
+        if mo == 'each':
+            key = None
+        elif mo == 'pair':
+            key = '%s:%s' % (mk, oid)
+        elif mo == 'day':
+            key = '%s:%s' % (mk, w.get('day'))
+        else:
+            key = mk
+    elif once == 'pair':
+        key = '%s:%s' % (kb, oid)
     elif once == 'day':
-        key = '%s:%s:%s' % (kind, oid, w.get('day'))
+        key = '%s:%s:%s' % (kb, oid, w.get('day'))
     elif once == 'ever':
-        key = kind
+        key = kb
     elif once:
         key = once
+    shared = M is not None and (len(M.get('src') or []) > 1 or len(_RULES['idx'].get(rk or 'kind:' + kind) or []) > 1)
+    if shared and key and not mo:
+        key = 'mem:%s|%s' % (M.get('id'), key)            # 묶은 추억은 그 추억 안에서만 셈
     if key and (key in r.get('gone', []) or any(m.get('key') == key for m in r['mem'])):
         return False
+    if M is not None and len(M.get('src') or []) > 1 and mo != 'each':   # 묶은 사건이 같은 날 한꺼번에 오면 하나만
+        for x in r['mem']:
+            if x.get('mem') == M.get('id') and x.get('when', {}).get('day') == w.get('day') and \
+                    (not oid or not x.get('other') or x.get('other') == oid):
+                return False
     if kind == 'breakup' and other is not None:                  # 상호작용에서 먼저 '차임·찼음'을 받았으면 그걸로
-        for m in r['mem']:
-            if m.get('kind') in ('dump', 'dumped') and m.get('other') == oid and m.get('when', {}).get('day') == w.get('day'):
+        for x in r['mem']:
+            if x.get('kind') in ('dump', 'dumped') and x.get('other') == oid and x.get('when', {}).get('day') == w.get('day'):
                 return False
     named = '{o}' in text
     if named:
         text = _fill(text, _name(other) if other is not None else '누군가')
-    m = {'id': uuid.uuid4().hex[:12], 'kind': kind, 'text': text, 'p': power, 'when': w, 'tick': _tick(), 't': round(time.time())}
+    m = {'id': uuid.uuid4().hex[:12], 'kind': kind, 'text': text, 'p': power, 'when': w,
+         'tick': at[1] if at else _tick(), 't': round(time.time())}
+    if w.get('est'):
+        m['est'] = 1
     if named:
         m['named'] = 1
     if other is not None:
         m['other'] = oid
         m['oname'] = _name(other)
+        try:
+            m['ospec'] = _species_ko(other)
+        except Exception:
+            pass
     if key:
         m['key'] = key
+    if rk:
+        m['ev'] = rk                             # 어떤 게임 사건에서 왔는지 (src는 smsm이 'smsm'으로 씀)
+    if M is not None:
+        m['mem'] = M.get('id')
+        if M.get('pic') in ('other', 'me'):
+            m['pic'] = M['pic']
     if ref:
         m['ref'] = {a: b for a, b in ref.items() if b is not None}
     if ic:                                   # 사건이 정한 아이콘(직업군·나이·죽음 원인 등) — 연결표보다 먼저
@@ -762,7 +1014,8 @@ def add_memory(si, kind, text, power, other=None, once=None, notify=True, ref=No
     r['mem'].append(m)
     _PEND.append((str(si.sim_id), r['name'], m))
     if notify and power >= MID:
-        _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m and not named else ''), ic, other)
+        face = other if m.get('pic') == 'other' else si if m.get('pic') == 'me' else None
+        _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m and not named else ''), ic, other, face)
     _live()
     return m
 
@@ -772,7 +1025,7 @@ def _has_kind(si, kind):
     return bool(r and any(m.get('kind') == kind for m in r['mem']))
 
 
-def _notify(title, text, ic=None, other=None):
+def _notify(title, text, ic=None, other=None, face=None):
     try:
         from ui.ui_dialog_notification import UiDialogNotification
         client = services.client_manager().get_first_client()
@@ -782,10 +1035,13 @@ def _notify(title, text, ic=None, other=None):
         extra = {}
         try:
             from distributor.shared_messages import IconInfoData
-            if ic:
+            if face is not None:                         # 프로필 사진으로 고른 추억
+                fo = face.get_sim_instance() if hasattr(face, 'get_sim_instance') else face
+                extra['icon'] = lambda *a, **k: IconInfoData(obj_instance=fo or face)
+            elif ic:
                 key = sims4.resources.get_resource_key(int(ic, 16), sims4.resources.Types.PNG)
                 extra['icon'] = lambda *a, **k: IconInfoData(icon_resource=key)
-            if other is not None:
+            if other is not None and face is not other:
                 extra['secondary_icon'] = lambda *a, **k: IconInfoData(obj_instance=other)
         except Exception:
             extra = {}
@@ -802,6 +1058,10 @@ def _notify(title, text, ic=None, other=None):
 # ---------- 관계 ----------
 def on_bit(si, bname, other):
     info = BITS.get(bname)
+    if info is None and _wants('bit:' + bname):        # 추억모드 만들기에서 더한 관계 표시
+        add_memory(si, 'rel', '{o} · ' + (_gname('bit:' + bname) or bname), MID, other, once='pair',
+                   ic=_gicon('bit:' + bname), rk='bit:' + bname)
+        return
     if info is None:
         low = bname.lower()
         if ('cheat' in low or 'woohoo' in low or 'sex' in low or 'romantic' in low or 'ww_' in low or 'reject' in low) and not low.startswith('romanticcombo'):
@@ -810,7 +1070,7 @@ def on_bit(si, bname, other):
     kind, text, power, once = info
     if kind in LIFE_FIRST and not _has_kind(si, kind):
         text, power = LIFE_FIRST[kind]          # 그 심의 인생 첫 번째
-    add_memory(si, kind, text, power, other, once=once)
+    add_memory(si, kind, text, power, other, once=once, rk='bit:' + bname)
     if kind in ('marry', 'divorce'):
         _parents_event(si, other, kind)
 
@@ -839,6 +1099,29 @@ def _parents_event(parent, partner, kind):
 
 
 # ---------- 출생·임신·죽음 ----------
+def _pnames(child, extra=None):
+    """부모 이름 — 가계도의 부모 모두(없으면 extra), 나이 많은 순으로 ' · '"""
+    try:
+        ps = []
+        for x in _parents(child):
+            p = _si(x)
+            if p is not None and all(str(p.sim_id) != str(q.sim_id) for q in ps):
+                ps.append(p)
+        for p in (extra or []):
+            if p is not None and all(str(p.sim_id) != str(q.sim_id) for q in ps):
+                ps.append(p)
+        def old(p):
+            try:
+                return (AGE_ORDER.index(int(p.age)), float(p.age_progress))
+            except Exception:
+                return (-1, 0.0)
+        ps.sort(key=old, reverse=True)
+        return ' · '.join(_name(p) for p in ps)
+    except Exception:
+        _err('pnames')
+        return ''
+
+
 def _born_hospital(baby):
     """병원 출생 이정표가 오면 '집에서 태어남'을 '병원에서 태어남'으로"""
     r = _load()['sims'].get(str(baby.sim_id))
@@ -852,15 +1135,15 @@ def _born_hospital(baby):
             r['mem'].append(m2)
             _PEND.append((str(baby.sim_id), r['name'], m2))
             return
-    add_memory(baby, 'born_hospital', '병원에서 태어남', STRONG, None, once='born', notify=False)
+    pn = _pnames(baby)
+    add_memory(baby, 'born_hospital', '병원에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
 
 
 def on_born(parent, babies):
     for b in babies:
         if b is None:
             continue
-        ps = [_si(x) for x in _parents(b)] or [parent]
-        pn = ' · '.join(_name(p) for p in ps if p is not None)
+        pn = _pnames(b) or _pnames(b, [parent])
         add_memory(b, 'born_home', '집에서 태어남' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False)
         done = set()
         for p in ps:
@@ -904,8 +1187,12 @@ def on_adopted(parent, child):
     ps = [_si(x) for x in _parents(child)] or [parent]
     if parent is not None and parent not in ps:
         ps.append(parent)
-    pn = ' · '.join(_name(p) for p in ps if p is not None)
+    pn = _pnames(child, [parent])
     add_memory(child, 'adopted', '입양됨' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='adopted')
+    try:
+        _prehistory(child)                              # 입양 전 삶(태어남·연령)을 추정으로
+    except Exception:
+        _err('prehistory adopted')
     done = set()
     for p in ps:
         if p is None or int(p.sim_id) in done:
@@ -1041,7 +1328,7 @@ _END = {'quit': 1, 'retire': 2, 'fired': 3, 'laidoff': 4}     # 같은 날 같�
 _SKIPCAT = ('School', 'Volunteer', 'UniversityCourse')
 
 
-def _job(si, act, ci, level=None):
+def _job(si, act, ci, level=None, rk=None):
     """직업 추억 한 줄 — 아이콘은 직업군, 배지는 사건(취직·해고…)"""
     if si is None or not ci:
         return
@@ -1058,7 +1345,7 @@ def _job(si, act, ci, level=None):
         ref['level'] = level
         text, pw = (('처음 승진함 (%s %s단계)', MID) if first else ('%s %s단계로 승진함', WEAK))
         return add_memory(si, 'job', text % (ko, level), pw, None, once='promo:%s:%s' % (n, level), ref=ref,
-                          ic=ic, ic2=JOB_BADGE['promote'])
+                          ic=ic, ic2=JOB_BADGE['promote'], rk=rk)
     text, pw = JOB_TEXT[act]
     if act == 'start' and cat in ('TeenPartTime', 'AdultPartTime', 'TeenSideHustle'):
         if not any(m.get('kind') == 'job' and (m.get('ref') or {}).get('pt') for m in _rec(si)['mem']):
@@ -1072,7 +1359,7 @@ def _job(si, act, ci, level=None):
             if _END.get((old[0].get('ref') or {}).get('act'), 0) >= _END[act]:
                 return
             _forget(sid, lambda m: m.get('key') == key)
-    m = add_memory(si, 'job', text % ko if '%s' in text else text, pw, None, once=key, ref=ref, ic=ic, ic2=JOB_BADGE[act])
+    m = add_memory(si, 'job', text % ko if '%s' in text else text, pw, None, once=key, ref=ref, ic=ic, ic2=JOB_BADGE[act], rk=rk)
     _CAR[sid] = _careers(si)
     return m
 
@@ -1244,6 +1531,13 @@ def on_aged(si):
     """나이를 먹으면 30분(게임 시각) 기다렸다가 촛불을 불었는지 보고 '생일을 축하함/잊혀진 생일'"""
     t0 = _tick()
     sid = str(si.sim_id)
+    try:                                       # 나이 먹은 날 = 새 연령 1일차, 추억 시각 = 지금(30분 기다리기 전)
+        if _played(si):
+            _set_astart(si, int(si.age), int(t0 // TPD) + 1)
+        w0 = _when(si)
+    except Exception:
+        w0 = None
+        _err('aged start')
 
     def done(*_):
         try:
@@ -1252,7 +1546,8 @@ def on_aged(si):
             party = c is not None and t0 - 90 <= c <= t0 + 60
             k = AGE_KIND.get(int(si.age), 'age')
             add_memory(si, k, '%s%s 됨 · %s' % (a, _josa(a, '이', '가'), '생일을 축하함' if party else '잊혀진 생일'),
-                       MID, None, once='age:%s' % a, ref={'bday': 1 if party else 0}, ic=_pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),))))
+                       MID, None, once='age:%s' % a, ref={'bday': 1 if party else 0}, ic=_pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),))),
+                       at=(w0, t0) if w0 else None)
         except Exception:
             _err('aged')
     try:
@@ -1392,7 +1687,7 @@ def _fresh_member(si):
     if not r['mem'] and int(si.age) in (1, 128):
         return True
     today = _when(None).get('day', 0)
-    return any(m.get('kind') in ('born', 'born_home', 'born_hospital', 'adopted') and today - m.get('when', {}).get('day', -99) <= 1 for m in r['mem'])
+    return any(m.get('kind') in ('born', 'born_home', 'born_hospital') and today - m.get('when', {}).get('day', -99) <= 1 for m in r['mem'])
 
 
 def refresh_households():
@@ -1405,9 +1700,11 @@ def refresh_households():
             _CAR[sid] = _careers(x)
             if sid not in _ASP:
                 _ASP[sid] = _asp_now(x)
-    if not old:
+    if not old or not _TRUST['snap']:                 # 처음이거나 파일이 이 세이브 시점과 짝이 아님 → 비교 없이 기준만 잡음
         d['snap'] = cur
         _SNAP['tick'] = _tick()
+        _TRUST['snap'] = True
+        _prehistory_all(cur)
         return
     try:
         by_hh_old, by_hh_new = {}, {}
@@ -1424,7 +1721,9 @@ def refresh_households():
                 if _fresh_member(si):
                     continue                                  # 막 태어났거나 입양된 심 — 따로 기록됨
                 mates = (by_hh_new.get(v[0], set()) - {sid}) & set(old.keys())
-                add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day')
+                if any(m.get('kind') == 'join' and (m.get('ref') or {}).get('hh') == v[0] for m in _rec(si)['mem']):
+                    continue                                  # 이미 이 가구에 들어온 추억이 있음
+                add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day', ref={'hh': v[0]})
                 for m in mates:
                     add_memory(_si(m), 'mate_in', '동거인이 생김', MID, si, once='day')
             elif o[0] != v[0]:
@@ -1455,6 +1754,82 @@ def refresh_households():
     if cur != old:
         d['snap'] = cur
         _SNAP['tick'] = _tick()
+    _prehistory_all(cur)
+
+
+# ---------- 생성 전 추억 (추정) ----------
+def _stage_days(si, age):
+    """그 연령대 길이(일) — 게임의 수명 설정대로, 못 읽으면 '보통' 기본값"""
+    try:
+        from sims.sim_info_types import Age
+        tr = si.get_aging_data().get_age_transition_data(Age(age))
+        v = float(tr.get_age_duration(si))
+        if v > 0:
+            return v
+    except Exception:
+        pass
+    return AGE_DAYS_DEF.get(int(age), 7)
+
+
+def _stages(si):
+    try:
+        have = set(int(a) for a in si.get_aging_data().ages)
+        st = [a for a in AGE_ORDER if a in have]
+        if st:
+            return st
+    except Exception:
+        pass
+    return list(AGE_ORDER)
+
+
+def _prehistory(si):
+    """처음 알아본 심: 지금 연령이 된 날에서 수명 설정대로 거꾸로 세어 태어남·연령 추억(추정)을 만듦. 심마다 한 번"""
+    if si is None or not _played(si):
+        return
+    sid = str(si.sim_id)
+    r = _rec(si)
+    if r.get('pre') or (_META.get(sid) or {}).get('pre'):
+        return
+    if not any(m.get('kind') in ('born', 'born_home', 'born_hospital') for m in r['mem']) and not r['mem'] \
+            and int(si.age) in (1, 128):
+        return                                            # 방금 생긴 아기 — 출생·입양 기록을 기다렸다가 다음에 다시 봄
+    _META.setdefault(sid, {'name': _name(si)})['pre'] = 1
+    r['pre'] = 1
+    if any(m.get('kind') in ('born_home', 'born_hospital') for m in r['mem']):
+        return                                            # 이번 판에 태어남 — 그 뒤는 실제 기록이 있음 (입양된 아이는 만들어 줌)
+    st = _stages(si)
+    cur = int(si.age)
+    if cur not in st:
+        return
+    starts = {cur: _age_start(si)}
+    s = starts[cur]
+    past = st[:st.index(cur)]
+    for a in reversed(past):
+        s -= max(1, int(round(_stage_days(si, a))))
+        starts[a] = s
+    has_born = any(m.get('kind') in ('born', 'born_home', 'born_hospital') for m in r['mem'])
+    adopted = any(m.get('kind') == 'adopted' for m in r['mem'])
+    for a in past + [cur]:
+        day = starts[a]
+        w = {'day': day, 'est': 1, 'age': AGE_KO.get(a, str(a)), 'aday': 1}
+        w.update(_cal_of(day))
+        at = (w, (day - 1) * TPD)
+        nm = AGE_KO.get(a, str(a))
+        if a == st[0]:
+            if not has_born:
+                pn = '' if adopted else _pnames(si)              # 입양된 아이의 가계도 부모는 입양 부모
+                add_memory(si, 'born', '태어남 (추정)' + (' (부모: %s)' % pn if pn else ''), STRONG, None, once='born', notify=False, at=at)
+        else:
+            add_memory(si, AGE_KIND.get(a, 'age'), '%s%s 됨 (추정)' % (nm, _josa(nm, '이', '가')), MID, None,
+                       once='age:%s' % nm, notify=False, at=at)
+
+
+def _prehistory_all(cur):
+    for sid in cur:
+        try:
+            _prehistory(_si(sid))
+        except Exception:
+            _err('prehistory %s' % sid)
 
 
 _PENDING = [None]
@@ -1486,6 +1861,8 @@ class _Handler:
             if event == TestEvent.AgedUp:
                 if sim_info is not None and int(sim_info.age) not in (1, 128):
                     on_aged(sim_info)
+                elif sim_info is not None and _played(sim_info):    # 영아가 됨 — 추억은 따로, 1일차만 적어 둠
+                    _set_astart(sim_info, int(sim_info.age), _when(None).get('day', 1))
             elif event == TestEvent.AddRelationshipBit:
                 bit = kw.get('relationship_bit')
                 if sim_info is not None and bit is not None:
@@ -1515,6 +1892,9 @@ class _Handler:
             elif event == _ASPEV:
                 if sim_info is not None:
                     on_asp_changed(sim_info)
+            elif _BUFFEV is not None and event == _BUFFEV:
+                if _RULES.get('buff') and sim_info is not None:
+                    on_buff(sim_info, kw.get('buff') or kw.get('buff_type'))
             elif event == TestEvent.SimDeathTypeSet:
                 on_death(sim_info)
             elif event in (TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged):
@@ -1525,6 +1905,7 @@ class _Handler:
 
 _HANDLER = _Handler()
 _ASPEV = getattr(TestEvent, 'AspirationChanged', None)
+_BUFFEV = getattr(TestEvent, 'BuffBeganEvent', None)
 _DYNEV = {}
 for _n in DYN:
     _e = getattr(TestEvent, _n, None)
@@ -1534,7 +1915,7 @@ EVENTS = tuple(e for e in (
     TestEvent.AgedUp, TestEvent.AddRelationshipBit, TestEvent.OffspringCreated, TestEvent.SimDeathTypeSet,
     TestEvent.HouseholdChanged, TestEvent.SimHomeZoneChanged, getattr(TestEvent, 'ChildAdopted', None),
     TestEvent.InteractionComplete, TestEvent.SkillLevelChange, getattr(TestEvent, 'CareerPromoted', None),
-    TestEvent.MilestoneCompleted, TestEvent.SimoleonsEarned, TestEvent.ItemCrafted, _ASPEV) + tuple(_DYNEV) if e is not None)
+    TestEvent.MilestoneCompleted, TestEvent.SimoleonsEarned, TestEvent.ItemCrafted, _ASPEV, _BUFFEV) + tuple(_DYNEV) if e is not None)
 
 
 def _register():
@@ -1646,10 +2027,14 @@ try:                                                      # 성장 발달·인�
         nm = getattr(milestone, '__name__', '')
         if si is None or not nm or 'RetroactiveOnly' in nm:
             return
+        rk = 'ms:' + nm
+        o = _ms_other(si, nm, a, k)
         if nm == 'infantMilestones_Generic_BirthAtHospital':
             _born_hospital(si)
+            if _wants(rk):
+                add_memory(si, 'born_hospital', _gname(rk) or '병원에서 출생함', STRONG, None, once=rk, ref={'ms': nm}, rk=rk, notify=False)
         elif nm in GROW:
-            add_memory(si, 'grow', GROW[nm], WEAK, None, once='ms:' + nm, ref={'ms': nm})
+            add_memory(si, 'grow', GROW[nm], WEAK, o, once=rk, ref={'ms': nm}, rk=rk)
         elif nm in LIFE:
             kind, text, power = LIFE[nm]
             ref = {'ms': nm}
@@ -1665,20 +2050,27 @@ try:                                                      # 성장 발달·인�
                     cs = new or cs
                 if act == 'promote' or not cs:        # 승진은 승진 사건이 따로 남김
                     _CAR[sid] = _careers(si)
+                    if _wants(rk):
+                        add_memory(si, kind, text, power, None, once=rk, ref=ref, rk=rk)
                     return
                 for c in cs:
-                    _job(si, act, c)
+                    _job(si, act, c, rk=rk)
                 _CAR[sid] = _careers(si)
                 return
             rep = nm in ('lifeMilestone_GotJob', 'lifeMilestone_QuitJob', 'lifeMilestone_GotFired', 'lifeMilestone_GotLaidOff',
                          'lifeMilestone_StruckByLightning', 'lifeMilestone_AbductedByAliens', 'lifeMilestone_SavedFromDeath',
                          'lifeMilestone_Resurrected', 'lifeMilestone_GotEvicted', 'lifeMilestone_WonLottery',
                          'lifeMilestone_ReachedTopOfCareer', 'lifeMilestone_Retired') or nm.startswith('lifeMilestone_Became')
-            add_memory(si, kind, text, power, None, once=('ms:%s:%s' % (nm, _when(None).get('day'))) if rep else 'ms:' + nm, ref=ref)
-        elif nm.startswith('lifeMilestone_') and nm not in _LIFE_OTHER:
-            _log_new('인생 이정표', nm)
-        elif nm.startswith('infantMilestones_') or nm.startswith('lifeMilestone_Toddler_'):
-            _log_new('성장 이정표', nm)
+            add_memory(si, kind, text, power, o, once=('ms:%s:%s' % (nm, _when(None).get('day'))) if rep else rk, ref=ref,
+                       rk=rk)
+        elif nm in _LIFE_OTHER or nm in ('infantMilestones_Generic_Birth', 'infantMilestones_Generic_BirthAtHome'):
+            if _wants(rk):                            # 다른 길(관계 표시·출생)로도 받는 것 — 추억 목록에 넣었을 때만 이정표로도
+                add_memory(si, 'life', _gname(rk) or nm, MID, o, once=rk, ref={'ms': nm}, rk=rk)
+        else:                                         # 모드에 없던 이정표 — 게임 한국어 이름으로
+            grow = nm.startswith('infantMilestones_') or nm.startswith('lifeMilestone_Toddler_')
+            _log_new('성장 이정표' if grow else '인생 이정표', nm)
+            add_memory(si, 'grow' if grow else 'life', _gname(rk) or nm, WEAK if grow else MID, o,
+                       once=rk, ref={'ms': nm}, rk=rk)
     MS_JOB = {'lifeMilestone_GotJob': 'start', 'lifeMilestone_QuitJob': 'quit', 'lifeMilestone_GotFired': 'fired',
               'lifeMilestone_GotLaidOff': 'laidoff', 'lifeMilestone_Retired': 'retire',
               'lifeMilestone_ReachedTopOfCareer': 'top', 'lifeMilestone_FirstPromotion': 'promote'}
@@ -1707,10 +2099,77 @@ TRAIT_MEM = {
 UNIV_KO = {'britechester': '브라이트체스터 대학', 'foxbury': '폭스베리 대학'}
 
 
+def _sim_of(c, si):
+    """여러 모양(심 정보·심·심 번호)에서 다른 심 하나"""
+    try:
+        if c is None or c is si:
+            return None
+        if hasattr(c, 'sim_id') and hasattr(c, 'first_name'):
+            return c if str(c.sim_id) != str(si.sim_id) else None
+        x = getattr(c, 'sim_info', None)
+        if x is not None and hasattr(x, 'sim_id'):
+            return x if str(x.sim_id) != str(si.sim_id) else None
+        if isinstance(c, int) and c > 1000:
+            x = _si(c)
+            return x if x is not None and str(x.sim_id) != str(si.sim_id) else None
+    except Exception:
+        pass
+    return None
+
+
+MS_NEW_PET = ('lifeMilestone_AdoptedPet', 'lifeMilestone_Life_AdoptedHorse', 'lifeMilestone_AdoptedTiger', 'lifeMilestone_Life_FoalBirth')
+MS_NEW_KID = ('lifeMilestone_AdoptedSim', 'lifeMilestone_HadSim', 'lifeMilestone_Life_HadSimGrim')
+
+
+def _ms_other(si, nm, a, k):
+    """이정표의 상대: 게임이 넘겨준 심 → 없으면 새로 들어온 반려동물·아이"""
+    try:
+        for c in list(a) + list(k.values()):
+            x = _sim_of(c, si)
+            if x is not None:
+                return x
+            for at in ('target_sim_info', 'target_sim', 'other_sim_info', 'other_sim'):
+                x = _sim_of(getattr(c, at, None), si)
+                if x is not None:
+                    return x
+        _log_new('이정표 인자', '%s  %s' % (nm, ', '.join(type(c).__name__ for c in list(a) + list(k.values())) or '없음'))
+        if nm in MS_NEW_PET or nm in MS_NEW_KID:
+            pet = nm in MS_NEW_PET
+            old = _DATA.get('snap') or {}
+            xs = [x for x in si.household.sim_info_gen()
+                  if str(x.sim_id) != str(si.sim_id) and (_species_ko(x) != '사람') == pet]
+            new = [x for x in xs if str(x.sim_id) not in old]          # 아직 가족 기록에 없는 = 방금 들어옴
+            if new:
+                return new[0]
+            def young(x):
+                try:
+                    return (AGE_ORDER.index(int(x.age)), float(x.age_progress))
+                except Exception:
+                    return (99, 99.0)
+            return min(xs, key=young) if xs else None                # 없으면 가장 어린 반려동물·아이
+    except Exception:
+        _err('ms_other %s' % nm)
+    return None
+
+
+def on_buff(si, buff):
+    """추억설정에서 더한 무드렛을 받았을 때"""
+    try:
+        nm = getattr(buff, '__name__', '') or ''
+        if not nm or not _wants('buff:' + nm):
+            return
+        add_memory(si, 'buff', _gname('buff:' + nm) or nm, MID, None, once='buff:%s:%s' % (nm, _when(None).get('day')),
+                   ic=_gicon('buff:' + nm), rk='buff:' + nm)
+    except Exception:
+        _err('buff')
+
+
 def on_trait(si, trait):
     try:
         nm = getattr(trait, '__name__', '') or ''
         t = TRAIT_MEM.get(nm)
+        if t is None and _wants('trait:' + nm):          # 추억모드 만들기에서 더한 특성
+            t = ('trait', (_gname('trait:' + nm) or nm) + ' 특성이 생김', MID, _gicon('trait:' + nm))
         if t is None:
             return
         kind, text, pw, ic0 = t
@@ -1719,7 +2178,7 @@ def on_trait(si, trait):
             ic = '%016x' % int(trait.icon.instance)
         except Exception:
             pass
-        add_memory(si, kind, text, pw, None, once='trait:' + nm, ic=ic or ic0 or None)
+        add_memory(si, kind, text, pw, None, once='trait:' + nm, ic=ic or ic0 or None, rk='trait:' + nm)
     except Exception:
         _err('trait')
 
@@ -1768,7 +2227,8 @@ try:                                                      # 특성이 붙을 때
 
     def _after_trait(self, r, trait=None, *a, **k):
         si = getattr(self, '_sim_info', None)
-        if si is not None and trait is not None and getattr(trait, '__name__', '') in TRAIT_MEM:
+        nm = getattr(trait, '__name__', '') if trait is not None else ''
+        if si is not None and nm and (nm in TRAIT_MEM or _wants('trait:' + nm)):
             on_trait(si, trait)
     _wrap(TraitTracker, '_add_trait', _after_trait)
 except Exception:
@@ -1780,7 +2240,7 @@ def show_memories_for(si, sim=None):
     d = _apply(_read(_DATA.get('slot')), list(_PEND), list(_DROP))    # smsm에서 고친 것까지
     r = d['sims'].get(str(si.sim_id))
     lines = []
-    ms = sorted(r['mem'] if r else [], key=lambda m: (m.get('when', {}).get('day', 0), m.get('when', {}).get('hm', ''), m.get('t', 0)))
+    ms = sorted(r['mem'] if r else [], key=lambda m: (_mtick(m), m.get('t', 0)))
     for m in ms:
         o = (' — ' + m['oname']) if m.get('oname') else ''
         lines.append('%s\n   %s%s' % (_when_text(m.get('when', {})), m['text'], o))
