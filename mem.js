@@ -20,14 +20,17 @@ function icOf(m){const k=OLDK[m.kind]||m.kind;return(m.icf&&m.ic)||ICO.map[k]||m
 async function icoFill(root){if(!ICO.dir)return;for(const im of(root||document).querySelectorAll('img[data-mic]')){const i=im.dataset.mic;if(!i||im.src)continue;let u=ICO.url.get(i);
  if(!u){try{u=URL.createObjectURL(await(await ICO.dir.getFileHandle(i+'.png')).getFile());ICO.url.set(i,u)}catch(e){u='';ICO.url.set(i,'')}}if(u)im.src=u;else if(FB[i]){im.dataset.mic=FB[i];await icoFill(im.parentNode)}else im.remove()}}
 const simByS4=id=>id&&D.sim.find(x=>x.play==S.play&&String(x.s4_id||'')==String(id));
+/* 나이 먹기 배지: 생일을 축하함(이정표 아이콘) / 잊혀진 생일(무드렛 아이콘) — 모드 0.23 전에 남은 것도 ref.bday로 */
+const BDAY={1:'d7b3b0c4d9448a91',0:'6599b0618fd1d184'};
+const ic2Of=m=>m.ic2||(/^age_/.test(m.kind||'')&&m.ref&&m.ref.bday!=null?BDAY[m.ref.bday?1:0]:'');
 function mvis(m){const ic=icOf(m),q=m.other&&simByS4(m.other),icon=ic?`<img data-mic="${ic}" alt="">`:'';
  if(q){return`<span class="mmv av" data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}${ic?`<img class=mmbd data-mic="${ic}" alt="">`:''}</span>`}
- return`<span class=mmv>${icon||'<i class=mmdot0></i>'}${ic&&m.ic2?`<img class=mmbd data-mic="${m.ic2}" alt="">`:''}</span>`}
+ return`<span class=mmv>${icon||'<i class=mmdot0></i>'}${ic&&ic2Of(m)?`<img class=mmbd data-mic="${ic2Of(m)}" alt="">`:''}</span>`}
 /* 타임라인 카드: 큰 아이콘(또는 프로필 사진) → 제목 → 나이 (왼쪽 → 오른쪽 시간순) */
 function cvis(m,s){const ic=icOf(m),q=m.other&&simByS4(m.other);
  const face=x=>`<span class="mtv av" data-a=sim data-id="${x.id}" title="${esc(nm(x))}"><b>${esc((nm(x)||'?').slice(-2))}</b>${TH(x)}${ic?`<img class=mtb data-mic="${ic}" alt="">`:''}</span>`;
  if(m.pic=='other'&&q)return face(q);if(m.pic=='me'&&s)return face(s);
- return`<span class=mtv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mtv0></i>'}${ic&&m.ic2?`<img class=mtb data-mic="${m.ic2}" alt="">`:''}${q?`<span class=mtw data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}</span>`:''}</span>`}
+ return`<span class=mtv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mtv0></i>'}${ic&&ic2Of(m)?`<img class=mtb data-mic="${ic2Of(m)}" alt="">`:''}${q?`<span class=mtw data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}</span>`:''}</span>`}
 function ageTxt(w){w=w||{};return w.age?`${w.age} ${w.aday||'?'}일차`:''}
 function whenTip(w){w=w||{};return[w.season?`${w.year?w.year+'년차 ':''}${w.season} ${w.sday||'?'}일`:'',w.day?(w.day>=1?`게임 ${w.day}일째`:`게임 시작 ${1-w.day}일 전`):'',w.hm||''].filter(Boolean).join(' · ')}
 const M=window.MEM={sl:{},loaded:false,busy:false,err:'',need:null,files:[],cur:null,ed:null,edit:false,hideWeak:false};

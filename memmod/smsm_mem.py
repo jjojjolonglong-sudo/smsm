@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.22 (2026-12-19)
+# smsm 추억 모드 — 0.23 (2026-12-19)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -20,6 +20,8 @@
 #       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
 #       mems가 없으면 예전처럼 모드 기본 추억 전부
 # 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.23: 아기가 영아가 되는 것도 추억으로(생일 문구 없이) · 나이 먹기 추억에 작은 배지 — 생일을 축하함(이정표 아이콘)/잊혀진 생일(무드렛 아이콘)
+#       게임이 '잊혀진 생일' 무드렛을 주면 그걸로도 판별
 # 0.22: 생일 케이크 촛불을 분 걸 나이 먹기 2시간 전~30분 뒤까지 봄 (전에는 몇 초 안만 봐서 '잊혀진 생일'로 잘못 남을 수 있었음)
 # 0.21: 과학의 힘으로 아기를 가지면 '임신함'은 남기지 않음 (상대 없음·자기 자신·SCIENCE 출처, 시작 6시간 안에 태어나면 바꿔 줌)
 #       0.19에서 빠뜨린 부모 목록(ps)을 되살림 — 아이가 태어남·손주·조카·동생 추억
@@ -34,7 +36,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.22'
+VERSION = '0.23'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -1527,6 +1529,8 @@ DYN = {'DynastyFounded': ('dynasty', '가문을 세움', STRONG), 'DynastyBecome
 
 AGE_KIND = {128: 'age_infant', 2: 'age_toddler', 4: 'age_child', 8: 'age_teen', 16: 'age_ya', 32: 'age_adult', 64: 'age_elder'}
 _CANDLE = {}        # 심 번호 → 생일 케이크 촛불을 분 게임 시각
+_FORGOT = {}        # 심 번호 → '잊혀진 생일' 무드렛을 받은 게임 시각
+BDAY_BADGE = {1: 'd7b3b0c4d9448a91', 0: '6599b0618fd1d184'}   # 생일을 축하함(이정표) · 잊혀진 생일(무드렛)
 
 
 def on_candle(si):
@@ -1548,11 +1552,19 @@ def on_aged(si):
     def done(*_):
         try:
             a = AGE_KO.get(int(si.age), str(si.age))
-            c = _CANDLE.get(sid)
-            party = c is not None and t0 - 120 * TPM <= c <= t0 + 30 * TPM     # 촛불 분 때: 2시간 전 ~ 30분 뒤
             k = AGE_KIND.get(int(si.age), 'age')
+            ic = _pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),)))
+            if int(si.age) == 128:                   # 아기 → 영아: 케이크가 없어서 생일 문구 없이
+                add_memory(si, k, '%s%s 됨' % (a, _josa(a, '이', '가')), MID, None, once='age:%s' % a, ic=ic,
+                           at=(w0, t0) if w0 else None)
+                return
+            c, fg = _CANDLE.get(sid), _FORGOT.get(sid)
+            party = c is not None and t0 - 120 * TPM <= c <= t0 + 30 * TPM     # 촛불 분 때: 2시간 전 ~ 30분 뒤
+            if fg is not None and t0 - 10 * TPM <= fg <= t0 + 30 * TPM:        # 게임이 '잊혀진 생일'을 줬으면
+                party = False
+            b = 1 if party else 0
             add_memory(si, k, '%s%s 됨 · %s' % (a, _josa(a, '이', '가'), '생일을 축하함' if party else '잊혀진 생일'),
-                       MID, None, once='age:%s' % a, ref={'bday': 1 if party else 0}, ic=_pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),))),
+                       MID, None, once='age:%s' % a, ref={'bday': b}, ic=ic, ic2=_pick(BDAY_BADGE[b]),
                        at=(w0, t0) if w0 else None)
         except Exception:
             _err('aged')
@@ -1887,10 +1899,8 @@ class _Handler:
         try:
             kw = getattr(resolver, 'event_kwargs', None) or {}
             if event == TestEvent.AgedUp:
-                if sim_info is not None and int(sim_info.age) not in (1, 128):
+                if sim_info is not None and int(sim_info.age) != 1:
                     on_aged(sim_info)
-                elif sim_info is not None and _played(sim_info):    # 영아가 됨 — 추억은 따로, 1일차만 적어 둠
-                    _set_astart(sim_info, int(sim_info.age), _when(None).get('day', 1))
             elif event == TestEvent.AddRelationshipBit:
                 bit = kw.get('relationship_bit')
                 if sim_info is not None and bit is not None:
@@ -1921,6 +1931,9 @@ class _Handler:
                 if sim_info is not None:
                     on_asp_changed(sim_info)
             elif _BUFFEV is not None and event == _BUFFEV:
+                bt = kw.get('buff') or kw.get('buff_type')
+                if sim_info is not None and getattr(bt, '__name__', '') == 'Buff_Forgotten_Birthday':
+                    _FORGOT[str(sim_info.sim_id)] = _tick()
                 if _RULES.get('buff') and sim_info is not None:
                     on_buff(sim_info, kw.get('buff') or kw.get('buff_type'))
             elif event == TestEvent.SimDeathTypeSet:
