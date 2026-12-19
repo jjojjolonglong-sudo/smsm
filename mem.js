@@ -39,18 +39,21 @@ M.after=()=>{stripScroll();icoFill()};
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mmstrip'))M.sl[t.dataset.sid]=t.scrollLeft},true);
 /* PC 마우스 휠을 가로 스크롤로 */
 document.addEventListener('wheel',e=>{const t=e.target.closest&&e.target.closest('.mmstrip');if(!t||Math.abs(e.deltaX)>Math.abs(e.deltaY)||t.scrollWidth<=t.clientWidth)return;e.preventDefault();t.scrollLeft+=e.deltaY},{passive:false});M._ico=ICO;
-M.init=async function(force){if(M.busy||(M.loaded&&!force))return;M.busy=true;M.err='';M.need=null;
- try{if(force)ICO.tried=false,ICO.map={};await icoInit();const RT=await playRoot(),h=RT.h;M.files=[];M.cur=null;
-  if(RT.miss){M.err=RT.miss;return}
-  if(!h){M.err='게임 폴더(The Sims 4)를 아직 못 찾았어요. 플레이 탭에서 Electronic Arts 폴더를 연결하면 보여요.';return}
-  if(await h.queryPermission({mode:'readwrite'})!=='granted'){M.need=h;return}
-  let dir=null;try{dir=await h.getDirectoryHandle('smsm_추억')}catch(e){M.err='아직 추억 기록이 없어요. (추억 모드를 넣고 게임을 저장하면 생겨요)';return}
+/* 읽기: 새로 읽는 동안에도 앞서 읽은 내용을 그대로 보여 주고, 다 읽으면 한 번에 바꿈 (그사이 「읽는 중…」으로 바뀌지 않게) */
+M.init=function(force){if(M.busy)return M._p||Promise.resolve();if(M.loaded&&!force)return Promise.resolve();M.busy=true;
+ M._p=(async()=>{let err='',need=null,files=[],cur=null;
+ try{if(force)ICO.tried=false;await icoInit();const RT=await playRoot(),h=RT.h;
+  if(RT.miss){err=RT.miss;return}
+  if(!h){err='게임 폴더(The Sims 4)를 아직 못 찾았어요. 플레이 탭에서 Electronic Arts 폴더를 연결하면 보여요.';return}
+  if(await h.queryPermission({mode:'readwrite'})!=='granted'){need=h;return}
+  let dir=null;try{dir=await h.getDirectoryHandle('smsm_추억')}catch(e){err='아직 추억 기록이 없어요. (추억 모드를 넣고 게임을 저장하면 생겨요)';return}
   for await(const[n,fh]of dir.entries()){if(fh.kind!='file')continue;
-   if(n=='지금.json'){try{M.cur=String(JSON.parse(await(await fh.getFile()).text()).slot)}catch(e){}continue}
+   if(n=='지금.json'){try{cur=String(JSON.parse(await(await fh.getFile()).text()).slot)}catch(e){}continue}
    const m=/^(\d+)\.json$/.exec(n);if(!m)continue;
-   try{const d=JSON.parse(await(await fh.getFile()).text());M.files.push({slot:m[1],fh,d})}catch(e){}}
-  M.files.sort((a,b)=>String(b.d.saved||'').localeCompare(String(a.d.saved||'')))
- }catch(e){M.err='추억 기록을 못 읽었어요 ('+e.message+')'}finally{M.loaded=true;M.busy=false}};
+   try{const d=JSON.parse(await(await fh.getFile()).text());files.push({slot:m[1],fh,d})}catch(e){}}
+  files.sort((a,b)=>String(b.d.saved||'').localeCompare(String(a.d.saved||'')))
+ }catch(e){err='추억 기록을 못 읽었어요 ('+e.message+')'}finally{M.err=err;M.need=need;M.files=files;M.cur=cur;M.loaded=true;M.busy=false;M._p=null}})();
+ return M._p};
 M.reset=()=>{M.loaded=false;M.files=[];M.ed=null;ICO.tried=false};
 /* 지금 세이브 파일 (없으면 가장 최근에 저장된 파일) */
 function curFile(){return M.files.find(f=>f.slot==M.cur)||M.files[0]||null}
@@ -78,7 +81,7 @@ function form(m,d,r){const w=m.when||{},pm=m.id?pmode(m):'opt';
  <div class=mmr>게임<input id=mmd type=number min=1 value="${esc(w.day||'')}" class=n4>일째<input id=mmh value="${esc(w.hm||'')}" placeholder="시각" class=n4><span id=mmdv class=mut>${esc(dateTxt(w.day?derive(d,r,w.day):{}))}</span></div>
  <div class=mmb>${m.id?`<button class="lk rmx" data-a=mmdel data-id="${esc(m.id)}">삭제</button>`:''}<span style="flex:1"></span><button data-a=mmx>취소</button><button class=pri data-a=mmok>저장</button></div></div>`}
 M.sec=function(s){const sh=(t,b)=>`<div class=sh><h3>${t}</h3>${b||''}</div>`;
- if(!M.loaded){if(!M.busy)M.init().then(redraw);return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">읽는 중…</p></div>`}
+ if(!M.loaded){M.init().then(redraw);return`<div class=sec id=memsec>${sh('추억')}<p class="mut emp0">읽는 중…</p></div>`}
  const f=curFile(),r=f&&s.s4_id&&f.d.sims&&f.d.sims[String(s.s4_id)];
  const wkb=`<button class="lk mmwk" data-a=mmweak title="세기 '약'(알림 없이 기록만 한 추억)">${M.hideWeak?'약한 추억 보이기':'약한 추억 숨기기'}</button>`;
  const btn=(window.documentPictureInPicture?`<button data-a=mmwin title="게임 위에 항상 떠 있는 작은 창 — 게임에서 고른 심을 따라가요">추억 창</button>`:'')+(f&&s.s4_id?wkb:'')+(f&&s.s4_id?(M.edit?`<button data-a=mmadd data-id=${s.id}>ADD</button><button data-a=mmedit>완료</button>`:`<button data-a=mmedit>EDIT</button>`):'');
@@ -215,5 +218,5 @@ W.draw=function(){if(!W.root||!W.root.isConnected)return;W.drawn=1;const d=W.doc
  B.scrollTop=st;icoFill(d)};
 M.win=W;
 if(/[?&]memwin/.test(location.search)){document.title='SMSM MEMORIES';W.mount()}
-addEventListener('focus',()=>{if(M.loaded&&!M.ed&&!M.busy&&S.tab=='sim'&&S.sim){const sig=()=>M.cur+'|'+M.files.map(f=>f.slot+':'+f.d.saved+'|'+(f.d.app_saved||'')).join(',');const o=sig();M.reset();M.init(true).then(()=>{if(sig()!==o)redraw()})}});
+addEventListener('focus',()=>{if(M.loaded&&!M.ed&&!M.busy&&S.tab=='sim'&&S.sim){const sig=()=>M.cur+'|'+M.files.map(f=>f.slot+':'+f.d.saved+'|'+(f.d.app_saved||'')).join(',');const o=sig();M.init(true).then(()=>{if(sig()!==o)redraw()})}});
 })();
