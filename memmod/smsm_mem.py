@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.23 (2026-12-19)
+# smsm 추억 모드 — 0.24 (2026-12-19)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -20,6 +20,7 @@
 #       이정표 상대: 게임이 넘겨주는 심, 없으면 새로 들어온 반려동물·아기 (입양·망아지)
 #       mems가 없으면 예전처럼 모드 기본 추억 전부
 # 0.19: 집·병원 출생, 태어남(추정), 입양됨에 부모 이름 — 가계도의 부모 모두, 나이 많은 순
+# 0.24: '나를 알게 됨' → '자아 발견 · <얻은 특성>' + 특성 아이콘 배지 (특성이 이정표 앞뒤 30분 안에 생기면)
 # 0.23: 아기가 영아가 되는 것도 추억으로(생일 문구 없이) · 나이 먹기 추억에 작은 배지 — 생일을 축하함(이정표 아이콘)/잊혀진 생일(무드렛 아이콘)
 #       게임이 '잊혀진 생일' 무드렛을 주면 그걸로도 판별
 # 0.22: 생일 케이크 촛불을 분 걸 나이 먹기 2시간 전~30분 뒤까지 봄 (전에는 몇 초 안만 봐서 '잊혀진 생일'로 잘못 남을 수 있었음)
@@ -36,7 +37,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.23'
+VERSION = '0.24'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -146,7 +147,7 @@ LIFE = {
     'lifeMilestone_OmiscanTemple': ('place', '오미스칸 신전을 탐험함', MID),
     'lifeMilestone_WonVillageFair': ('play', '마을 축제에서 우승함', MID),
     'lifeMilestone_GotFirstTattoo': ('body', '첫 문신을 새김', MID),
-    'lifeMilestone_SelfDiscovery': ('self', '나를 알게 됨', MID),
+    'lifeMilestone_SelfDiscovery': ('self', '자아 발견', MID),
     'lifeMilestone_FirstBladderFail': ('oops', '처음 바지에 실수함', WEAK),
     'lifeMilestone_FirstEnergyFail': ('oops', '처음 지쳐 쓰러짐', WEAK),
     'lifeMilestone_FirstFight': ('fight', '처음 크게 싸움', MID),
@@ -2102,8 +2103,10 @@ try:                                                      # 성장 발달·인�
                          'lifeMilestone_StruckByLightning', 'lifeMilestone_AbductedByAliens', 'lifeMilestone_SavedFromDeath',
                          'lifeMilestone_Resurrected', 'lifeMilestone_GotEvicted', 'lifeMilestone_WonLottery',
                          'lifeMilestone_ReachedTopOfCareer', 'lifeMilestone_Retired') or nm.startswith('lifeMilestone_Became')
-            add_memory(si, kind, text, power, o, once=('ms:%s:%s' % (nm, _when(None).get('day'))) if rep else rk, ref=ref,
-                       rk=rk)
+            m = add_memory(si, kind, text, power, o, once=('ms:%s:%s' % (nm, _when(None).get('day'))) if rep else rk, ref=ref,
+                           rk=rk)
+            if nm == 'lifeMilestone_SelfDiscovery':
+                _self_discovery(si, m)
         elif nm in _LIFE_OTHER or nm in ('infantMilestones_Generic_Birth', 'infantMilestones_Generic_BirthAtHome'):
             if _wants(rk):                            # 다른 길(관계 표시·출생)로도 받는 것 — 추억 목록에 넣었을 때만 이정표로도
                 add_memory(si, 'life', _gname(rk) or nm, MID, o, once=rk, ref={'ms': nm}, rk=rk)
@@ -2193,6 +2196,56 @@ def _ms_other(si, nm, a, k):
     return None
 
 
+_TLAST = {}       # 심 번호 → (게임 시각, 특성 이름) 마지막으로 생긴 특성
+_SDPEND = {}      # 심 번호 → 특성을 기다리는 '자아 발견' 추억
+
+
+def _sd_text(m, nm):
+    """자아 발견 추억에 얻은 특성 이름과 배지"""
+    ko = _gname('trait:' + nm) or nm
+    if ' · ' not in m.get('text', ''):
+        m['text'] = m.get('text', '자아 발견') + ' · ' + ko
+    ic = _gicon('trait:' + nm)
+    if ic:
+        m['ic2'] = ic
+    m.setdefault('ref', {})['trait'] = nm
+
+
+def _trait_seen(si, nm):
+    try:
+        sid = str(si.sim_id)
+        now = _tick()
+        _TLAST[sid] = (now, nm)
+        m = _SDPEND.pop(sid, None)
+        if m is not None and now - (m.get('tick') or 0) <= 30 * TPM:
+            if any(x[2] is m for x in _PEND):
+                _sd_text(m, nm)                         # 아직 저장 전 — 그대로 고침
+            else:
+                r = _DATA.get('sims', {}).get(sid)
+                if r is not None:
+                    m2 = dict(m, id=uuid.uuid4().hex[:12])
+                    _sd_text(m2, nm)
+                    _forget(sid, lambda x: x is m)
+                    r['mem'].append(m2)
+                    _PEND.append((sid, r['name'], m2))
+            _live()
+    except Exception:
+        _err('trait_seen')
+
+
+def _self_discovery(si, m):
+    """이정표가 오기 30분 전 안에 생긴 특성이 있으면 붙이고, 없으면 특성이 생길 때 붙임"""
+    if not m:
+        return
+    sid = str(si.sim_id)
+    t = _TLAST.get(sid)
+    if t and _tick() - t[0] <= 30 * TPM:
+        _sd_text(m, t[1])
+        _live()
+    else:
+        _SDPEND[sid] = m
+
+
 def on_buff(si, buff):
     """추억설정에서 더한 무드렛을 받았을 때"""
     try:
@@ -2269,6 +2322,8 @@ try:                                                      # 특성이 붙을 때
     def _after_trait(self, r, trait=None, *a, **k):
         si = getattr(self, '_sim_info', None)
         nm = getattr(trait, '__name__', '') if trait is not None else ''
+        if si is not None and nm:
+            _trait_seen(si, nm)
         if si is not None and nm and (nm in TRAIT_MEM or _wants('trait:' + nm)):
             on_trait(si, trait)
     _wrap(TraitTracker, '_add_trait', _after_trait)
