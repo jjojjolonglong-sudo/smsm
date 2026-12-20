@@ -42,7 +42,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.27'
+VERSION = '0.28'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -253,26 +253,26 @@ BITS = {
     'sentimentBit_Actor_EnamoredBy_Target_LT_Family_StepRelative': ('romance_step', '의붓 친척인 {o}와 로맨스가 시작됨', MID, 'pair'),
     'mentorshipBit_Actor_IsMenteeOf_Target': ('mentee', '{o}의 제자가 됨', MID, 'pair'),
     'mentorshipBit_Actor_IsMentorOf_Target': ('mentor', '{o}의 스승이 됨', MID, 'pair'),
-    'romantic_FirstKiss': ('kiss', '첫 키스', MID, 'pair'),
-    'romantic-HaveDoneWooHoo': ('woohoo', '첫 관계', MID, 'pair'),
-    'Khlas:Relationship_HadSexWith': ('woohoo', '첫 관계', MID, 'pair'),   # WickedWhims 애니메이션 팩 쪽 표시
-    'ShortTermBits_Arguments_HadArgument': ('fight', '싸움', WEAK, 'day'),
-    'lifeMilestoneBit_JustCaughtSimCheating': ('cheated_on', '바람피운 걸 알게 됨', STRONG, 'day'),
-    'lifeMilestoneBit_JustCaughtCheatingBySim': ('caught', '바람피우다 들킴', MID, 'day'),
-    'romantic_Target_CheatedWith_Actor': ('affair', '바람을 피움', MID, 'pair'),
-    'romantic-Widow': ('widow', '배우자를 잃음', STRONG, 'pair'),
-    'romantic-Widower': ('widow', '배우자를 잃음', STRONG, 'pair'),
-    'romantic_Target_LeftTheAlterOf_Actor': ('jilted', '결혼식장에서 버림받음', STRONG, 'day'),
+    'romantic_FirstKiss': ('kiss', '{o}와 첫 키스', MID, 'pair'),
+    'romantic-HaveDoneWooHoo': ('woohoo', '{o}와 첫 관계', MID, 'pair'),
+    'Khlas:Relationship_HadSexWith': ('woohoo', '{o}와 첫 관계', MID, 'pair'),   # WickedWhims 애니메이션 팩 쪽 표시
+    'ShortTermBits_Arguments_HadArgument': ('fight', '{o}와 싸움', WEAK, 'day'),
+    'lifeMilestoneBit_JustCaughtSimCheating': ('cheated_on', '{o}가 바람피운 걸 알게 됨', STRONG, 'day'),
+    'lifeMilestoneBit_JustCaughtCheatingBySim': ('caught', '바람피우다 {o}에게 들킴', MID, 'day'),
+    'romantic_Target_CheatedWith_Actor': ('affair', '{o}와 바람을 피움', MID, 'pair'),
+    'romantic-Widow': ('widow', '배우자 {o}를 잃음', STRONG, 'pair'),
+    'romantic-Widower': ('widow', '배우자 {o}를 잃음', STRONG, 'pair'),
+    'romantic_Target_LeftTheAlterOf_Actor': ('jilted', '결혼식장에서 {o}에게 버림받음', STRONG, 'day'),
 }
 # 상호작용 결과로 받는 것: 이름 앞부분 → (실패할 때 [건 쪽, 받은 쪽], 성공할 때 [건 쪽, 받은 쪽])
 ASKS = (
-    ('mixer_social_AskToBeBoyfriend', (('ask_no', '연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 말을 거절함', MID)), None),
-    ('mixer_social_AskToBeGirlfriend', (('ask_no', '연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 말을 거절함', MID)), None),
-    ('mixer_social_Propose_targeted_romance', (('propose_no', '청혼했다가 거절당함', STRONG), ('propose_refuse', '청혼을 거절함', MID)), None),
-    ('mixer_social_AskToBeBestFriends', (('bff_no', '단짝이 되자고 했다가 거절당함', MID), None), None),
+    ('mixer_social_AskToBeBoyfriend', (('ask_no', '{o}에게 연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 {o}의 말을 거절함', MID)), None),
+    ('mixer_social_AskToBeGirlfriend', (('ask_no', '{o}에게 연인이 되자고 했다가 거절당함', STRONG), ('ask_refuse', '연인이 되자는 {o}의 말을 거절함', MID)), None),
+    ('mixer_social_Propose_targeted_romance', (('propose_no', '{o}에게 청혼했다가 거절당함', STRONG), ('propose_refuse', '{o}의 청혼을 거절함', MID)), None),
+    ('mixer_social_AskToBeBestFriends', (('bff_no', '{o}에게 단짝이 되자고 했다가 거절당함', MID), None), None),
     ('mixer_social_BreakUp', None, ('dump', 'dumped')),
 )
-LIFE_FIRST = {'kiss': ('인생 첫 키스', STRONG), 'woohoo': ('인생 첫 관계', STRONG)}
+LIFE_FIRST = {'kiss': ('{o}와 인생 첫 키스', STRONG), 'woohoo': ('{o}와 인생 첫 관계', STRONG)}
 
 
 # ---------- 폴더·파일 ----------
@@ -1064,8 +1064,9 @@ def _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M
         m['ev'] = rk                             # 어떤 게임 사건에서 왔는지 (src는 smsm이 'smsm'으로 씀)
     if M is not None:
         m['mem'] = M.get('id')
-        if M.get('pic') in ('other', 'me'):
-            m['pic'] = M['pic']
+        who = M.get('who') or {'me': 'me'}.get(M.get('pic'))      # 작은 인물 사진: 상대(기본)·나·없음
+        if who in ('me', 'none'):
+            m['who'] = who
     if ref:
         m['ref'] = {a: b for a, b in ref.items() if b is not None}
     if ic:                                   # 사건이 정한 아이콘(직업군·나이·죽음 원인 등) — 연결표보다 먼저
@@ -1080,8 +1081,8 @@ def _add_one(si, kind, text, power, other, once, notify, ref, ic, ic2, at, rk, M
     r['mem'].append(m)
     _PEND.append((str(si.sim_id), r['name'], m))
     if notify and power >= MID:
-        face = other if m.get('pic') == 'other' else si if m.get('pic') == 'me' else None
-        _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m and not named else ''), ic, other, face)
+        pp = si if m.get('who') == 'me' else None if m.get('who') == 'none' else other    # 큰 그림은 늘 아이콘, 인물은 작게
+        _notify('추억', '%s · %s%s' % (_name(si), text, (' — ' + m['oname']) if 'oname' in m and not named else ''), ic, pp, None)
     _live()
     return m
 
@@ -1156,12 +1157,12 @@ def _parents_event(parent, partner, kind):
             if both:
                 add_memory(c, 'p_marry', '부모님이 결혼함', STRONG, None, once='p_marry:' + pair)
             else:
-                add_memory(c, 'p_remarry', '%s가 재혼함' % rel, STRONG, partner, once='p_remarry:' + pair, parts={'부모': rel})
+                add_memory(c, 'p_remarry', '%s가 {o}와 재혼함' % rel, STRONG, partner, once='p_remarry:' + pair, parts={'부모': rel})
         else:
             if both:
                 add_memory(c, 'p_divorce', '부모님이 이혼함', STRONG, None, once='p_divorce:' + pair)
             else:
-                add_memory(c, 'p_divorce', '%s가 이혼함' % rel, MID, partner, once='p_divorce:' + pair, parts={'부모': rel})
+                add_memory(c, 'p_divorce', '%s가 {o}와 이혼함' % rel, MID, partner, once='p_divorce:' + pair, parts={'부모': rel})
 
 
 # ---------- 출생·임신·죽음 ----------
@@ -1224,20 +1225,20 @@ def on_born(parent, babies):
             if int(p.sim_id) not in done:
                 done.add(int(p.sim_id))
                 if str(p.sim_id) in sci:
-                    add_memory(p, 'child_science', '과학의 힘으로 아이를 얻음', STRONG, b, once='child_born:%s' % b.sim_id,
+                    add_memory(p, 'child_science', '과학의 힘으로 아이 {o}를 얻음', STRONG, b, once='child_born:%s' % b.sim_id,
                                ref={'science': 1})
                 else:
-                    add_memory(p, 'child_born', '아이가 태어남', STRONG, b, once='child_born:%s' % b.sim_id)
+                    add_memory(p, 'child_born', '아이 {o}가 태어남', STRONG, b, once='child_born:%s' % b.sim_id)
             for gp in _parents(p):                               # 조부모 → 손주
                 g = _si(gp)
                 if g is not None and gp not in done:
                     done.add(gp)
-                    add_memory(g, 'grandchild_born', '손주가 태어남', MID, b, once='gc_born:%s' % b.sim_id)
+                    add_memory(g, 'grandchild_born', '손주 {o}가 태어남', MID, b, once='gc_born:%s' % b.sim_id)
             for sb in _siblings(p):                              # 부모의 형제자매 → 조카
                 s = _si(sb)
                 if s is not None and sb not in done:
                     done.add(sb)
-                    add_memory(s, 'nephew_born', '조카가 태어남', MID, b, once='nb:%s' % b.sim_id)
+                    add_memory(s, 'nephew_born', '조카 {o}가 태어남', MID, b, once='nb:%s' % b.sim_id)
         bp = set(_parents(b))
         for p in ps:                                             # 형제자매
             if p is None:
@@ -1248,11 +1249,11 @@ def on_born(parent, babies):
                     continue
                 cp = set(_parents(c))
                 if cp == bp:
-                    t = '동생이 태어남'
+                    t = '동생 {o}가 태어남'
                 elif _female(p):
-                    t = '동생이 태어남 (이부)'
+                    t = '동생 {o}가 태어남 (이부)'
                 else:
-                    t = '동생이 태어남 (이복)'
+                    t = '동생 {o}가 태어남 (이복)'
                 done.add(cid)
                 add_memory(c, 'sibling_born', t, STRONG, b, once='sb:%s' % b.sim_id)
 
@@ -1274,13 +1275,13 @@ def on_adopted(parent, child):
         if p is None or int(p.sim_id) in done:
             continue
         done.add(int(p.sim_id))
-        add_memory(p, 'adopt', '아이를 입양함', STRONG, child, once='adopt:%s' % child.sim_id)
+        add_memory(p, 'adopt', '아이 {o}를 입양함', STRONG, child, once='adopt:%s' % child.sim_id)
         for cid in _children(p):
             c = _si(cid)
             if c is None or cid == int(child.sim_id) or cid in done:
                 continue
             done.add(cid)
-            add_memory(c, 'sibling_adopted', '입양으로 형제자매가 생김', MID, child, once='sa:%s' % child.sim_id)
+            add_memory(c, 'sibling_adopted', '입양으로 형제자매 {o}가 생김', MID, child, once='sa:%s' % child.sim_id)
 
 
 def on_interaction(si, inter):
@@ -1747,7 +1748,7 @@ def on_pregnant(si, partner, science=False):
     elif _alien(partner) and not _alien(si):
         add_memory(si, 'pregnant_alien', '외계인 아이를 임신함', STRONG, None, once='day')
     else:
-        add_memory(si, 'pregnant', '임신함', STRONG, partner, once='day')
+        add_memory(si, 'pregnant', '{o}의 아이를 임신함', STRONG, partner, once='day')
 
 
 def on_death(dead):
@@ -1777,7 +1778,7 @@ def on_death(dead):
                 continue
             rel = _relation(me, dead)
             if rel:
-                add_memory(me, 'family_died', '%s%s %s 죽음' % (rel, _josa(rel, '이', '가'), cause), STRONG, dead, once='fd:%s' % dead.sim_id,
+                add_memory(me, 'family_died', '%s {o}가 %s 죽음' % (rel, cause), STRONG, dead, once='fd:%s' % dead.sim_id,
                            parts={'관계': rel, '원인': cause},
                            ic=gic)
 
@@ -1843,7 +1844,7 @@ def refresh_households():
                 add_memory(si, 'join', '새 가족과 살게 됨' + (' (%s)' % v[2] if v[2] else ''), MID, None, once='day', ref={'hh': v[0]},
                            parts={'가구': v[2]})
                 for m in mates:
-                    add_memory(_si(m), 'mate_in', '동거인이 생김', MID, si, once='day')
+                    add_memory(_si(m), 'mate_in', '{o}와 함께 살게 됨', MID, si, once='day')
             elif o[0] != v[0]:
                 was = by_hh_old.get(v[0], set())
                 if was - {sid}:
@@ -1852,10 +1853,10 @@ def refresh_households():
                     add_memory(si, 'split', '분가함', MID, None, once='day')
                 for m in (by_hh_old.get(o[0], set()) - {sid}):
                     if m in cur and cur[m][0] == o[0]:
-                        add_memory(_si(m), 'mate_out', '동거인이 떠남', MID, si, once='day')
+                        add_memory(_si(m), 'mate_out', '함께 살던 {o}가 떠남', MID, si, once='day')
                 for m in ([] if _fresh_member(si) else (was - {sid})):
                     if m in cur and cur[m][0] == v[0]:
-                        add_memory(_si(m), 'mate_in', '동거인이 생김', MID, si, once='day')
+                        add_memory(_si(m), 'mate_in', '{o}와 함께 살게 됨', MID, si, once='day')
             elif o[1] != v[1] and v[1] not in ('0', ''):
                 add_memory(si, 'move', '이사함', MID, None, once='move:%s' % v[1])
         for sid, o in old.items():
@@ -1866,7 +1867,7 @@ def refresh_households():
                 continue
             for m in (by_hh_old.get(o[0], set()) - {sid}):
                 if m in cur and cur[m][0] == o[0]:
-                    add_memory(_si(m), 'mate_out', '동거인이 떠남', MID, si, once='day')
+                    add_memory(_si(m), 'mate_out', '함께 살던 {o}가 떠남', MID, si, once='day')
     except Exception:
         _err('refresh_households')
     if cur != old:
@@ -2148,7 +2149,7 @@ try:                                                      # 성장 발달·인�
         if si is None or not nm or 'RetroactiveOnly' in nm:
             return
         rk = 'ms:' + nm
-        o = _ms_other(si, nm, a, k)
+        o = _ms_other(si, nm, a, k, r, self, milestone)
         if nm == 'infantMilestones_Generic_BirthAtHospital':
             _born_hospital(si)
             if _wants(rk):
@@ -2157,6 +2158,8 @@ try:                                                      # 성장 발달·인�
             add_memory(si, 'grow', GROW[nm], WEAK, o, once=rk, ref={'ms': nm}, rk=rk)
         elif nm in LIFE:
             kind, text, power = LIFE[nm]
+            if o is not None and nm in MS_O:
+                text = MS_O[nm]
             ref = {'ms': nm}
             act = MS_JOB.get(nm)
             if act:                                   # 직업 이정표 → 직업 추억(직업군 아이콘 + 사건 배지)으로
@@ -2187,12 +2190,25 @@ try:                                                      # 성장 발달·인�
                 _self_discovery(si, m)
         elif nm in _LIFE_OTHER or nm in ('infantMilestones_Generic_Birth', 'infantMilestones_Generic_BirthAtHome'):
             if _wants(rk):                            # 다른 길(관계 표시·출생)로도 받는 것 — 추억 목록에 넣었을 때만 이정표로도
-                add_memory(si, 'life', _gname(rk) or nm, MID, o, once=rk, ref={'ms': nm}, rk=rk)
+                add_memory(si, 'life', MS_O[nm] if o is not None and nm in MS_O else (_gname(rk) or nm), MID, o, once=rk, ref={'ms': nm}, rk=rk)
         else:                                         # 모드에 없던 이정표 — 게임 한국어 이름으로
             grow = nm.startswith('infantMilestones_') or nm.startswith('lifeMilestone_Toddler_')
             _log_new('성장 이정표' if grow else '인생 이정표', nm)
-            add_memory(si, 'grow' if grow else 'life', _gname(rk) or nm, WEAK if grow else MID, o,
+            add_memory(si, 'grow' if grow else 'life', MS_O[nm] if o is not None and nm in MS_O else (_gname(rk) or nm), WEAK if grow else MID, o,
                        once=rk, ref={'ms': nm}, rk=rk)
+    MS_O = {'lifeMilestone_BestFriend': '{o}와 단짝이 됨', 'lifeMilestone_CaughtCheatingBySim': '바람피우다 {o}에게 들킴',
+            'lifeMilestone_CaughtSimCheating': '{o}가 바람피운 걸 알게 됨', 'lifeMilestone_EndedRomanticRel': '{o}와 헤어짐',
+            'lifeMilestone_Engaged': '{o}와 약혼함', 'lifeMilestone_EngagementRejected': '{o}에게 청혼했다가 거절당함',
+            'lifeMilestone_FellInLove': '{o}와 사랑에 빠짐', 'lifeMilestone_FirstWoohoo': '{o}와 첫 관계',
+            'lifeMilestone_HadAffair': '{o}와 바람을 피움', 'lifeMilestone_HadSim': '아이 {o}가 태어남',
+            'lifeMilestone_Married': '{o}와 결혼함', 'lifeMilestone_SignificantOther': '{o}와 연인이 됨',
+            'lifeMilestone_Widowed': '배우자 {o}를 잃음', 'lifeMilestone_AdoptedSim': '아이 {o}를 입양함',
+            'lifeMilestone_Enemy': '{o}와 처음 원수가 됨', 'lifeMilestone_FirstFight': '{o}와 처음 크게 싸움',
+            'lifeMilestone_Toddler_FirstFriend': '{o}와 첫 친구가 됨', 'lifeMilestone_ResurrectedBySim': '{o} 덕분에 되살아남',
+            'lifeMilestone_ResurrectedSim': '{o}를 되살림', 'lifeMilestone_Life_CryptFriend': '지하 묘지에서 {o}와 친구가 됨',
+            'lifeMilestone_AdoptedPet': '반려동물 {o}를 들임', 'lifeMilestone_AdoptedTiger': '호랑이 {o}를 들임',
+            'lifeMilestone_Life_AdoptedHorse': '말 {o}를 들임', 'lifeMilestone_Life_FoalBirth': '망아지 {o}가 태어남',
+            'lifeMilestone_Life_HadSimGrim': '저승사자의 아이 {o}를 얻음'}
     MS_JOB = {'lifeMilestone_GotJob': 'start', 'lifeMilestone_QuitJob': 'quit', 'lifeMilestone_GotFired': 'fired',
               'lifeMilestone_GotLaidOff': 'laidoff', 'lifeMilestone_Retired': 'retire',
               'lifeMilestone_ReachedTopOfCareer': 'top', 'lifeMilestone_FirstPromotion': 'promote'}
@@ -2243,14 +2259,25 @@ MS_NEW_PET = ('lifeMilestone_AdoptedPet', 'lifeMilestone_Life_AdoptedHorse', 'li
 MS_NEW_KID = ('lifeMilestone_AdoptedSim', 'lifeMilestone_HadSim', 'lifeMilestone_Life_HadSimGrim')
 
 
-def _ms_other(si, nm, a, k):
+def _ms_other(si, nm, a, k, r=None, tr=None, ms=None):
     """이정표의 상대: 게임이 넘겨준 심 → 없으면 새로 들어온 반려동물·아이"""
     try:
-        for c in list(a) + list(k.values()):
+        cs = list(a) + list(k.values()) + ([r] if r is not None else [])
+        try:                                                    # 트래커가 들고 있는 이 이정표의 기록
+            for an in ('get_milestone_data', '_get_milestone_data', 'get_data'):
+                f = getattr(tr, an, None)
+                if f is not None and ms is not None:
+                    try:
+                        cs.append(f(ms))
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+        for c in cs:
             x = _sim_of(c, si)
             if x is not None:
                 return x
-            for at in ('target_sim_info', 'target_sim', 'other_sim_info', 'other_sim'):
+            for at in ('target_sim_info', 'target_sim', 'other_sim_info', 'other_sim', 'target_sim_id', '_target_sim_id', 'other_sim_id'):
                 x = _sim_of(getattr(c, at, None), si)
                 if x is not None:
                     return x
