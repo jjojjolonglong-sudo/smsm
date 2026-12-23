@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.29 (2026-12-23)
+# smsm 추억 모드 — 0.30 (2026-12-23)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -42,7 +42,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.29'
+VERSION = '0.30'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -1627,7 +1627,7 @@ def on_aged(si):
         try:
             a = AGE_KO.get(int(si.age), str(si.age))
             k = AGE_KIND.get(int(si.age), 'age')
-            ic = _pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),)))
+            ic = _ICO['map'].get(k) or _pick(*(AGE_ICONS.get(k) or (ICON_DEF.get(k),)))     # sscc에서 고른 것 먼저
             if int(si.age) == 128:                   # 아기 → 영아: 케이크가 없어서 생일 문구 없이
                 add_memory(si, k, '%s%s 됨' % (a, _josa(a, '이', '가')), MID, None, once='age:%s' % a, ic=ic, parts={'나이': a},
                            at=(w0, t0) if w0 else None)
@@ -2473,13 +2473,14 @@ NB_TRAIT = (
     '32fe9ff397ddcf09 c86f1d9f8f5af50e af5db10d90d9a2aa 292bcad7db5961ac 64f6638948be6c91 3244956d97e7793e '
     'ca7e9f800e014016 42e4e5e4fd94f29d cbed2dda93f16edd '
 ).split()
-NB_AGE = 'ca10865f1fddbf3e d435cebaf36bc698 be62795c4c1d04ac 810e3a4d4bf15fbc 566c5f2e67902290'.split()
+NB_AGE = 'c5485d525f34bcf9 ca10865f1fddbf3e d435cebaf36bc698 be62795c4c1d04ac 810e3a4d4bf15fbc 566c5f2e67902290'.split()
 NB_SELF = '78c32cb332eb7df4'                # 자아 발견
 NB_ICON = 'smsm:notebook:icon'
 NB_ICON_L = 'smsm:notebook:icon_large'
+NB_ICON_T = 'smsm:notebook:tab'
 NB_SUB = 0x0A510000                         # 탭 번호 시작 (게임·다른 모드와 안 겹치는 자리)
 NB_RECENT = 30
-NB_TABS = (('영유아', ('아기', '영아', '유아'), '99ebd3c4d1ac0a61'), ('어린이', ('어린이',), 'ca10865f1fddbf3e'),
+NB_TABS = (('영유아', ('아기', '영아', '유아'), '9cbd2b5a99920c18'), ('어린이', ('어린이',), 'ca10865f1fddbf3e'),
            ('청소년', ('청소년',), 'd435cebaf36bc698'), ('청년', ('청년',), 'be62795c4c1d04ac'),
            ('중년', ('중년',), '810e3a4d4bf15fbc'), ('노년', ('노년',), '566c5f2e67902290'))
 NB_NOPIC = '30f0846c783606f9'               # 게임의 '그림 없음' 라마
@@ -2573,13 +2574,43 @@ def _nb_list(si):
     return out
 
 
+NB_OLDK = {'born': 'born_home', 'age': 'age_ya', 'breakup': 'dumped'}
+_NBTXT = {}
+
+
+def _nb_ic(m):
+    """보여 줄 아이콘 — 지금 sscc 설정을 따름(smsm과 같음). 아이콘을 적기 전에 남은 옛 추억도 여기서 찾음
+    사건이 정한 것(icf) > 만든 추억에서 고른 것 > 연결.json > 적힌 것 > 글로 찾은 이정표 > 기본"""
+    k = m.get('kind') or ''
+    ok = lambda x: x and x != NB_NOPIC
+    if m.get('icf') and ok(m.get('ic')):
+        return m['ic']
+    ev = m.get('ev') or 'kind:' + k
+    Ms = _RULES.get('idx', {}).get(ev) or []
+    for M in [x for x in Ms if x.get('id') == m.get('mem')] or ([] if m.get('mem') else Ms):
+        if ok(M.get('ic')):
+            return M['ic']
+    if ok(_ICO['map'].get(k)):
+        return _ICO['map'][k]
+    if ok(m.get('ic')):
+        return m['ic']
+    if not _NBTXT:                                         # '첫걸음' → 그 이정표
+        _NBTXT.update((v, n) for n, v in GROW.items())
+        _NBTXT.update((v[1], n) for n, v in LIFE.items())
+    n = _NBTXT.get((m.get('text') or '').strip())
+    if n and ok(_ICO['ms'].get(n)):
+        return _ICO['ms'][n]
+    ic = icon_for(k, m.get('ref')) or ICON_DEF.get(NB_OLDK.get(k))
+    return ic if ok(ic) else None
+
+
 def _nb_entry(e, m, n, si, pairs, pend):
     from distributor.rollback import ProtocolBufferRollback
     e.entry_message = _nb_txt(_nb_row(m))
     e.entry_id = n
-    ic, ic2 = m.get('ic'), m.get('ic2')
-    if not ic or ic == NB_NOPIC:
-        ic = '99ebd3c4d1ac0a61' if (m.get('when') or {}).get('age') in ('아기', '영아') else None
+    ic, ic2 = _nb_ic(m), m.get('ic2')
+    if not ic2 and (m.get('kind') or '').startswith('age_') and (m.get('ref') or {}).get('bday') is not None:
+        ic2 = BDAY_BADGE[1 if m['ref']['bday'] else 0]
     both = bool(ic2) and (ic, ic2) in pairs
     e.entry_icon = _nb_icon(_nb_badged(ic, ic2) if both else ic if ic else _fnv64(NB_ICON))
     e.new_entry = m.get('id') in pend and m.get('id') not in _NB['seen']
@@ -2622,10 +2653,11 @@ def _nb_add(msg, si):
     """수첩 묶음에 '추억' 카테고리를 얹음"""
     from distributor.rollback import ProtocolBufferRollback
     from ui.notebook_tuning import NotebookEntryType
+    _icons_load()                                          # sscc에서 방금 바꾼 아이콘도 바로
     ms = _nb_list(si)
     if not ms:
         return False
-    tabs = [('최근', [m for a, m in reversed(ms)][:NB_RECENT], _fnv64(NB_ICON))]
+    tabs = [('최근', [m for a, m in reversed(ms)][:NB_RECENT], _fnv64(NB_ICON_T))]
     known = set()
     for name, ages, ic in NB_TABS:
         known.update(ages)
@@ -2634,7 +2666,7 @@ def _nb_add(msg, si):
             tabs.append((name, L, ic))
     rest = [m for a, m in ms if a not in known]
     if rest:
-        tabs.append(('그 밖', rest, _fnv64(NB_ICON)))
+        tabs.append(('그 밖', rest, _fnv64(NB_ICON_T)))
     pairs = _nb_pairs()
     pend = set(x[2].get('id') for x in _PEND)
     before = len(msg.categories)

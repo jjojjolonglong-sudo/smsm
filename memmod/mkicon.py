@@ -52,5 +52,14 @@ def draw(size, out):
     photo(c, 80, 70, 10, ((0, (1, .90, .66)), (1, (1, .76, .62))), True)
     s.write_to_png(out)
 
+def tab(size, out):
+    """'최근' 탭 — 고르지 않은 탭은 게임이 그림자(투명도)만 회색으로 칠하므로 사진 창을 뚫어 모양이 보이게"""
+    s = C.ImageSurface(C.FORMAT_ARGB32, size, size); c = C.Context(s); c.scale(size / 128, size / 128)
+    c.translate(64, 64); c.rotate(math.radians(8))
+    rr(c, -44, -52, 88, 104, 9); rr(c, -32, -40, 64, 62, 4)
+    c.set_fill_rule(C.FILL_RULE_EVEN_ODD); c.set_source_rgb(.13, .33, .66); c.fill()
+    heart(c, 0, -9, 21); c.set_source_rgb(.90, .22, .36); c.fill()
+    s.write_to_png(out)
+
 if __name__ == '__main__':
-    draw(128, '추억아이콘.png'); draw(512, '추억아이콘_큰.png')
+    draw(256, '추억아이콘.png'); draw(512, '추억아이콘_큰.png'); tab(256, '추억아이콘_탭.png')

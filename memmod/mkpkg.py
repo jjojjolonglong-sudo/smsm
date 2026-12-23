@@ -1,7 +1,7 @@
 """smsm_memories.package 만들기 — 심 메뉴 '추억 보기' 상호작용 튜닝 + 글(STBL) + 수첩 그림(0.29)
 python3 mkpkg.py <나갈 파일> <smsm_공용/아이콘 폴더>
 수첩 그림 = 추억 아이콘 2개 + 배지를 얹은 아이콘(직업×사건, 나이×생일, 자아 발견×특성). 조합 목록은 smsm_mem.py의 NB_*"""
-import io, os, re, struct, sys
+import io, os, re, struct, sys, zlib
 
 def fnv32(s):
     h = 0x811C9DC5
@@ -45,10 +45,34 @@ base = fnv64('smsm:memories_strings') & 0x00FFFFFFFFFFFFFF
 for loc in range(0x00, 0x13):                            # 모든 언어 칸에 같은 글 (한국어 게임에서 보이게)
     res.append((0x220557DA, 0x80000000, (loc << 56) | base, stbl([(KEY, TEXT)])))
 
-PNG = 0x2F7D0004
+IMG = 0x00B2D882        # 게임이 읽는 그림 종류 = DDS(DST5). PNG(0x2F7D0004)로 넣으면 '그림 없음' 라마가 나옴
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-def badge_png(big, small, left=False, size=96):
+def dst5(im):
+    """RGBA 그림 → 게임 모드들이 쓰는 DST5 (DXT5 블록을 네 갈래로 모은 것, 밉맵 하나)"""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    w, h = im.size
+    # 투명한 곳에 가까운 색을 채워 가장자리에 검은 테가 생기지 않게
+    a = im.getchannel('A'); base = im.copy()
+    for r in (1, 2, 4, 8):
+        b = base.convert('RGBa').filter(ImageFilter.GaussianBlur(r)).convert('RGBA')
+        b.alpha_composite(base); base = b
+    rgb = base.convert('RGB').convert('RGBA'); rgb.putalpha(a)
+    keep = np.asarray(base)[..., :3]; arr = np.dstack([keep, np.asarray(a)]).astype('uint8')
+    f = io.BytesIO(); Image.fromarray(arr, 'RGBA').save(f, 'DDS', pixel_format='DXT5')
+    b = np.frombuffer(f.getvalue()[128:], 'uint8').reshape(-1, 16)
+    head = bytearray(128); head[0:4] = b'DDS '
+    struct.pack_into('<7I', head, 4, 124, 0x81007, h, w, w * h, 0, 1)
+    struct.pack_into('<2I', head, 76, 32, 4); head[84:88] = b'DST5'; struct.pack_into('<I', head, 108, 0x1000)
+    return bytes(head) + b[:, 0:2].tobytes() + b[:, 8:12].tobytes() + b[:, 2:8].tobytes() + b[:, 12:16].tobytes()
+
+def own(name, size):
+    from PIL import Image
+    im = Image.open(os.path.join(HERE, name)).convert('RGBA')
+    return dst5(im.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA') if im.width != size else im)
+
+def badge_img(big, small, left=False, size=64):
     """아이콘 오른쪽 아래(left면 왼쪽 아래)에 배지 — smsm 타임라인처럼 배지에 흰 테를 둘러 구분"""
     from PIL import Image, ImageFilter
     def load(p, n):
@@ -58,17 +82,17 @@ def badge_png(big, small, left=False, size=96):
         # 투명한 곳의 색이 가장자리에 번지지 않게 알파를 곱한 채로 크기 조절
         return im.convert('RGBa').resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).convert('RGBA')
     c = Image.new('RGBA', (size, size))
-    a = load(big, size - 8)
-    c.alpha_composite(a, ((size - 8 - a.width) // 2 + (8 if left else 0), (size - 8 - a.height) // 2))
-    n = round(size * .44)
+    a = load(big, size - 5)
+    c.alpha_composite(a, ((size - 5 - a.width) // 2 + (5 if left else 0), (size - 5 - a.height) // 2))
+    n = round(size * .46)
     b = load(small, n)
     lay = Image.new('RGBA', (size, size))
-    lay.alpha_composite(b, ((2 if left else size - 2 - n) + (n - b.width) // 2, size - 2 - n + (n - b.height) // 2))
+    lay.alpha_composite(b, ((1 if left else size - 1 - n) + (n - b.width) // 2, size - 1 - n + (n - b.height) // 2))
     al = lay.getchannel('A')
-    rim = al.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.6))
+    rim = al.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.4))
     w = Image.new('RGBA', (size, size), (255, 255, 255, 255)); w.putalpha(rim)
     c.alpha_composite(w); c.alpha_composite(lay)
-    f = io.BytesIO(); c.save(f, 'PNG'); return f.getvalue()
+    return dst5(c)
 
 def notebook_images(folder):
     src = open(os.path.join(HERE, 'smsm_mem.py'), encoding='utf-8').read()
@@ -79,11 +103,12 @@ def notebook_images(folder):
     pairs = [(a, b) for a in ns['NB_JOB'] for b in ns['JOB_BADGE'].values()]
     pairs += [(a, b) for a in ns['NB_AGE'] for b in ns['BDAY_BADGE'].values()] + [(ns['NB_SELF'], t) for t in ns['NB_TRAIT']]
     pairs = list(dict.fromkeys(pairs))
-    out = [(PNG, 0, fnv64('smsm:notebook:icon'), open(os.path.join(HERE, '추억아이콘.png'), 'rb').read()),
-           (PNG, 0, fnv64('smsm:notebook:icon_large'), open(os.path.join(HERE, '추억아이콘_큰.png'), 'rb').read())]
+    out = [(IMG, 0, fnv64('smsm:notebook:icon'), own('추억아이콘.png', 64)),
+           (IMG, 0, fnv64('smsm:notebook:icon_large'), own('추억아이콘_큰.png', 512)),
+           (IMG, 0, fnv64('smsm:notebook:tab'), own('추억아이콘_탭.png', 64))]
     P = lambda i: os.path.join(folder, i + '.png')
     for a, b in pairs:
-        out.append((PNG, 0, fnv64('smsm:ic2:%s:%s' % (a, b)), badge_png(P(a), P(b), a in ns['NB_JOB'])))   # 직업 그림은 오른쪽 아래에 분야 표시가 있어서 왼쪽에
+        out.append((IMG, 0, fnv64('smsm:ic2:%s:%s' % (a, b)), badge_img(P(a), P(b), a in ns['NB_JOB'])))   # 직업 그림은 오른쪽 아래에 분야 표시가 있어서 왼쪽에
     return out
 
 if len(sys.argv) > 2:
@@ -92,7 +117,10 @@ if len(sys.argv) > 2:
 def dbpf(res):
     parts = []; ix = []; off = 96
     for t, g, i, d in res:
-        ix.append(struct.pack('<IIIIIIIHH', t, g, i >> 32, i & 0xFFFFFFFF, off, len(d) | 0x80000000, len(d), 0, 1))
+        raw = len(d); comp = 0
+        if t == IMG:
+            d = zlib.compress(d, 9); comp = 0x5A42
+        ix.append(struct.pack('<IIIIIIIHH', t, g, i >> 32, i & 0xFFFFFFFF, off, len(d) | 0x80000000, raw, comp, 1))
         parts.append(d); off += len(d)
     data = b''.join(parts); idx = b''.join(ix)
     idx = struct.pack('<I', 0) + idx
