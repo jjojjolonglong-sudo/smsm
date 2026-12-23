@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.27 (2026-12-20)
+# smsm 추억 모드 — 0.29 (2026-12-23)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -42,7 +42,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.28'
+VERSION = '0.29'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -2436,8 +2436,286 @@ except Exception:
     _err('inject trait')
 
 
+# ---------- 0.29: 수첩에 '추억' 섹션 ----------
+# 게임이 수첩을 열 때 보내는 묶음(NotebookView) 끝에 '추억' 카테고리를 하나 더 얹음.
+#   세이브의 수첩 기록에는 아무것도 넣지 않음 → 모드를 빼도 세이브에 남는 것 없음
+#   탭: 최근(새 것부터 30개) · 영유아 · 어린이 · 청소년 · 청년 · 중년 · 노년(시간순) — 추억이 있는 나이만
+#   한 줄: 아이콘(배지 얹은 그림) + 제목 + 나이 ○○일차 / 누르면 날짜·함께한 심
+#   배지 얹은 그림은 smsm_memories.package에 미리 합쳐 둔 것(mkpkg.py) — 아래 두 목록에 있는 조합만
+NB_JOB = (
+    '3e06dbdefd035ecf 66c54db88f7a7634 d0da0c62aabf7fa2 9d4fa16db95c0ae5 ba76325ac82682c8 1ac8bd86a56ac129 '
+    '56cb427da830e086 f1df2221833f070f 32f2ce86c366f305 c416bf0abdb38640 63abff67b8d0999b 01c5c0a5791b9c56 '
+    '43448eca45b5d215 8c0e5c1fa91cdf5b 18684c80ed25b623 e92891fa5e1ea302 0aabee9a9c7ee30f 8b41652c8e181d6a '
+    'cfdb5c421e349223 463dc90d01ad3630 8388137b8528669a 7bdb42ccd3a3277a 0120f2e086e35949 9e78280b0849b0c0 '
+    'bd1cf385f01ab89b 522114564493c1f7 a61fd65f7a9779a3 ced9330ec2c193e9 78d20350275692df cfb7ef4e157d0d6e '
+    '1c4f8edfd4b2f46c 8ca3ac7b34f524ac 828398af6f6262ec 423f90204efe5f6e 9f6699766383dd89 7267bba53c1bb7cb '
+    '50792c1c13e74d0c 13a60bc92bc1b9b5 a86cbb7614dc9bdb 630de6c0ec54af0d 10fa66fc80563c0f 27a43db7b8ad7d22 '
+    '0ded987738a7636d 334cffe348815361 d968d6512ae835c1 a2e451bca819da65 7e10457cfc46f451 cd42def803375a86 '
+    'cb67f431395fb587 26d5f889fcbd7bd2 8a7a9b7e77b47f86 f73997fbc20207ff 256fb74d835d2542 343f4b466405f180 '
+    '25c2c2b5fde7b6ed aaa8c7bf0d5cfed3 e77b439e6b0277b9 f1133b14fb6c9332 092a9f9bfb1ef5ef 7e42e6299cd8def7 '
+    'fdcf03b4cf03972d ff848a6ebc2daeec 6bb1b53e2dd17b1d 01feb863e57a7a67 05dcaedf2b7e0368 3dcf148e27d00945 '
+    '3353d21e88bf6ba0 c3361b0775df369c ae9be3a31e8a9f9d e3067d02f329dbf1 3478431ee1fe6739 bd328d48cdec8e1f '
+    'db872f748e42293d e8bd9466b7f321e0 a61ad80108f226ac 82469bde879f81d2 1f267aad226898c5 3414ad50774cf2ef '
+    '0c884f4ad73918f6 5048182aeeb166d6 d717e7d6819945e0 48703ca42b34b38f c6423bc4458fa9ad d32344563021facd '
+    '17b131133381dd3d 392bfafd15abdf4b bd8b5595b9d6e694 '
+).split()
+NB_TRAIT = (
+    '072332b836adf10a e9210ace5b40e587 6d541e94076b4cf9 5e38e1d4cc1b384f 8a56c7f9ebe8db4b cfd751132b7f4196 '
+    'cfc547bc4742a87a 9229515cd5c4a9d3 15d6a48ff9bafe98 09481da496b04a84 4ab232629d5e7db6 24cf8ef520a615e4 '
+    '4dce48b2f0701a01 7f63b3f2735de877 27229779548db0d5 c8b3377565ce04eb 2b1d206a4bfd8f2c 7a49d224c850438e '
+    '82bf68d5ee82ceba 2595025ece510ab8 819dd321c403d952 356d64a18923e423 cbbc4fd78a5f1f44 b7842facf4c42b0b '
+    '8b841c91497034a5 b2cd732013bab94d 0187382390322d43 cbd1907eff85095e f2dcb0e1a0f4e79b ddc123abb83228aa '
+    '6fd7020a04e1486b c4ec3e0a68620978 9b193440febf400e 68a9e44cbda95f97 e3530b4429967495 8a1e08a029947a27 '
+    '1179a319fa04d640 21c06831f0fef59e e522161c9ae24cce 6191703e01cfd0a6 c237863f2f0e61ff 178ea788cccac349 '
+    '4fef0318357ca706 47ffeedf30c4b115 24132068c93561df 98b632bd368e9ac4 551ab738daff3f65 d1819477f4137c2c '
+    '8e3b16da70b2bbb4 e6b9a15e2d2e7ebd 197914e9e39704be 0f53b2a9a4b1d630 93012c7cddd2e971 253c73e11078a5ec '
+    '0b36da98026abd70 dde2e438af29802a 8c1fe2e0cd652185 63acaac810315841 e33842a8723af16e a4832ee07d368dc7 '
+    '32fe9ff397ddcf09 c86f1d9f8f5af50e af5db10d90d9a2aa 292bcad7db5961ac 64f6638948be6c91 3244956d97e7793e '
+    'ca7e9f800e014016 42e4e5e4fd94f29d cbed2dda93f16edd '
+).split()
+NB_AGE = 'ca10865f1fddbf3e d435cebaf36bc698 be62795c4c1d04ac 810e3a4d4bf15fbc 566c5f2e67902290'.split()
+NB_SELF = '78c32cb332eb7df4'                # 자아 발견
+NB_ICON = 'smsm:notebook:icon'
+NB_ICON_L = 'smsm:notebook:icon_large'
+NB_SUB = 0x0A510000                         # 탭 번호 시작 (게임·다른 모드와 안 겹치는 자리)
+NB_RECENT = 30
+NB_TABS = (('영유아', ('아기', '영아', '유아'), '99ebd3c4d1ac0a61'), ('어린이', ('어린이',), 'ca10865f1fddbf3e'),
+           ('청소년', ('청소년',), 'd435cebaf36bc698'), ('청년', ('청년',), 'be62795c4c1d04ac'),
+           ('중년', ('중년',), '810e3a4d4bf15fbc'), ('노년', ('노년',), '566c5f2e67902290'))
+NB_NOPIC = '30f0846c783606f9'               # 게임의 '그림 없음' 라마
+_NB = {'open': False, 'seen': set()}
+
+
+def _nb_pairs():
+    """배지를 얹어 둔 (아이콘, 배지) 조합"""
+    s = set((a, b) for a in NB_JOB for b in JOB_BADGE.values())
+    s.update((a, b) for a in NB_AGE for b in BDAY_BADGE.values())
+    s.update((NB_SELF, t) for t in NB_TRAIT)
+    return s
+
+
+def _fnv64(s):
+    h = 0xCBF29CE484222325
+    for b in s.lower().encode('utf-8'):
+        h = (h * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+        h ^= b
+    return h
+
+
+def _nb_badged(ic, ic2):
+    return _fnv64('smsm:ic2:%s:%s' % (ic, ic2))
+
+
+def _nb_esc(s):
+    return str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def _nb_txt(s):
+    return LocalizationHelperTuning.get_raw_text(s)
+
+
+def _nb_icon(inst):
+    from distributor.shared_messages import IconInfoData, create_icon_info_msg
+    key = sims4.resources.get_resource_key(inst if isinstance(inst, int) else int(inst, 16), sims4.resources.Types.PNG)
+    return create_icon_info_msg(IconInfoData(icon_resource=key))
+
+
+def _nb_face(si):
+    from distributor.shared_messages import IconInfoData, create_icon_info_msg
+    return create_icon_info_msg(IconInfoData(obj_instance=si))
+
+
+def _nb_age(w):
+    return '%s %s일차' % (w['age'], w['aday']) if w.get('age') and w.get('aday') else w.get('age') or ''
+
+
+def _nb_title(m):
+    t = m.get('text') or ''
+    if m.get('oname') and not m.get('named') and m['oname'] not in t:
+        t += ' — ' + m['oname']
+    return t
+
+
+def _nb_row(m):
+    """제목 + 나이. 한 줄에 안 들어가는 제목은 글씨를 줄이고, 두 줄도 넘으면 줄임(펼치면 다 보임)"""
+    t = _nb_title(m)
+    n = sum(1.0 if ord(c) > 0x2E7F else 0.55 for c in t)
+    size, sub = (15, 11) if n <= 17 else (12, 10)
+    if n > 40:
+        t = t[:38].rstrip() + '…'
+    a = _nb_age(m.get('when') or {})
+    if m.get('est'):
+        a += ' · 추정'
+    s = "<font size='%d'>%s</font>" % (size, _nb_esc(t))
+    return s + ("\n<font size='%d' color='#7A6A55'>%s</font>" % (sub, _nb_esc(a)) if a else '')
+
+
+def _nb_day(w):
+    """'1년차 봄 3일 20:47' · '게임 10일째'"""
+    a = []
+    if 'season' in w and w.get('year', 1) >= 1:
+        a.append('%s%s %d일' % ('%d년차 ' % w['year'] if 'year' in w else '', w['season'], w.get('sday', 0)))
+    if isinstance(w.get('day'), int):
+        a.append('게임 %d일째' % w['day'] if w['day'] >= 1 else '게임 시작 %d일 전' % (1 - w['day']))
+    s = ' · '.join(a)
+    return s + (' ' + w['hm'] if w.get('hm') else '')
+
+
+def _nb_list(si):
+    """이 심의 추억 (smsm에서 고친 것까지) — 시간순. 나이가 없는 추억은 바로 앞 추억의 나이로 묶음"""
+    d = _apply(_read(_DATA.get('slot')), list(_PEND), list(_DROP))
+    r = d['sims'].get(str(si.sim_id))
+    ms = sorted((r or {}).get('mem') or [], key=lambda m: (_mtick(m), m.get('t', 0)))
+    out, age = [], None
+    for m in ms:
+        age = (m.get('when') or {}).get('age') or age
+        out.append((age, m))
+    return out
+
+
+def _nb_entry(e, m, n, si, pairs, pend):
+    from distributor.rollback import ProtocolBufferRollback
+    e.entry_message = _nb_txt(_nb_row(m))
+    e.entry_id = n
+    ic, ic2 = m.get('ic'), m.get('ic2')
+    if not ic or ic == NB_NOPIC:
+        ic = '99ebd3c4d1ac0a61' if (m.get('when') or {}).get('age') in ('아기', '영아') else None
+    both = bool(ic2) and (ic, ic2) in pairs
+    e.entry_icon = _nb_icon(_nb_badged(ic, ic2) if both else ic if ic else _fnv64(NB_ICON))
+    e.new_entry = m.get('id') in pend and m.get('id') not in _NB['seen']
+    e.is_sortable = False
+    e.is_new_item_sortable = False
+    who = None if m.get('who') == 'none' else si if m.get('who') == 'me' else _si(m['other']) if m.get('other') else None
+    rows = []
+    t = _nb_title(m)
+    if sum(1.0 if ord(c) > 0x2E7F else 0.55 for c in t) > 40:
+        rows.append((_nb_esc(t), None))
+    day = _nb_day(m.get('when') or {})
+    if day:
+        rows.append((_nb_esc(day), None))
+    if who is not None:
+        rel = None
+        if who is not si:
+            try:
+                rel = _relation(si, who)
+            except Exception:
+                pass
+        rows.append((_nb_esc((rel + ' ' if rel else '') + _name(who)), _nb_face(who)))
+    elif m.get('oname') and m.get('who') != 'none':        # 게임에서 사라진 심은 이름만
+        rows.append((_nb_esc(m['oname']), None))
+    if ic2 and not both:                                   # 합쳐 둔 그림이 없는 배지는 아래 줄에
+        tr = (m.get('ref') or {}).get('trait')
+        rows.append((_nb_esc((_gname('trait:' + tr) if tr else '') or t), _nb_icon(ic2)))
+    if m.get('id') in pend:
+        rows.append(("<font color='#A0703C'>게임을 저장하면 함께 저장돼요</font>", None))
+    for text, icon in rows:
+        with ProtocolBufferRollback(e.entry_list) as x:
+            x.item_message = _nb_txt(text)
+            x.item_count = 0
+            x.item_total = 0
+            x.new_item = False
+            if icon is not None:
+                x.item_icon = icon
+
+
+def _nb_add(msg, si):
+    """수첩 묶음에 '추억' 카테고리를 얹음"""
+    from distributor.rollback import ProtocolBufferRollback
+    from ui.notebook_tuning import NotebookEntryType
+    ms = _nb_list(si)
+    if not ms:
+        return False
+    tabs = [('최근', [m for a, m in reversed(ms)][:NB_RECENT], _fnv64(NB_ICON))]
+    known = set()
+    for name, ages, ic in NB_TABS:
+        known.update(ages)
+        L = [m for a, m in ms if a in ages]
+        if L:
+            tabs.append((name, L, ic))
+    rest = [m for a, m in ms if a not in known]
+    if rest:
+        tabs.append(('그 밖', rest, _fnv64(NB_ICON)))
+    pairs = _nb_pairs()
+    pend = set(x[2].get('id') for x in _PEND)
+    before = len(msg.categories)
+    with ProtocolBufferRollback(msg.categories) as c:
+        c.enum_name = 'SmsmMemories'
+        c.category_name = _nb_txt('추억')
+        c.category_icon = _nb_icon(_fnv64(NB_ICON))
+        c.category_large_icon = _nb_icon(_fnv64(NB_ICON_L))
+        if hasattr(c, 'display_subcategory_title'):
+            c.display_subcategory_title = True
+        n = 0
+        for k, (name, L, ic) in enumerate(tabs):
+            with ProtocolBufferRollback(c.subcategories) as s:
+                s.subcategory_id = NB_SUB + k
+                s.subcategory_name = _nb_txt(name)
+                s.subcategory_icon = _nb_icon(ic)
+                s.subcategory_tooltip = _nb_txt(name)
+                if hasattr(s, 'entry_type'):
+                    s.entry_type = NotebookEntryType.EXPANDABLE_DATA
+                s.is_sortable = False
+                s.is_new_entry_sortable = False
+                for m in L:
+                    n += 1
+                    with ProtocolBufferRollback(s.entries) as e:
+                        _nb_entry(e, m, n, si, pairs, pend)
+    if len(msg.categories) <= before:
+        return False
+    _NB['seen'] |= pend
+    if _NB['open']:                                        # '추억 보기'로 열면 바로 추억 쪽으로
+        msg.selected_category_index = before
+        msg.selected_subcategory_index = 0
+        msg.open_page = True
+    return True
+
+
+def open_notebook(si):
+    """수첩을 추억 쪽으로 바로 열기 — 추억이 없거나 수첩이 없는 심이면 False"""
+    tr = getattr(si, 'notebook_tracker', None)
+    if tr is None or not _NB.get('ok') or not _nb_list(si):
+        return False
+    _NB['open'], _NB['done'] = True, False
+    try:
+        tr.generate_notebook_information()
+    finally:
+        _NB['open'] = False
+    return _NB['done']
+
+
+try:
+    from notebook.notebook_tracker import NotebookTrackerSimInfo as _NBT
+    _nb_draw0 = _NBT.draw_temporary_entries
+    _nb_seen0 = _NBT.mark_entry_as_seen
+
+    def _nb_draw(self, notebook_msg, *a, **k):
+        r = _nb_draw0(self, notebook_msg, *a, **k)
+        try:
+            if _LIVE[0]:
+                _NB['done'] = _nb_add(notebook_msg, self._owner)
+        except Exception:
+            _err('notebook')
+        return r
+
+    def _nb_seen(self, subcategory_id, entry_id, *a, **k):
+        if NB_SUB <= int(subcategory_id) < NB_SUB + 32:    # 추억 줄을 펼칠 때 오는 신호 — 게임 기록에서 찾지 않게
+            return None
+        return _nb_seen0(self, subcategory_id, entry_id, *a, **k)
+    _NBT.draw_temporary_entries = _nb_draw
+    _NBT.mark_entry_as_seen = _nb_seen
+    _NB['ok'] = True
+except Exception:
+    _err('inject notebook')
+
+
 # ---------- 추억 보기 (이번 판: 치트 창 `memories`) ----------
 def show_memories_for(si, sim=None):
+    try:
+        c = services.client_manager().get_first_client()
+        if c is not None and c.active_sim_info is si and open_notebook(si):     # 지금 고른 심은 수첩으로
+            return
+    except Exception:
+        _err('open_notebook')
     d = _apply(_read(_DATA.get('slot')), list(_PEND), list(_DROP))    # smsm에서 고친 것까지
     r = d['sims'].get(str(si.sim_id))
     lines = []
