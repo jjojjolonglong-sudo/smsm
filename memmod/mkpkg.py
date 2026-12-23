@@ -104,8 +104,7 @@ def notebook_images(folder):
     pairs += [(a, b) for a in ns['NB_AGE'] for b in ns['BDAY_BADGE'].values()] + [(ns['NB_SELF'], t) for t in ns['NB_TRAIT']]
     pairs = list(dict.fromkeys(pairs))
     out = [(IMG, 0, fnv64('smsm:notebook:icon'), own('추억아이콘.png', 64)),
-           (IMG, 0, fnv64('smsm:notebook:icon_large'), own('추억아이콘_큰.png', 512)),
-           (IMG, 0, fnv64('smsm:notebook:tab'), own('추억아이콘_탭.png', 64))]
+           (IMG, 0, fnv64('smsm:notebook:icon_large'), own('추억아이콘_큰.png', 512))]
     P = lambda i: os.path.join(folder, i + '.png')
     for a, b in pairs:
         out.append((IMG, 0, fnv64('smsm:ic2:%s:%s' % (a, b)), badge_img(P(a), P(b), a in ns['NB_JOB'])))   # 직업 그림은 오른쪽 아래에 분야 표시가 있어서 왼쪽에

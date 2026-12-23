@@ -23,13 +23,15 @@ const simByS4=id=>id&&D.sim.find(x=>x.play==S.play&&String(x.s4_id||'')==String(
 /* 나이 먹기 배지: 생일을 축하함(이정표 아이콘) / 잊혀진 생일(무드렛 아이콘) — 모드 0.23 전에 남은 것도 ref.bday로 */
 const BDAY={1:'d7b3b0c4d9448a91',0:'6599b0618fd1d184'};
 const ic2Of=m=>m.ic2||(/^age_/.test(m.kind||'')&&m.ref&&m.ref.bday!=null?BDAY[m.ref.bday?1:0]:'');
-/* 큰 그림은 늘 아이콘 · 인물(상대·나) 사진은 왼쪽 아래 작게 · 사건 배지는 오른쪽 아래 */
+/* 인물(상대·나)이 있으면 얼굴을 크게, 추억 아이콘은 오른쪽 아래 배지(사건 배지는 왼쪽 아래) · 없으면 아이콘을 크게, 사건 배지는 오른쪽 아래 */
+function pvis(m,q,box,bd,click){const ic=icOf(m),b=ic&&ic2Of(m);
+ return`<span class="${box} av"${click?` data-a=sim data-id="${q.id}"`:''} title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}${ic?`<img class="${bd} ibd" data-mic="${ic}" alt="">`:''}${b?`<img class="${bd} lbd" data-mic="${b}" alt="">`:''}</span>`}
 function whoOf(m,s){const w=m.who||(m.pic=='me'?'me':'');if(w=='none')return null;if(w=='me')return s||null;return m.other&&simByS4(m.other)||null}
-function mvis(m,s){const ic=icOf(m),q=whoOf(m,s);
- return`<span class=mmv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mmdot0></i>'}${ic&&ic2Of(m)?`<img class=mmbd data-mic="${ic2Of(m)}" alt="">`:''}${q?`<span class=mmw data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}</span>`:''}</span>`}
+function mvis(m,s){const ic=icOf(m),q=whoOf(m,s);if(q)return pvis(m,q,'mmv','mmbd',true);
+ return`<span class=mmv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mmdot0></i>'}${ic&&ic2Of(m)?`<img class=mmbd data-mic="${ic2Of(m)}" alt="">`:''}</span>`}
 /* 타임라인 카드: 큰 아이콘 → 제목 → 나이 (왼쪽 → 오른쪽 시간순) */
-function cvis(m,s){const ic=icOf(m),q=whoOf(m,s);
- return`<span class=mtv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mtv0></i>'}${ic&&ic2Of(m)?`<img class=mtb data-mic="${ic2Of(m)}" alt="">`:''}${q?`<span class=mtw data-a=sim data-id="${q.id}" title="${esc(nm(q))}"><b>${esc((nm(q)||'?').slice(-2))}</b>${TH(q)}</span>`:''}</span>`}
+function cvis(m,s){const ic=icOf(m),q=whoOf(m,s);if(q)return pvis(m,q,'mtv','mtb',!M.edit);   /* 고치는 중에는 얼굴을 눌러도 그 추억을 고침 */
+ return`<span class=mtv>${ic?`<img data-mic="${ic}" alt="">`:'<i class=mtv0></i>'}${ic&&ic2Of(m)?`<img class=mtb data-mic="${ic2Of(m)}" alt="">`:''}</span>`}
 function ageTxt(w){w=w||{};return w.age?`${w.age} ${w.aday||'?'}일차`:''}
 function whenTip(w){w=w||{};return[w.season?`${w.year?w.year+'년차 ':''}${w.season} ${w.sday||'?'}일`:'',w.day?(w.day>=1?`게임 ${w.day}일째`:`게임 시작 ${1-w.day}일 전`):'',w.hm||''].filter(Boolean).join(' · ')}
 const M=window.MEM={sl:{},loaded:false,busy:false,err:'',need:null,files:[],cur:null,ed:null,edit:false,hideWeak:false};

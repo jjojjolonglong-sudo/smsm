@@ -1,4 +1,4 @@
-# smsm 추억 모드 — 0.30 (2026-12-23)
+# smsm 추억 모드 — 0.31 (2026-12-23)
 # 기록 파일: Documents/Electronic Arts/The Sims 4/smsm_추억/<세이브 번호>.json   (smsm 앱도 읽고 고침)
 # 파일에 쓰는 때 = 게임을 저장할 때만. 저장 안 하고 끄면 그사이 생긴 추억은 버려짐(게임과 똑같이).
 # 저장할 때 파일을 새로 읽어 smsm에서 고친·지운·더한 것은 그대로 두고, 새 추억만 덧붙임.
@@ -42,7 +42,7 @@ import sims4.resources
 from event_testing.test_events import TestEvent
 from sims4.localization import LocalizationHelperTuning
 
-VERSION = '0.30'
+VERSION = '0.31'
 TPM = 1500                  # 게임 1분 = 1500 tick
 TPD = TPM * 1440            # 게임 하루
 AGE_ORDER = (1, 128, 2, 4, 8, 16, 32, 64)   # 아기 → 영아 → 유아 → 어린이 → 청소년 → 청년 → 중년 → 노년
@@ -2439,8 +2439,8 @@ except Exception:
 # ---------- 0.29: 수첩에 '추억' 섹션 ----------
 # 게임이 수첩을 열 때 보내는 묶음(NotebookView) 끝에 '추억' 카테고리를 하나 더 얹음.
 #   세이브의 수첩 기록에는 아무것도 넣지 않음 → 모드를 빼도 세이브에 남는 것 없음
-#   탭: 최근(새 것부터 30개) · 영유아 · 어린이 · 청소년 · 청년 · 중년 · 노년(시간순) — 추억이 있는 나이만
-#   한 줄: 아이콘(배지 얹은 그림) + 제목 + 나이 ○○일차 / 누르면 날짜·함께한 심
+#   한 목록에 시간순(옛 추억이 위)
+#   한 줄: 인물 사진(상대·나) — 없으면 아이콘(배지 얹은 그림) + 제목 + 나이 ○○일차 / 누르면 추억 아이콘·날짜·관계
 #   배지 얹은 그림은 smsm_memories.package에 미리 합쳐 둔 것(mkpkg.py) — 아래 두 목록에 있는 조합만
 NB_JOB = (
     '3e06dbdefd035ecf 66c54db88f7a7634 d0da0c62aabf7fa2 9d4fa16db95c0ae5 ba76325ac82682c8 1ac8bd86a56ac129 '
@@ -2477,12 +2477,7 @@ NB_AGE = 'c5485d525f34bcf9 ca10865f1fddbf3e d435cebaf36bc698 be62795c4c1d04ac 81
 NB_SELF = '78c32cb332eb7df4'                # 자아 발견
 NB_ICON = 'smsm:notebook:icon'
 NB_ICON_L = 'smsm:notebook:icon_large'
-NB_ICON_T = 'smsm:notebook:tab'
 NB_SUB = 0x0A510000                         # 탭 번호 시작 (게임·다른 모드와 안 겹치는 자리)
-NB_RECENT = 30
-NB_TABS = (('영유아', ('아기', '영아', '유아'), '9cbd2b5a99920c18'), ('어린이', ('어린이',), 'ca10865f1fddbf3e'),
-           ('청소년', ('청소년',), 'd435cebaf36bc698'), ('청년', ('청년',), 'be62795c4c1d04ac'),
-           ('중년', ('중년',), '810e3a4d4bf15fbc'), ('노년', ('노년',), '566c5f2e67902290'))
 NB_NOPIC = '30f0846c783606f9'               # 게임의 '그림 없음' 라마
 _NB = {'open': False, 'seen': set()}
 
@@ -2563,15 +2558,10 @@ def _nb_day(w):
 
 
 def _nb_list(si):
-    """이 심의 추억 (smsm에서 고친 것까지) — 시간순. 나이가 없는 추억은 바로 앞 추억의 나이로 묶음"""
+    """이 심의 추억 (smsm에서 고친 것까지) — 시간순"""
     d = _apply(_read(_DATA.get('slot')), list(_PEND), list(_DROP))
     r = d['sims'].get(str(si.sim_id))
-    ms = sorted((r or {}).get('mem') or [], key=lambda m: (_mtick(m), m.get('t', 0)))
-    out, age = [], None
-    for m in ms:
-        age = (m.get('when') or {}).get('age') or age
-        out.append((age, m))
-    return out
+    return sorted((r or {}).get('mem') or [], key=lambda m: (_mtick(m), m.get('t', 0)))
 
 
 NB_OLDK = {'born': 'born_home', 'age': 'age_ya', 'breakup': 'dumped'}
@@ -2612,18 +2602,19 @@ def _nb_entry(e, m, n, si, pairs, pend):
     if not ic2 and (m.get('kind') or '').startswith('age_') and (m.get('ref') or {}).get('bday') is not None:
         ic2 = BDAY_BADGE[1 if m['ref']['bday'] else 0]
     both = bool(ic2) and (ic, ic2) in pairs
-    e.entry_icon = _nb_icon(_nb_badged(ic, ic2) if both else ic if ic else _fnv64(NB_ICON))
+    pic = _nb_badged(ic, ic2) if both else ic if ic else _fnv64(NB_ICON)
     e.new_entry = m.get('id') in pend and m.get('id') not in _NB['seen']
     e.is_sortable = False
     e.is_new_item_sortable = False
     who = None if m.get('who') == 'none' else si if m.get('who') == 'me' else _si(m['other']) if m.get('other') else None
+    e.entry_icon = _nb_face(who) if who is not None else _nb_icon(pic)      # 인물이 있으면 얼굴, 아이콘은 펼친 줄에
     rows = []
     t = _nb_title(m)
     if sum(1.0 if ord(c) > 0x2E7F else 0.55 for c in t) > 40:
         rows.append((_nb_esc(t), None))
     day = _nb_day(m.get('when') or {})
-    if day:
-        rows.append((_nb_esc(day), None))
+    if day or who is not None:
+        rows.append((_nb_esc(day or t), _nb_icon(pic) if who is not None else None))
     if who is not None:
         rel = None
         if who is not si:
@@ -2631,9 +2622,8 @@ def _nb_entry(e, m, n, si, pairs, pend):
                 rel = _relation(si, who)
             except Exception:
                 pass
-        rows.append((_nb_esc((rel + ' ' if rel else '') + _name(who)), _nb_face(who)))
-    elif m.get('oname') and m.get('who') != 'none':        # 게임에서 사라진 심은 이름만
-        rows.append((_nb_esc(m['oname']), None))
+        if rel:                                            # 이름은 제목에 있으니 가족 관계가 있을 때만
+            rows.append((_nb_esc(rel + ' ' + _name(who)), None))
     if ic2 and not both:                                   # 합쳐 둔 그림이 없는 배지는 아래 줄에
         tr = (m.get('ref') or {}).get('trait')
         rows.append((_nb_esc((_gname('trait:' + tr) if tr else '') or t), _nb_icon(ic2)))
@@ -2657,16 +2647,6 @@ def _nb_add(msg, si):
     ms = _nb_list(si)
     if not ms:
         return False
-    tabs = [('최근', [m for a, m in reversed(ms)][:NB_RECENT], _fnv64(NB_ICON_T))]
-    known = set()
-    for name, ages, ic in NB_TABS:
-        known.update(ages)
-        L = [m for a, m in ms if a in ages]
-        if L:
-            tabs.append((name, L, ic))
-    rest = [m for a, m in ms if a not in known]
-    if rest:
-        tabs.append(('그 밖', rest, _fnv64(NB_ICON_T)))
     pairs = _nb_pairs()
     pend = set(x[2].get('id') for x in _PEND)
     before = len(msg.categories)
@@ -2676,22 +2656,21 @@ def _nb_add(msg, si):
         c.category_icon = _nb_icon(_fnv64(NB_ICON))
         c.category_large_icon = _nb_icon(_fnv64(NB_ICON_L))
         if hasattr(c, 'display_subcategory_title'):
-            c.display_subcategory_title = True
+            c.display_subcategory_title = False
         n = 0
-        for k, (name, L, ic) in enumerate(tabs):
-            with ProtocolBufferRollback(c.subcategories) as s:
-                s.subcategory_id = NB_SUB + k
-                s.subcategory_name = _nb_txt(name)
-                s.subcategory_icon = _nb_icon(ic)
-                s.subcategory_tooltip = _nb_txt(name)
-                if hasattr(s, 'entry_type'):
-                    s.entry_type = NotebookEntryType.EXPANDABLE_DATA
-                s.is_sortable = False
-                s.is_new_entry_sortable = False
-                for m in L:
-                    n += 1
-                    with ProtocolBufferRollback(s.entries) as e:
-                        _nb_entry(e, m, n, si, pairs, pend)
+        with ProtocolBufferRollback(c.subcategories) as s:      # 하나뿐이면 게임이 탭을 숨김
+            s.subcategory_id = NB_SUB
+            s.subcategory_name = _nb_txt('추억')
+            s.subcategory_icon = _nb_icon(_fnv64(NB_ICON))
+            s.subcategory_tooltip = _nb_txt('추억')
+            if hasattr(s, 'entry_type'):
+                s.entry_type = NotebookEntryType.EXPANDABLE_DATA
+            s.is_sortable = False
+            s.is_new_entry_sortable = False
+            for m in ms:                                         # 옛 추억이 위
+                n += 1
+                with ProtocolBufferRollback(s.entries) as e:
+                    _nb_entry(e, m, n, si, pairs, pend)
     if len(msg.categories) <= before:
         return False
     _NB['seen'] |= pend
